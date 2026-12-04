@@ -140,7 +140,7 @@ export async function start(PL) {
   const noteHtml = () => note ? `<p class="fine" style="color:var(--coral);font-size:15px" role="alert">${esc(note)}</p>` : '';
 
   function gateHtml() {
-    if (step === 'signin') return `${logo}<h1 id="gH">${pendingInvite ? "You've been invited to help" : 'Care for someone, together'}</h1>
+    if (step === 'signin') return `${logo}<h1 id="gH">${pendingInvite ? '<span class="nb">You\'ve Been Invited</span> <span class="nb">to Help</span>' : '<span class="nb">Care for Someone,</span> <span class="nb">Together</span>'}</h1>
       <p class="lead">${pendingInvite ? 'Sign in to join the care team. It only takes a moment.' : 'Share a calendar, medicines and reminders with everyone who helps.'}</p>${noteHtml()}
       <div class="sso">${cfg.appleClientId ? '<button class="apl" data-l="apple">Continue with Apple</button>' : ''}${cfg.googleClientId ? '<div id="gGoogle" style="display:flex;justify-content:center;min-height:44px"></div>' : ''}</div>
       ${(cfg.appleClientId || cfg.googleClientId) && cfg.emailLogin ? '<div class="or">or</div>' : ''}
@@ -148,9 +148,9 @@ export async function start(PL) {
       ${cfg.emailLogin ? `<form data-f="email"><label for="lEmail">Email</label><input id="lEmail" type="email" autocomplete="email" required placeholder="you@example.com"><div class="sso" style="margin-top:10px"><button class="pri">Email me a sign-in link</button></div></form>` : ''}
       ${cfg.devLogin ? `<form data-f="dev" style="margin-top:16px;padding-top:12px;border-top:1px dashed var(--line)"><label for="lDev">Local testing: sign in as</label><input id="lDev" required placeholder="Sarah"><div class="sso" style="margin-top:10px"><button class="pri">Sign in (dev only)</button></div></form>` : ''}
       ${lockNote}`;
-    if (step === 'emailSent') return `${logo}<h1 id="gH">Check your email</h1><p class="lead">We sent you a sign-in link. It works for 15 minutes.</p>
+    if (step === 'emailSent') return `${logo}<h1 id="gH">Check Your Email</h1><p class="lead">We sent you a sign-in link. It works for 15 minutes.</p>
       ${devLink ? `<p class="fine">Local testing: <a href="${esc(devLink)}">open the sign-in link</a></p>` : ''}<div class="sso"><button class="ghost" data-l="back">Use a different way</button></div>`;
-    if (step === 'name') return `${logo}<h1 id="gH">What should we call you?</h1><p class="lead">The care team sees this name next to your updates.</p>${noteHtml()}
+    if (step === 'name') return `${logo}<h1 id="gH">What Should We Call You?</h1><p class="lead">The care team sees this name next to your updates.</p>${noteHtml()}
       <form data-f="name"><label for="lName">Your name</label><input id="lName" required maxlength="80" autocomplete="name"><div class="sso" style="margin-top:12px"><button class="pri">Continue</button></div></form>`;
     // home: choose who to open, add someone, or unlock on this device
     const people = [...entries.values()].map(e => e.local);
