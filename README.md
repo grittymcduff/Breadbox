@@ -21,7 +21,7 @@ The server (a Cloudflare Worker) stores who belongs to which care circle and enc
 | `public/js/merge.js` | Three-way merge so two people editing at once both keep their changes |
 | `scripts/e2e.mjs` | API checks against a local server (18) |
 | `scripts/merge.test.mjs` | Merge checks (8) |
-| `scripts/browser_test.py` | Three browsers at once: caregiver, second caregiver, the person cared for, a new device, privacy page, account deletion, Call/Text buttons, demo (27) |
+| `scripts/browser_test.py` | Three browsers at once: caregiver, second caregiver, the person cared for, a new device, privacy page, account deletion, Call/Text buttons, demo, patient portals (28) |
 
 ## How the encryption works
 

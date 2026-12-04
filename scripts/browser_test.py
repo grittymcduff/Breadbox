@@ -76,6 +76,11 @@ with sync_playwright() as p:
     sarah.click("[data-tab=overview]")
     ok(wait_text(sarah, "Marked by Mom"), "Sarah sees that Margaret took her medicine")
 
+    # --- patient portal link syncs to the other caregiver ---
+    sarah.click("[data-tab=info]"); sarah.fill("#ptN", "Hartford HealthCare MyChart"); sarah.fill("#ptU", "mychart.hartfordhealthcare.org"); sarah.click("[data-a=addPortal]")
+    james.click("[data-tab=overview]"); james.click("[data-tab=info]")
+    ok(wait_text(james, "Hartford HealthCare MyChart"), "A MyChart link Sarah adds shows up for James")
+
     # --- members ---
     sarah.click("[data-tab=info]")
     ok(wait_text(sarah, "Person cared for") and wait_text(sarah, "James"), "Care team lists James and Margaret with roles")

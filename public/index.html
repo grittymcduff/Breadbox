@@ -303,7 +303,7 @@ const uid=()=>Math.random().toString(36).slice(2,9);
 const T=new Date(),today=ds(T);
 
 const blankInfo=()=>({Allergies:'',Conditions:'',Insurance:'',Doctors:'',Notes:''});
-const blankPerson=(name,full,rel)=>({id:uid(),name,full,rel,alerts:defAlerts(),meds:[],log:{},appts:[],events:[],msgs:[],contacts:[],info:blankInfo(),activity:[]});
+const blankPerson=(name,full,rel)=>({id:uid(),name,full,rel,alerts:defAlerts(),portals:[],meds:[],log:{},appts:[],events:[],msgs:[],contacts:[],info:blankInfo(),activity:[]});
 const EV={
   birthday:{label:'Birthday',repeat:'yearly',lead:10,task:'Pick out a card and mail it so it arrives on time.',mail:true},
   anniversary:{label:'Anniversary',repeat:'yearly',lead:10,task:'Send a card or plan a call.',mail:true},
@@ -328,6 +328,7 @@ function sample(){
     {id:'a4',title:'Lunch with Sarah',date:today,time:'12:30',place:'Home',notes:'',remind:60}],
   msgs:[{id:'g1',from:'Sarah',text:'Hi! James will pick you up at 10:00 tomorrow for Dr. Patel.',ts:Date.now()-h*3,ack:false},
         {id:'g2',from:'James',text:'Great talking to you last night.',ts:Date.now()-h*20,ack:true}],
+  portals:[{id:'pt1',name:'Bristol Health MyChart',url:'https://mychart.example.org/bristolhealth',note:'Sarah has proxy access'}],
   contacts:[{name:'Sarah',role:'Daughter',phone:'(555) 201-4432'},{name:'James',role:'Son',phone:'(555) 318-9020'},{name:'Dr. Anita Patel',role:'Cardiologist',phone:'(555) 440-1200'},{name:'CVS Pharmacy',role:'Pharmacy',phone:'(555) 440-7781'}],
   info:{Allergies:'Penicillin (rash), shellfish',Conditions:'High blood pressure, type 2 diabetes',Insurance:'Medicare + supplemental plan; cards in kitchen drawer',Doctors:'Primary: Dr. Lee. Cardiology: Dr. Patel.',Notes:'Prefers morning appointments. Hard of hearing on left side.'},
   events:[
@@ -469,7 +470,13 @@ function rInfo(){
   <label for="pR">How you're connected (optional)</label><input id="pR" data-pf="rel" value="${esc(C.rel)}" placeholder="Parent, spouse, client, neighbor…">
   ${Object.entries(C.info).map(([k,v])=>`<label for="i-${esc(k)}">${esc(k)}</label><textarea id="i-${esc(k)}" data-info="${esc(k)}" rows="2">${esc(v)}</textarea>`).join('')}
   <div class="acts" style="margin-top:16px"><button class="ghost" data-a="delPerson" style="color:var(--coral)">Remove ${esc(C.name)} from Porchlight</button></div></div>
-  <div><div class="card" style="margin-bottom:18px"><h2>Contacts</h2><p class="muted" style="margin-top:-6px;font-size:14px">The first four show as call buttons on ${esc(C.name)}'s screen.</p>${C.contacts.map((c,i)=>`<div class="ctc"><span><b>${esc(c.name)}</b> <span class="muted">${esc(c.role)}</span><br>${esc(c.phone)}</span><button class="ghost" data-a="delC" data-i="${i}">Remove</button></div>`).join('')}
+  <div><div class="card" style="margin-bottom:18px"><h2>Patient portals</h2><p class="muted" style="margin-top:-6px;font-size:14px">Links to ${esc(C.name)}'s MyChart or other health portals. Each health system usually has its own.</p>
+  ${(C.portals??=[]).map(p=>`<div class="ctc"><span><b>${esc(p.name)}</b>${p.note?`<br><span class="muted" style="font-size:14px">${esc(p.note)}</span>`:''}<br><a href="${esc(safeUrl(p.url))}" target="_blank" rel="noopener noreferrer" style="color:var(--ind);font-weight:700;overflow-wrap:anywhere">Open ${esc(hostOf(p.url))} ↗</a></span><button class="ghost" data-a="delPortal" data-id="${esc(p.id)}" style="align-self:start">Remove</button></div>`).join('')||'<p class="muted" style="margin:0 0 6px">None added yet.</p>'}
+  <div class="two"><div><label for="ptN">Name</label><input id="ptN" placeholder="Hartford HealthCare MyChart"></div><div><label for="ptU">Web address</label><input id="ptU" inputmode="url" placeholder="https://mychart..."></div></div>
+  <label for="ptO">Note (optional)</label><input id="ptO" placeholder="Who has proxy access, which doctors use it">
+  <p class="muted" style="font-size:13px;margin:8px 0 0">Don't save passwords here. Tip: most health systems offer caregiver "proxy access" so you can sign in to MyChart as yourself.</p>
+  <div class="acts" style="margin-top:10px"><button class="pri" data-a="addPortal">Add portal</button></div></div>
+  <div class="card" style="margin-bottom:18px"><h2>Contacts</h2><p class="muted" style="margin-top:-6px;font-size:14px">The first four show as call buttons on ${esc(C.name)}'s screen.</p>${C.contacts.map((c,i)=>`<div class="ctc"><span><b>${esc(c.name)}</b> <span class="muted">${esc(c.role)}</span><br>${esc(c.phone)}</span><button class="ghost" data-a="delC" data-i="${i}">Remove</button></div>`).join('')}
   <div class="two"><div><label for="cN">Name</label><input id="cN"></div><div><label for="cR">Role</label><input id="cR"></div></div><label for="cP">Phone</label><input id="cP" inputmode="tel"><div class="acts" style="margin-top:10px"><button class="pri" data-a="addC">Add contact</button></div></div>
   ${LIVE?LIVE.teamCard(C):`<div class="card"><h2>Care team</h2><p class="muted" style="margin-top:-6px;font-size:14px">Family, friends or paid caregivers who share the work. In the real app each gets an invite and their own sign-in.</p>${S.team.map((t,i)=>`<div class="ctc"><span><b>${esc(t.name)}</b> <span class="muted">${esc(t.role)}</span></span>${t.name===S.me?'<span class="muted">You</span>':`<button class="ghost" data-a="delT" data-i="${i}">Remove</button>`}</div>`).join('')}
   <div class="two"><div><label for="tN">Name</label><input id="tN"></div><div><label for="tR">Role</label><select id="tR"><option>Caregiver</option><option>Can view only</option><option>Professional aide</option></select></div></div><div class="acts" style="margin-top:10px"><button class="pri" data-a="addT">Add to team</button></div></div>`}</div></div>`;
@@ -483,6 +490,8 @@ function phoneFor(name){
   if(c)return c.phone;
   const mine=(S.mine||{})[name];return mine&&telNum(mine.phone)?mine.phone:'';
 }
+const safeUrl=u=>{try{const x=new URL(String(u).trim());return /^https?:$/.test(x.protocol)?x.href:'#'}catch(e){return '#'}};
+const hostOf=u=>{try{return new URL(String(u).trim()).hostname.replace(/^www\./,'')}catch(e){return 'link'}};
 const CHL={push:'App notification',text:'Text message',call:'Phone call',email:'Email'};
 const chk=(path,on,lbl)=>`<label class="chk"><input type="checkbox" data-set="${path}" ${on?'checked':''}>${lbl}</label>`;
 const sel=(path,val,opts)=>`<select data-set="${path}" aria-label="${esc(path)}">${opts.map(([v,l])=>`<option value="${v}" ${String(v)===String(val)?'selected':''}>${l}</option>`).join('')}</select>`;
@@ -662,6 +671,11 @@ document.addEventListener('click',e=>{
     nudge:()=>{const[mid,t]=b.dataset.k.split('@'),m=C.meds.find(x=>x.id===mid);sendMsg(`Did you take your ${m.name} (${fmtT(t)})? If so, tap "I took it".`);render()},
     quick:()=>{document.getElementById('mTxt').value=b.textContent},
     send:()=>{const t=document.getElementById('mTxt').value.trim();if(t){sendMsg(t);toast('Sent to '+C.name,Object.keys(C.alerts.msg).filter(k=>C.alerts.msg[k]).map(k=>CHL[k]).join(' + ')||'Shown in the app');render()}},
+    addPortal:()=>{const g=i=>document.getElementById(i),n=g('ptN'),uEl=g('ptU');let u=uEl.value.trim();if(u&&!/^https?:\/\//i.test(u))u='https://'+u;
+      n.setCustomValidity(n.value.trim()?'':'Give this portal a name');uEl.setCustomValidity(safeUrl(u)!=='#'&&/\./.test(hostOf(u))?'':'Enter a web address like mychart.example.org');
+      if(!n.reportValidity()||!uEl.reportValidity())return;
+      (C.portals??=[]).push({id:uid(),name:n.value.trim(),url:safeUrl(u),note:g('ptO').value.trim()});act(`${S.me} added ${n.value.trim()}`);render()},
+    delPortal:()=>{C.portals=(C.portals||[]).filter(p=>p.id!==id);render()},
     addC:()=>{const v=i=>document.getElementById(i).value.trim();if(v('cN')){C.contacts.push({name:v('cN'),role:v('cR'),phone:v('cP')});render()}},
     delC:()=>{C.contacts.splice(+b.dataset.i,1);render()},
     take:()=>{const k=b.dataset.k,[mid]=k.split('@'),m=C.meds.find(x=>x.id===mid);(C.log[today]??={})[k]=Date.now();m.left=Math.max(0,m.left-1);act(`${C.name} took ${m.name}`);render()},
