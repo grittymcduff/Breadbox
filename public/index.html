@@ -195,6 +195,24 @@ label{font-weight:700;font-size:14px;display:block;margin:10px 0 4px}
 .kroot .kq.big2 button{background:var(--ks);color:var(--kt)}
 .kroot .took{background:var(--ka)}
 .kroot .kidsend{border-color:var(--ka)}
+ #parent{color:var(--ink);background:var(--bg)}
+#parent.kidbg{background:light-dark(color-mix(in srgb,var(--kbg) 22%,#fff),color-mix(in srgb,var(--kbg) 24%,#0f1422))}
+.khi{display:flex;gap:14px;align-items:center}.khi .av{flex:none;filter:drop-shadow(0 3px 6px rgba(0,0,0,.18))}
+.kh3{font-size:.85em;margin:16px 0 8px;color:var(--mute)}.kh3:first-of-type{margin-top:4px}
+.kavs{display:grid;grid-template-columns:repeat(auto-fill,minmax(60px,1fr));gap:8px}
+.kavs button{padding:3px;border-radius:50%;border:3px solid transparent;background:transparent;min-height:0;aspect-ratio:1;display:grid;place-items:center}
+.kavs button svg{width:100%;height:auto;max-width:56px}
+.kavs button[aria-checked=true]{border-color:var(--ka)}
+.kthemes button.plain{background:var(--bg);box-shadow:0 0 0 2px var(--line);background-image:linear-gradient(135deg,transparent 46%,var(--line) 46% 54%,transparent 54%)}
+.kseg{display:flex;flex-wrap:wrap;gap:8px}.kseg button{border-radius:99px;font-weight:700;min-height:44px}
+.kseg button[aria-checked=true]{background:var(--ka);color:#fff;border-color:transparent}
+.kdeal{font-size:.8em;min-height:36px;margin-top:8px;color:var(--kt);border-color:color-mix(in srgb,var(--ka) 40%,var(--line))}
+.kgo2{width:100%;margin-top:12px;border:2px dashed color-mix(in srgb,var(--ka) 50%,var(--line));background:transparent;color:var(--kt);font-weight:700;border-radius:14px;min-height:52px}
+.kdl{border-radius:14px;padding:12px 14px;margin-bottom:12px;font-size:.9em;line-height:1.45;background:var(--ks)}
+.kdl.ask{border:2px solid var(--ka)}.kdl.ok{background:var(--okbg)}.kdl.no{background:var(--panel)}
+.kdlb{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.kdlb .big{min-height:52px;font-size:.95em}
+.deal{border-left-color:var(--ind);flex-wrap:wrap}.deal .etag,.kidmsg .etag{display:inline-flex;align-items:center;gap:5px}
+.gav{display:inline-flex;align-items:center;gap:6px}
 .streak{display:inline-flex;align-items:center;gap:4px;margin-top:6px;font-size:.85em;background:var(--ks);color:var(--kt);border-radius:99px;padding:2px 12px 2px 6px}
 .streak b{font-size:1.1em}
 .kcheck{padding:16px 18px}
@@ -361,7 +379,7 @@ const isKid=p=>(p||C)?.kind==='child';
 const kidInfo=()=>({School:'',Teacher:'',Allergies:'',Doctor:'',Notes:''});
 const CANNED=['Just got home from school',"I'm at practice",'Can you pick me up?',"I'm OK",'Running a little late','Please call me'];
 function kidDefaults(p){p.kind='child';p.chores??=[];p.choreLog??={};p.canned??=[...CANNED];
-  p.theme??='ocean';p.checkins??={};p.goals??=[];p.goalHits??={};p.achEarned??={};p.achRewards??={};p.paid??={};
+  p.theme??='ocean';p.look??={};p.proposals??=[];p.checkins??={};p.goals??=[];p.goalHits??={};p.achEarned??={};p.achRewards??={};p.paid??={};
   if(!p.info||Object.keys(p.info).join()===Object.keys(blankInfo()).join()&&!Object.values(p.info).some(Boolean))p.info=kidInfo();return p}
 const DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const choresOn=(date,p=C)=>(p.chores||[]).filter(c=>!c.days?.length||c.days.includes(parseD(date).getDay()));
@@ -369,6 +387,23 @@ const choreDone=(date,id,p=C)=>p.choreLog?.[date]?.[id];
 const fromKid=m=>m.dir==='up';
 // ---- themes, check-ins, goals, achievements (Family mode) ----
 const KTHEMES={ocean:['Ocean','#1f6fb5'],lagoon:['Lagoon','#0f7f8c'],forest:['Forest','#2e7d4f'],sunshine:['Sunshine','#b7791f'],sunset:['Sunset','#d0542b'],rose:['Rose','#c23b6a'],berry:['Berry','#8a3fa0'],night:['Night sky','#3b4aa8']};
+// 12 original cartoon avatars, drawn in a 64x64 box
+const E=(x,y,r=3.4)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#1e2233"/><circle cx="${x+1}" cy="${y-1}" r="${r/3}" fill="#fff"/>`;
+const AVATARS={
+  fox:['Fox','#ffe2c7',`<path d="M14 14l9 14-8 4zM50 14l-9 14 8 4z" fill="#e8742a"/><path d="M12 30c0-10 9-16 20-16s20 6 20 16c0 12-9 20-20 20S12 42 12 30z" fill="#f08a3a"/><path d="M14 34c6 2 10 6 12 12-8-2-12-6-12-12zM50 34c-6 2-10 6-12 12 8-2 12-6 12-12z" fill="#fff"/>${E(25,32)}${E(39,32)}<path d="M29 41h6l-3 3z" fill="#1e2233"/>`],
+  cat:['Cat','#e4ecff',`<path d="M14 12l12 10-11 6zM50 12L38 22l11 6z" fill="#9aa4bd"/><circle cx="32" cy="35" r="19" fill="#b5bdd3"/>${E(25,32)}${E(39,32)}<path d="M30 39h4l-2 2.5z" fill="#e56b8a"/><path d="M14 38h10M14 42l10-2M50 38H40M50 42l-10-2" stroke="#6b7390" stroke-width="1.4" stroke-linecap="round"/>`],
+  dog:['Puppy','#fff1d6',`<ellipse cx="13" cy="30" rx="7" ry="13" fill="#8a5a3b"/><ellipse cx="51" cy="30" rx="7" ry="13" fill="#8a5a3b"/><circle cx="32" cy="33" r="18" fill="#c48a5a"/><ellipse cx="32" cy="41" rx="9" ry="7" fill="#f2d3b4"/>${E(25,30)}${E(39,30)}<ellipse cx="32" cy="38" rx="3.5" ry="2.6" fill="#1e2233"/>`],
+  bear:['Bear','#f2e6da',`<circle cx="16" cy="17" r="7" fill="#7a4f33"/><circle cx="48" cy="17" r="7" fill="#7a4f33"/><circle cx="32" cy="34" r="19" fill="#9a6640"/><ellipse cx="32" cy="41" rx="9" ry="7" fill="#d9b38c"/>${E(25,31)}${E(39,31)}<ellipse cx="32" cy="38" rx="3.4" ry="2.4" fill="#1e2233"/>`],
+  panda:['Panda','#e3f3e8',`<circle cx="16" cy="17" r="7" fill="#1e2233"/><circle cx="48" cy="17" r="7" fill="#1e2233"/><circle cx="32" cy="34" r="19" fill="#fff"/><ellipse cx="25" cy="32" rx="5" ry="6" fill="#1e2233" transform="rotate(-20 25 32)"/><ellipse cx="39" cy="32" rx="5" ry="6" fill="#1e2233" transform="rotate(20 39 32)"/><circle cx="25.5" cy="31" r="1.6" fill="#fff"/><circle cx="38.5" cy="31" r="1.6" fill="#fff"/><ellipse cx="32" cy="40" rx="3" ry="2.2" fill="#1e2233"/>`],
+  owl:['Owl','#efe7ff',`<path d="M14 16l8 8M50 16l-8 8" stroke="#6b4e3a" stroke-width="4" stroke-linecap="round"/><ellipse cx="32" cy="35" rx="19" ry="20" fill="#8a6a52"/><circle cx="24" cy="31" r="8" fill="#fff"/><circle cx="40" cy="31" r="8" fill="#fff"/>${E(24,31,3.8)}${E(40,31,3.8)}<path d="M29 39h6l-3 5z" fill="#f2a516"/>`],
+  frog:['Frog','#e2f6dd',`<circle cx="21" cy="20" r="8" fill="#4caf50"/><circle cx="43" cy="20" r="8" fill="#4caf50"/><ellipse cx="32" cy="37" rx="21" ry="16" fill="#5cc062"/><circle cx="21" cy="20" r="5" fill="#fff"/><circle cx="43" cy="20" r="5" fill="#fff"/>${E(21,20,2.8)}${E(43,20,2.8)}<path d="M20 40q12 9 24 0" fill="none" stroke="#1e5e22" stroke-width="2.4" stroke-linecap="round"/><circle cx="18" cy="38" r="2.6" fill="#ff9db0" opacity=".7"/><circle cx="46" cy="38" r="2.6" fill="#ff9db0" opacity=".7"/>`],
+  bunny:['Bunny','#ffe6ef',`<ellipse cx="24" cy="14" rx="5" ry="13" fill="#e9e3ee"/><ellipse cx="40" cy="14" rx="5" ry="13" fill="#e9e3ee"/><ellipse cx="24" cy="15" rx="2.4" ry="9" fill="#ffb3c7"/><ellipse cx="40" cy="15" rx="2.4" ry="9" fill="#ffb3c7"/><circle cx="32" cy="38" r="17" fill="#f3eff6"/>${E(25,36)}${E(39,36)}<path d="M30 42h4l-2 2.5z" fill="#ff7fa0"/>`],
+  penguin:['Penguin','#ddf1ff',`<ellipse cx="32" cy="34" rx="20" ry="21" fill="#253048"/><path d="M32 22c9 0 14 6 14 14s-6 15-14 15-14-7-14-15 5-14 14-14z" fill="#fff"/>${E(26,32)}${E(38,32)}<path d="M28 39h8l-4 4z" fill="#f2a516"/>`],
+  lion:['Lion','#fff3cc',`<circle cx="32" cy="33" r="24" fill="#c9701f"/><circle cx="32" cy="34" r="16" fill="#f4b545"/>${E(26,31)}${E(38,31)}<path d="M29 38h6l-3 3z" fill="#7a3d12"/><path d="M28 43q4 3 8 0" fill="none" stroke="#7a3d12" stroke-width="1.6" stroke-linecap="round"/>`],
+  robot:['Robot','#e3eef6',`<path d="M32 8v8" stroke="#6b7a90" stroke-width="2.4"/><circle cx="32" cy="8" r="3" fill="#ff6b6b"/><rect x="14" y="16" width="36" height="34" rx="8" fill="#9fb2c7"/><rect x="19" y="24" width="10" height="9" rx="2" fill="#1e2233"/><rect x="35" y="24" width="10" height="9" rx="2" fill="#1e2233"/><circle cx="24" cy="28.5" r="2" fill="#6ff3ff"/><circle cx="40" cy="28.5" r="2" fill="#6ff3ff"/><rect x="22" y="39" width="20" height="5" rx="2.5" fill="#56667f"/><rect x="8" y="27" width="6" height="10" rx="2" fill="#7f93aa"/><rect x="50" y="27" width="6" height="10" rx="2" fill="#7f93aa"/>`],
+  dino:['Dino','#e6f7ee',`<path d="M20 18l4-7 4 7 4-8 4 8 4-7 4 7" fill="#2f9e6a"/><ellipse cx="32" cy="36" rx="20" ry="18" fill="#3fbf82"/>${E(25,31)}${E(39,31)}<path d="M22 42q10 7 20 0" fill="none" stroke="#1d6a45" stroke-width="2.4" stroke-linecap="round"/><path d="M27 43l1.5 3 1.5-3M34 43l1.5 3 1.5-3" fill="#fff"/>`]};
+const avatar=(id,sz=56)=>{const a=AVATARS[id];return a?`<svg class="av" width="${sz}" height="${sz}" viewBox="0 0 64 64" role="img" aria-label="${a[0]}"><circle cx="32" cy="32" r="32" fill="${a[1]}"/>${a[2]}</svg>`:''};
+const KBG={none:['Plain',''],sky:['Sky','#6fb7ff'],mint:['Mint','#5fd3a1'],peach:['Peach','#ffab7a'],lavender:['Lavender','#b392ff'],sunny:['Sunny','#ffd24d'],bubblegum:['Bubblegum','#ff86c0']};
 const nextDay=k=>ds(addD(parseD(k),1));
 function runs(keys){let best=0,run=0,prev=null;for(const k of keys){run=prev&&nextDay(prev)===k?run+1:1;best=Math.max(best,run);prev=k}return best}
 function streakInfo(p=C){const ci=p.checkins||{};let cur=0,d=new Date(T);if(!ci[ds(d)])d=addD(d,-1);while(ci[ds(d)]){cur++;d=addD(d,-1)}return {cur,best:runs(Object.keys(ci).sort()),today:!!ci[today]}}
@@ -386,7 +421,14 @@ const ACH=[
   {id:'perfect_day',t:'Perfect day',d:'Finish every chore in one day',k:'star',n:1,v:p=>perfectDays(p).length},
   {id:'perfect_week',t:'Perfect week',d:'Seven perfect days in a row',k:'star',n:7,v:p=>runs(perfectDays(p))},
   {id:'goal_1',t:'Goal getter',d:'Reach a goal',k:'trophy',n:1,v:p=>Object.keys(p.goalHits||{}).length},
-  {id:'goal_5',t:'Goal crusher',d:'Reach 5 goals',k:'trophy',n:5,v:p=>Object.keys(p.goalHits||{}).length}];
+  {id:'goal_5',t:'Goal crusher',d:'Reach 5 goals',k:'trophy',n:5,v:p=>Object.keys(p.goalHits||{}).length},
+  {id:'deal_1',t:'Deal maker',d:'Agree on a deal with your family',k:'trophy',n:1,v:p=>(p.proposals||[]).filter(x=>x.status==='accepted').length}];
+const unitOf=g=>g.chores&&g.checkins?'chores and check-ins':g.checkins?'check-ins':'chores';
+const recent=t=>t&&Date.now()-t<3*86400e3;
+function applyDeal(pr,target,reward){
+  if(pr.goalId){const g=(C.goals||[]).find(x=>x.id===pr.goalId);if(g){g.target=target;g.reward=reward}}
+  else (C.goals??=[]).push({id:uid(),title:pr.title,reward,target,chores:pr.chores!==false,checkins:!!pr.checkins,choreIds:[],period:pr.period||'week',start:today});
+  pr.status='accepted';pr.final={target,reward};pr.decidedAt=Date.now();act(`Deal! "${pr.title}": ${target} ${pr.goalId?'':'to reach it'}${reward?' for '+reward:''}`.replace('  ',' '))}
 const PERIOD={week:'This week',month:'This month',once:'No time limit'};
 function periodStart(g){if(g.period==='week'){const off=(T.getDay()+6)%7;return ds(addD(T,-off))}if(g.period==='month')return ds(new Date(T.getFullYear(),T.getMonth(),1));return g.start||today}
 function goalProgress(g,p=C){const st=periodStart(g);let n=0;
@@ -472,7 +514,8 @@ function sample(){
     info:{School:'Lincoln Elementary, 4th grade',Teacher:'Ms. Rivera',Allergies:'None known',Doctor:'Dr. Shah, pediatrics',Notes:'Bus 14 drops off around 3:35.'},
     chores:[{id:'h1',title:'Make your bed',days:[]},{id:'h2',title:'Feed Biscuit',days:[]},{id:'h3',title:'Practice piano 20 minutes',days:wk},{id:'h4',title:'Take out the recycling',days:[2]}],
     choreLog:Object.fromEntries([...Array(9)].map((_,i)=>{const d=addD(T,-i-1),k=ds(d),o={h1:+d+8*h,h2:+d+16*h};if(d.getDay()%6)o.h3=+d+17*h;if(i%4===3)delete o.h2;return [k,o]}).concat([[today,{h1:Date.now()-h*7}]])),
-    canned:[...CANNED],theme:'ocean',checkins:Object.fromEntries([...Array(5)].map((_,i)=>[ds(addD(T,-i-1)),Date.now()-(i+1)*86400e3])),
+    canned:[...CANNED],theme:'ocean',look:{avatar:'fox',bg:'none',mode:'auto'},
+    proposals:[{id:'d1',goalId:'g1',title:'Earn 1 hour of video game time',target:9,reward:'1 hour of video games on Saturday',note:'I do the dishes too, so 9 is fair!',ts:Date.now()-h*2,status:'pending'}],checkins:Object.fromEntries([...Array(5)].map((_,i)=>[ds(addD(T,-i-1)),Date.now()-(i+1)*86400e3])),
     goals:[{id:'g1',title:'Earn 1 hour of video game time',reward:'1 hour of video games on Saturday',target:12,chores:true,choreIds:[],checkins:false,period:'week'},
       {id:'g2',title:'Movie night pick',reward:'You choose the Friday movie',target:5,chores:false,checkins:true,period:'week'},
       {id:'g3',title:'New bike fund',reward:'$20 toward the new bike',target:60,chores:true,choreIds:[],checkins:true,period:'once',start:ds(addD(T,-9))}],
@@ -535,7 +578,7 @@ function glance(){
   if(S.people.length<2)return '';
   return `<div class="glance" aria-label="Everyone you care for">${S.people.map(p=>{const d=doses(today,p),tk=d.filter(x=>x.st==='ok').length,miss=d.filter(x=>x.st==='bad').length,low=p.meds.filter(m=>daysLeft(m)<=7).length,nx=p.appts.filter(a=>a.date>=today).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time))[0];
   if(isKid(p)){const ch=choresOn(today,p),dn=ch.filter(c=>choreDone(today,c.id,p)).length,nu=p.msgs.filter(m=>fromKid(m)&&!m.ack).length;
-    return `<button data-a="pickP" data-id="${p.id}" aria-current="${p.id===C.id}"><b>${esc(p.name)}</b><span>${dn} of ${ch.length} chores done</span><span>${nu?`<span class="warn">${nu} new message${nu>1?'s':''}</span>`:'No new messages'}</span></button>`}
+    return `<button data-a="pickP" data-id="${p.id}" aria-current="${p.id===C.id}"><b class="gav">${avatar(p.look?.avatar,24)}${esc(p.name)}</b><span>${dn} of ${ch.length} chores done</span><span>${nu?`<span class="warn">${nu} new message${nu>1?'s':''}</span>`:'No new messages'}</span></button>`}
   return `<button data-a="pickP" data-id="${p.id}" aria-current="${p.id===C.id}"><b>${esc(p.name)}</b><span>${tk} of ${d.length} doses taken${miss?` · <span class="warn">${miss} missed</span>`:''}</span><span>${low?`<span class="warn">${low} refill${low>1?'s':''} due</span> · `:''}${nx?'Next: '+esc(dayLbl(nx.date)):'No appointments'}</span>${headsUps(p).length?`<span>${headsUps(p).length} heads-up${headsUps(p).length>1?'s':''}</span>`:''}</button>`}).join('')}</div>`;
 }
 
@@ -545,7 +588,7 @@ function todayPlans(p=C){
   return [...ev,...ap].sort((a,b)=>(a.t||'99').localeCompare(b.t||'99'));
 }
 function upMsgCards(){
-  return C.msgs.filter(m=>fromKid(m)&&!m.ack).map(m=>`<div class="heads kidmsg"><span><span class="etag">From ${esc(C.name)}</span><b>"${esc(m.text)}"</b> <span class="muted">${fmtStamp(m.ts)}</span>${m.re?` <span class="muted">(reply to "${esc(m.re)}")</span>`:''}</span><button class="ghost" data-a="ackUp" data-id="${esc(m.id)}">Seen</button></div>`).join('');
+  return C.msgs.filter(m=>fromKid(m)&&!m.ack).map(m=>`<div class="heads kidmsg"><span><span class="etag">${avatar(C.look?.avatar,20)}From ${esc(C.name)}</span><b>"${esc(m.text)}"</b> <span class="muted">${fmtStamp(m.ts)}</span>${m.re?` <span class="muted">(reply to "${esc(m.re)}")</span>`:''}</span><button class="ghost" data-a="ackUp" data-id="${esc(m.id)}">Seen</button></div>`).join('');
 }
 function rOverviewKid(){
   const ch=choresOn(today),dn=ch.filter(c=>choreDone(today,c.id)).length,plans=todayPlans(),unseen=C.msgs.filter(m=>!fromKid(m)&&!m.ack).length;
@@ -553,6 +596,7 @@ function rOverviewKid(){
   return `${glance()}<div class="hd"><div><h1>${esc(C.name)} today</h1><p class="sub">${T.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}</p></div>
   <div class="hdacts"><button class="evb" data-a="newEvent">Add event</button><button class="pri" data-a="newChore">Add chore</button></div></div>
   ${upMsgCards()}
+  ${dealCards()}
   ${pendingRewards().map(r=>`<div class="heads rew"><span><span class="etag">Reward to give</span><b>${esc(r.reward)}</b> for ${esc(r.what)}</span><button class="ghost" data-a="payReward" data-k="${esc(r.key)}">Mark given</button></div>`).join('')}
   ${headsUps().map(({e,n,dt})=>`<div class="heads"><span><span class="etag">${esc(EV[e.type]?.label||'Event')}</span><b>${esc(e.title)}</b> is ${inTxt(dt)} (${esc(dayLbl(n))}). ${esc(e.task)}</span><button class="ghost" data-a="evDone" data-id="${e.id}" data-n="${n}">Mark handled</button></div>`).join('')}
   <div class="grid">
@@ -582,6 +626,7 @@ function rGoals(){
   const paidMonth=Object.entries(C.paid||{}).filter(([k,t])=>ds(new Date(t))>=monthStart).reduce((n,[k])=>n+dollars(rewardOf(k)),0),owed=pend.reduce((n,r)=>n+dollars(r.reward),0);
   return `<div class="hd"><div><h1>Goals &amp; rewards</h1><p class="sub">Set goals ${esc(C.name)} can work toward, and link rewards like allowance or game time to goals and achievements.</p></div><button class="pri" data-a="newGoal">Add goal</button></div>
   <div class="grid"><div class="card kpi"><b>${pend.length}</b><span>reward${pend.length===1?'':'s'} to give</span></div><div class="card kpi"><b>$${owed.toFixed(owed%1?2:0)}</b><span>allowance earned, not yet given</span></div><div class="card kpi"><b>$${paidMonth.toFixed(paidMonth%1?2:0)}</b><span>allowance given this month</span></div></div>
+  ${dealCards()}
   ${pend.length?`<div class="card" style="margin-bottom:18px"><h2>Rewards to give</h2>${pend.map(r=>`<div class="ctc"><span><b>${esc(r.reward)}</b><br><span class="muted" style="font-size:14px">${esc(r.what)} · earned ${fmtStamp(r.ts)}</span></span><button class="pri" data-a="payReward" data-k="${esc(r.key)}">Mark given</button></div>`).join('')}</div>`:''}
   <div class="cols"><div><h2>Goals</h2>${(C.goals||[]).length?'':'<div class="card"><p class="muted" style="margin:0">No goals yet. Try "Earn 1 hour of video game time" for 10 chores this week.</p></div>'}
    ${(C.goals||[]).map(g=>{const pr=goalProgress(g);return `<div class="card" style="margin-bottom:12px"><div class="kgh"><b style="font-size:18px">${esc(g.title)}</b><span class="st ${pr.done?'s-ok':'s-up'}">${pr.done?'Reached':Math.min(pr.n,g.target)+' of '+g.target}</span></div>
@@ -752,7 +797,7 @@ function rKid(){
   const st=streakInfo(),th=KTHEMES[C.theme]||KTHEMES.ocean;
   const goals=(C.goals||[]).map(g=>({g,pr:goalProgress(g)}));
   const ach=ACH.map(a=>({a,on:!!C.achEarned?.[a.id],v:a.v(C)})),earned=ach.filter(x=>x.on),next=ach.filter(x=>!x.on).sort((x,y)=>y.v/y.a.n-x.v/x.a.n).slice(0,3);
-  return `<div class="kroot" style="--ka:${th[1]}"><div class="phead"><div><h1>Hi, ${esc(C.name)}!</h1><div style="font-size:1.1em">${now.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}</div></div>
+  return `<div class="kroot" style="--ka:${th[1]}"><div class="phead"><div class="khi">${avatar(C.look?.avatar,64)}<div><h1>Hi, ${esc(C.name)}!</h1><div style="font-size:1.1em">${now.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}</div></div></div>
   <div style="text-align:end"><div class="clock">${fmtT(pad(h)+':'+pad(now.getMinutes()))}</div>${st.cur?`<div class="streak">${FLAME}<b>${st.cur}</b> day streak</div>`:''}</div></div>
   <div class="pcard kcheck">${st.today?`<div class="kdone">${FLAME}<div><b>Checked in today!</b><br>${st.cur}-day streak. Come back tomorrow to keep it going.</div></div>`
     :`<button class="big kgo" data-a="checkIn">${FLAME}Check in for today</button><p class="muted" style="margin:8px 0 0;text-align:center;font-size:.85em">${st.cur?`Keep your ${st.cur}-day streak going!`:'Start a streak by checking in every day.'}</p>`}</div>
@@ -763,15 +808,55 @@ function rKid(){
     <div class="kq big2">${C.canned.map(q=>`<button data-a="kidSend" data-t="${esc(q)}">${esc(q)}</button>`).join('')}</div></div>
   <div class="pcard"><h2>My chores today</h2>${ch.length?'':'<p class="muted">No chores today. Nice!</p>'}${ch.map(c=>{const at=choreDone(today,c.id);return `<div class="dose"><div><b>${esc(c.title)}</b></div>
     ${at?`<div class="done">✓ Done!<br><button class="ghost" data-a="choreUndo" data-id="${esc(c.id)}">Undo</button></div>`:`<button class="big took" data-a="choreDo" data-id="${esc(c.id)}">I did it</button>`}</div>`}).join('')}</div>
-  ${goals.length?`<div class="pcard"><h2>My goals</h2>${goals.map(({g,pr})=>`<div class="kgoal"><div class="kgh"><b>${esc(g.title)}</b><span>${Math.min(pr.n,g.target)} of ${g.target}</span></div>
+  <div class="pcard"><h2>My goals</h2>${kidDeals()}${goals.length?'':'<p class="muted">No goals yet. Suggest one!</p>'}${goals.map(({g,pr})=>`<div class="kgoal"><div class="kgh"><b>${esc(g.title)}</b><span>${Math.min(pr.n,g.target)} of ${g.target}</span></div>
     <div class="kbar" role="progressbar" aria-valuemin="0" aria-valuemax="${g.target}" aria-valuenow="${Math.min(pr.n,g.target)}" aria-label="${esc(g.title)}"><i style="width:${pr.pct}%"></i></div>
-    <div class="muted" style="font-size:.8em;margin-top:4px">${pr.done?(C.paid?.[pr.key]?'Reward given. Nice work!':`You did it! Reward: ${esc(g.reward||'ask your family')}`):`${esc(PERIOD[g.period])} · ${[g.chores?(g.choreIds?.length?'certain chores':'chores'):'',g.checkins?'check-ins':''].filter(Boolean).join(' and ')} count${g.reward?' · Reward: '+esc(g.reward):''}`}</div></div>`).join('')}</div>`:''}
+    <div class="muted" style="font-size:.8em;margin-top:4px">${pr.done?(C.paid?.[pr.key]?'Reward given. Nice work!':`You did it! Reward: ${esc(g.reward||'ask your family')}`):`${esc(PERIOD[g.period])} · ${[g.chores?(g.choreIds?.length?'certain chores':'chores'):'',g.checkins?'check-ins':''].filter(Boolean).join(' and ')} count${g.reward?' · Reward: '+esc(g.reward):''}`}</div>
+    ${!pr.done&&!(C.proposals||[]).some(x=>x.goalId===g.id&&(x.status==='pending'||x.status==='countered'))?`<button class="ghost kdeal" data-a="kidDeal" data-id="${esc(g.id)}">Make a deal</button>`:''}</div>`).join('')}
+    <button class="kgo2" data-a="kidDeal">Suggest a new goal</button></div>
   <div class="pcard"><h2>My achievements</h2><p class="muted" style="margin:-4px 0 12px;font-size:.85em">${earned.length} of ${ACH.length} earned</p>
     <div class="badges">${[...earned,...next].map(({a,on,v})=>`<div class="badge${on?'':' off'}">${medal(a.k,on)}<b>${esc(a.t)}</b><span>${on?esc(a.d):`${Math.min(v,a.n)} of ${a.n}`}</span>${on&&C.achRewards?.[a.id]?`<em>${esc(C.achRewards[a.id])}</em>`:''}</div>`).join('')}</div></div>
   <div class="pcard"><h2>Today</h2>${plans.length?plans.map(x=>`<div class="sch"><span class="t">${x.t?fmtT(x.t):'All day'}</span><span><b>${esc(x.title)}</b><br><span class="muted">${esc(x.sub||'')}</span></span></div>`).join(''):'<p class="muted">Nothing planned today.</p>'}</div>
   <div${ppl.length?'':' hidden'}><h2 style="font-size:1.25em;margin-bottom:12px">Call or text</h2><div class="calls">${ppl.map(c=>`<div class="kidc"><b>${esc(c.name)}</b><span>${esc(c.role)}</span>${IS_PHONE?`<div class="kidcb"><a class="callb" href="tel:${esc(telNum(c.phone))}">${ICON_CALL}Call</a><a class="callb" href="sms:${esc(telNum(c.phone))}">${ICON_TEXT}Text</a></div>`:`<span style="display:block;white-space:nowrap;color:var(--ink);font-weight:700">${esc(c.phone)}</span>`}</div>`).join('')}</div></div>
-  <div class="pcard"><h2>My colors</h2><div class="kthemes" role="radiogroup" aria-label="Color theme">${Object.entries(KTHEMES).map(([k,[n,c]])=>`<button role="radio" aria-checked="${C.theme===k}" aria-label="${n}" title="${n}" data-a="kTheme" data-t="${k}" style="--c:${c}"></button>`).join('')}</div></div>
+  <div class="pcard"><h2>Make it mine</h2>
+    <h3 class="kh3">Avatar</h3><div class="kavs" role="radiogroup" aria-label="Avatar">${Object.keys(AVATARS).map(k=>`<button role="radio" aria-checked="${C.look?.avatar===k}" data-a="kLook" data-k="avatar" data-v="${k}" title="${AVATARS[k][0]}">${avatar(k,52)}</button>`).join('')}</div>
+    <h3 class="kh3">Color</h3><div class="kthemes" role="radiogroup" aria-label="Color theme">${Object.entries(KTHEMES).map(([k,[n,c]])=>`<button role="radio" aria-checked="${C.theme===k}" aria-label="${n}" title="${n}" data-a="kTheme" data-t="${k}" style="--c:${c}"></button>`).join('')}</div>
+    <h3 class="kh3">Background</h3><div class="kthemes" role="radiogroup" aria-label="Background">${Object.entries(KBG).map(([k,[n,c]])=>`<button role="radio" aria-checked="${(C.look?.bg||'none')===k}" aria-label="${n}" title="${n}" data-a="kLook" data-k="bg" data-v="${k}" style="--c:${c||'var(--bg)'}" class="${k==='none'?'plain':''}"></button>`).join('')}</div>
+    <h3 class="kh3">Light or dark</h3><div class="kseg" role="radiogroup" aria-label="Light or dark">${[['auto','Match device'],['light','Light'],['dark','Dark']].map(([k,l])=>`<button role="radio" aria-checked="${(C.look?.mode||'auto')===k}" data-a="kLook" data-k="mode" data-v="${k}">${l}</button>`).join('')}</div>
+  </div>
   ${lockLine()}</div>`;
+}
+function kidDeals(){
+  return (C.proposals||[]).filter(p=>p.status==='pending'||p.status==='countered'||(p.status!=='pending'&&recent(p.decidedAt))).map(p=>{
+    if(p.status==='pending')return `<div class="kdl wait"><b>Deal sent!</b> Waiting for an answer on "${esc(p.title)}": ${p.target} ${p.goalId?'':'to reach it'}${p.reward?' for '+esc(p.reward):''}.</div>`;
+    if(p.status==='countered')return `<div class="kdl ask"><b>${esc(p.counter.by)} has a counter-offer!</b> "${esc(p.title)}": how about <b>${p.counter.target}</b>${p.counter.reward?' for '+esc(p.counter.reward):''}?${p.counter.note?`<br><i>"${esc(p.counter.note)}"</i>`:''}
+      <div class="kdlb"><button class="big took" data-a="dealYes" data-id="${esc(p.id)}">Deal!</button><button class="big callb" data-a="dealNo" data-id="${esc(p.id)}">No thanks</button></div></div>`;
+    if(p.status==='accepted')return `<div class="kdl ok"><b>It's a deal!</b> "${esc(p.title)}" is now ${p.final.target}${p.final.reward?' for '+esc(p.final.reward):''}.</div>`;
+    return `<div class="kdl no"><b>Not this time</b> for "${esc(p.title)}".${p.parentNote?` <i>"${esc(p.parentNote)}"</i>`:''}</div>`}).join('');
+}
+function dealForm(g){openM(`<h2>${g?'Make a deal':'Suggest a new goal'}</h2><form id="fD">
+${g?`<p>Right now: <b>${g.target} ${unitOf(g)}</b>${g.reward?` for <b>${esc(g.reward)}</b>`:''}.</p>`:`<label for="dT">What do you want to earn?</label><input id="dT" required maxlength="70" placeholder="30 more minutes of tablet time">`}
+<div class="two"><div><label for="dN">How many ${g?esc(unitOf(g)):'chores'}?</label><input id="dN" type="number" min="1" max="999" required value="${g?Math.max(1,g.target-2):10}"></div>
+<div><label for="dR">Reward</label><input id="dR" maxlength="70" value="${esc(g?.reward||'')}" placeholder="What you'd get"></div></div>
+${g?'':`<div class="two"><div><label for="dC">What counts</label><select id="dC"><option value="c">Chores</option><option value="k">Check-ins</option><option value="ck">Both</option></select></div><div><label for="dP">By when</label><select id="dP"><option value="week">This week</option><option value="month">This month</option><option value="once">No rush</option></select></div></div>`}
+<label for="dW">Why is it a good deal? (optional)</label><input id="dW" maxlength="120" placeholder="I'll do them before dinner every day!">
+<div class="acts"><button type="button" data-a="close">Cancel</button><button class="pri">Send my deal</button></div></form>`);
+document.getElementById('fD').onsubmit=e=>{e.preventDefault();const v=id=>document.getElementById(id)?.value.trim()||'';
+  const pr={id:uid(),goalId:g?.id||null,title:g?g.title:v('dT'),target:Math.max(1,+v('dN')||1),reward:v('dR'),note:v('dW'),ts:Date.now(),status:'pending'};
+  if(!g){const c=v('dC');pr.chores=c!=='k';pr.checkins=c!=='c';pr.period=v('dP')}
+  (C.proposals??=[]).unshift(pr);act(`${C.name} proposed a deal: "${pr.title}"`);closeM();toast('Deal sent!','Your family will see it.');render()}}
+function counterForm(pr){openM(`<h2>Counter-offer</h2><form id="fK"><p>${esc(C.name)} asked for <b>${pr.target}</b>${pr.reward?` for <b>${esc(pr.reward)}</b>`:''}.</p>
+<div class="two"><div><label for="kN">Your number</label><input id="kN" type="number" min="1" max="999" required value="${pr.target+1}"></div><div><label for="kR">Reward</label><input id="kR" maxlength="70" value="${esc(pr.reward)}"></div></div>
+<label for="kW">Note to ${esc(C.name)} (optional)</label><input id="kW" maxlength="120" placeholder="Meet me in the middle?">
+<div class="acts"><button type="button" data-a="close">Cancel</button><button class="pri">Send counter-offer</button></div></form>`);
+document.getElementById('fK').onsubmit=e=>{e.preventDefault();const v=id=>document.getElementById(id).value.trim();
+  pr.status='countered';pr.counter={target:Math.max(1,+v('kN')||1),reward:v('kR'),note:v('kW'),by:S.me};act(`${S.me} sent ${C.name} a counter-offer`);closeM();render()}}
+function declineForm(pr){openM(`<h2>Decline this deal?</h2><form id="fX"><label for="xW">Note to ${esc(C.name)} (optional)</label><input id="xW" maxlength="120" placeholder="Let's try again next week">
+<div class="acts"><button type="button" data-a="close">Cancel</button><button class="pri">Decline</button></div></form>`);
+document.getElementById('fX').onsubmit=e=>{e.preventDefault();pr.status='declined';pr.parentNote=document.getElementById('xW').value.trim();pr.decidedAt=Date.now();act(`${S.me} declined a deal`);closeM();render()}}
+function dealCards(){
+  return (C.proposals||[]).filter(p=>p.status==='pending').map(p=>{const g=p.goalId&&(C.goals||[]).find(x=>x.id===p.goalId);
+    return `<div class="heads deal"><span><span class="etag">${avatar(C.look?.avatar,20)}${esc(C.name)} wants to make a deal</span><b>${esc(p.title)}</b>: ${g?`${g.target} → <b>${p.target}</b> ${unitOf(g)}${p.reward&&p.reward!==g.reward?`, reward: ${esc(p.reward)}`:''}`:`new goal, ${p.target} ${p.chores&&p.checkins?'chores and check-ins':p.checkins?'check-ins':'chores'} (${esc(PERIOD[p.period]||'')})${p.reward?` for ${esc(p.reward)}`:''}`}${p.note?`<br><i>"${esc(p.note)}"</i>`:''}</span>
+    <span class="hdacts"><button class="pri" data-a="dealAccept" data-id="${esc(p.id)}">Accept</button><button data-a="dealCounter" data-id="${esc(p.id)}">Counter</button><button class="ghost" data-a="dealDecline" data-id="${esc(p.id)}">Decline</button></span></div>`}).join('');
 }
 function sendUp(text,re){C.msgs.unshift({id:uid(),from:C.name,text,ts:Date.now(),ack:false,dir:'up',...(re?{re}:{})});act(`${C.name}: ${text}`)}
 
@@ -919,7 +1004,10 @@ function render(){
   const low=C.meds.filter(m=>daysLeft(m)<=7).length;document.getElementById('refBadge').innerHTML=low?`<span class="pill">${low}</span>`:'';
   document.querySelectorAll('.nav [data-tab]').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===tab));
   if(view==='c')document.getElementById('cgMain').innerHTML=R[tab]();
-  else{document.getElementById('parent').style.setProperty('--z',zoom);document.getElementById('pMain').innerHTML=kid?rKid():rParent()}
+  else{const par=document.getElementById('parent');par.style.setProperty('--z',zoom);
+    const lk=kid?C.look||{}:{};par.style.colorScheme=lk.mode==='light'||lk.mode==='dark'?lk.mode:'';
+    const bgc=KBG[lk.bg]?.[1];par.classList.toggle('kidbg',!!bgc);if(bgc)par.style.setProperty('--kbg',bgc);
+    document.getElementById('pMain').innerHTML=kid?rKid():rParent()}
   save();
 }
 document.getElementById('vC').onclick=()=>{view='c';render()};
@@ -988,6 +1076,13 @@ document.addEventListener('click',e=>{
     toggleMeds:()=>{C.useMeds=b.checked;render()},
     checkIn:()=>{C.checkins[today]=Date.now();act(`${C.name} checked in`);const n=streakInfo().cur;toast('Checked in!',n>1?`${n}-day streak. Keep it up!`:'Streak started!');render()},
     kTheme:()=>{C.theme=b.dataset.t;render()},
+    kLook:()=>{(C.look??={})[b.dataset.k]=b.dataset.v;render()},
+    kidDeal:()=>dealForm(id?(C.goals||[]).find(x=>x.id===id):null),
+    dealYes:()=>{const p=C.proposals.find(x=>x.id===id);applyDeal(p,p.counter.target,p.counter.reward);toast("It's a deal!",p.title);render()},
+    dealNo:()=>{const p=C.proposals.find(x=>x.id===id);p.status='declined';p.decidedAt=Date.now();p.parentNote='';act(`${C.name} said no thanks to the counter-offer`);render()},
+    dealAccept:()=>{const p=C.proposals.find(x=>x.id===id);applyDeal(p,p.target,p.reward);toast('Deal accepted',p.title);render()},
+    dealCounter:()=>counterForm(C.proposals.find(x=>x.id===id)),
+    dealDecline:()=>declineForm(C.proposals.find(x=>x.id===id)),
     newGoal:()=>goalForm(),editGoal:()=>goalForm(C.goals.find(x=>x.id===id)),
     delGoal:()=>{C.goals=C.goals.filter(x=>x.id!==id);render()},
     payReward:()=>{(C.paid??={})[b.dataset.k]=Date.now();act(`${S.me} gave a reward`);toast('Marked as given','Nice!');render()},

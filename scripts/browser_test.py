@@ -137,6 +137,19 @@ with sync_playwright() as p:
     fam.click("[data-a=newGoal]"); fam.fill("#gT", "Earn 30 min of tablet time"); fam.fill("#gN", "500"); fam.click("#fG .pri")
     ok(wait_text(fam, "Earn 30 min of tablet time"), "A parent can add a goal")
 
+    # deals: parent counters the child's offer, child accepts
+    fam.click("[data-tab=overview]"); fam.click("#cgMain [data-a=dealCounter]"); fam.fill("#kN", "10"); fam.click("#fK .pri")
+    fam.click("#vP")
+    ok(wait_text(fam, "counter-offer"), "The child sees the parent's counter-offer")
+    fam.click("[data-a=dealYes]")
+    ok(wait_text(fam, "It's a deal"), "The child can accept, and the goal updates")
+    fam.click("button.kgo2"); fam.fill("#dT", "Extra 30 min tablet"); fam.fill("#dN", "6"); fam.click("#fD .pri")
+    fam.click("#vC"); fam.click("[data-tab=overview]")
+    ok(wait_text(fam, "Extra 30 min tablet") and fam.locator("#cgMain [data-a=dealAccept]").count() == 1, "A goal the child suggests reaches the parent to review")
+    # personalization
+    fam.click("#vP"); fam.click("[data-a=kLook][data-k=avatar][data-v=dino]"); fam.click("[data-a=kLook][data-k=mode][data-v=dark]"); fam.click("[data-a=kLook][data-k=bg][data-v=mint]")
+    ok(fam.eval_on_selector("#parent", "e => getComputedStyle(e).colorScheme") == "dark" and fam.locator(".khi svg[aria-label=Dino]").count() == 1, "The child can choose an avatar, background and dark mode")
+
     fam.click("#vP"); fam.click("[data-a=lockSetup]"); fam.fill("#lP1", "2468"); fam.fill("#lP2", "2468"); fam.click("#fL .pri"); fam.reload(); fam.wait_for_timeout(1500)
     ok(fam.is_visible("#parent") and not fam.is_visible(".top .sw") and wait_text(fam, "Hi, Ava"), "Locking keeps the device on the child's screen, even after reload")
     fam.click("[data-a=unlock]"); fam.fill("#uP", "0000"); fam.click("#fU .pri")
