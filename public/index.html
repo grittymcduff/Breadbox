@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Porchlight prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Lexend:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, warm, trustworthy; clinical clarity without coldness
+   IDEA: a porch light left on: someone is watching out for you, from near or far
+   PICTURE: the working app itself; caregiver dashboard and a big-type screen for the person cared for
+   COLOUR and TYPE: white, deep indigo dominant, marigold accent, coral alerts; Lexend headings, Atkinson Hyperlegible body (built for low vision)
+   LAYOUT: top switch between the two sides; caregiver = sidebar + panels; their view = one wide calm column */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1422);--ink:light-dark(#1a2033,#eef1f8);--mute:light-dark(#5a6278,#a5adc4);--panel:light-dark(#f2f4f9,#182036);--line:light-dark(#dfe3ee,#2a3452);--ind:light-dark(#23408e,#3d5cb8);--ind2:light-dark(#e6ebf8,#1f2a4d);--gold:#f2a516;--ev:light-dark(#7d3c8f,#cf8fe0);--evbg:light-dark(#f4eaf7,#2c1c34);--coral:light-dark(#c63d3d,#ff7a6e);--ok:light-dark(#227a52,#5fd39b);--okbg:light-dark(#e3f4ec,#173528);--badbg:light-dark(#fbe7e5,#3a1d1f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'Atkinson Hyperlegible',system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Lexend,system-ui,sans-serif;line-height:1.1;margin:0;text-wrap:balance}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:8px 14px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.pri{background:var(--ind);color:#fff;border-color:transparent;font-weight:700}
+.evb{background:#7d3c8f;color:#fff;border-color:transparent;font-weight:700}
+.ghost{background:transparent}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:12px max(3vw,14px);background:var(--ind);color:#fff}
+.brand{font:700 20px Lexend,sans-serif;display:flex;gap:10px;align-items:center}
+.brand svg{flex:none}
+.sw{display:flex;background:rgba(255,255,255,.14);border-radius:12px;padding:4px;gap:4px}
+.sw button{border:0;background:transparent;color:#fff;font-weight:700}
+.sw button[aria-pressed=true]{background:#fff;color:#23408e}
+.demo{font-size:13px;opacity:.85;width:100%}
+</style>
+<header class="top">
+  <div class="brand"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="16" cy="17" r="12" fill="#f2a516" opacity=".28"/><path d="M5 4h11v4" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><path d="M12 8h8l2 4H10z" fill="#fff"/><rect x="11.5" y="12" width="9" height="10" rx="1.5" fill="#f2a516"/><path d="M11 22h10l-1.5 3h-7z" fill="#fff"/></svg>Porchlight</div>
+  <div class="sw" role="group" aria-label="Choose view">
+    <button id="vC" aria-pressed="true">Caregiver view</button>
+    <button id="vP" aria-pressed="false">Their view</button>
+  </div>
+  <div class="demo">Prototype with made-up sample data. Switch between caregiver and care-recipient views; changes on one show up on the other. In the real app everyone uses their own device.</div>
+</header>
+
+<style>
+.cg{display:grid;grid-template-columns:220px minmax(0,1fr);min-height:80vh}
+.nav{background:var(--panel);border-right:1px solid var(--line);padding:18px 12px;display:flex;flex-direction:column;gap:4px}
+.nav button{border:0;background:transparent;text-align:start;font-weight:700;display:flex;justify-content:space-between;align-items:center}
+.nav button[aria-current=true]{background:var(--ind2);color:var(--ind)}
+.pill{font-size:13px;background:var(--coral);color:#fff;border-radius:99px;padding:0 8px;line-height:22px}
+.who{padding:8px 14px 16px;font-size:14px;color:var(--mute)}
+.who{display:flex;flex-direction:column;gap:2px}.who label{margin:6px 0 2px;color:var(--mute);font-weight:400}
+.who select{font:600 17px Lexend,sans-serif}.who .addp{color:var(--ind);font-weight:700;align-self:flex-start;padding-inline:4px}
+.glance{display:flex;gap:10px;overflow-x:auto;margin-bottom:22px;padding-bottom:4px}
+.glance button{flex:none;text-align:start;min-width:200px;padding:12px 14px;border-radius:14px;display:flex;flex-direction:column;gap:2px}
+.glance button[aria-current=true]{border:2px solid var(--ind);background:var(--ind2)}
+.glance b{font:600 17px Lexend,sans-serif}.glance span{font-size:14px;color:var(--mute)}
+.glance .warn{color:var(--coral);font-weight:700}
+main.cgm{padding:clamp(18px,3vw,36px);max-width:1180px}
+.hd{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:end;margin-bottom:20px}
+.hd h1{font-size:clamp(28px,4vw,40px)}
+.sub{color:var(--mute);margin:4px 0 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-bottom:22px}
+.card{background:var(--panel);border-radius:14px;padding:16px 18px;border:1px solid var(--line)}
+.kpi b{font:700 34px Lexend,sans-serif;display:block;line-height:1.1}
+.kpi span{color:var(--mute);font-size:14px}
+.cols{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px}
+h2{font-size:20px;margin-bottom:12px}
+.row{display:grid;grid-template-columns:76px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.t{font:600 17px Lexend,sans-serif;white-space:nowrap}
+.st{font-size:13px;font-weight:700;border-radius:99px;padding:3px 10px;white-space:nowrap}
+.s-ok{background:var(--okbg);color:var(--ok)}.s-bad{background:var(--badbg);color:var(--coral)}.s-due{background:#fdf0d2;color:#7a5200}.s-up{background:var(--ind2);color:var(--ind)}
+.feed li{padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.feed{list-style:none;margin:0;padding:0}
+.feed time{color:var(--mute);font-size:13px;display:block}
+.alert{background:var(--badbg);border-left:5px solid var(--coral);padding:12px 16px;border-radius:10px;margin-bottom:10px}
+.muted{color:var(--mute)}
+@media(max-width:820px){.cg{grid-template-columns:1fr}.nav{flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid var(--line);padding:8px}.nav button{flex:none}.who{width:100%;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:6px 10px;padding:4px 6px 10px}.who label{margin:0}.who .addp{grid-row:1;grid-column:3}.cols{grid-template-columns:1fr}}
+</style>
+<section id="caregiver" class="cg">
+  <nav class="nav" aria-label="Care sections">
+    <div class="who"><label for="selP">Caring for</label><select id="selP"></select>
+      <button class="ghost addp" data-a="newPerson">+ Add someone</button>
+      <label for="selMe">Signed in as</label><select id="selMe"></select></div>
+    <button data-tab="overview">Overview</button>
+    <button data-tab="calendar">Calendar</button>
+    <button data-tab="meds">Medications <span id="refBadge"></span></button>
+    <button data-tab="msgs">Messages</button>
+    <button data-tab="alerts">Alerts</button>
+    <button data-tab="info">Care info</button>
+    <button class="ghost signout" data-a="signOut">Sign out</button>
+  </nav>
+  <main class="cgm" id="cgMain"></main>
+</section>
+
+<style>
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal .dn{font-size:13px;color:var(--mute);text-align:center;font-weight:700}
+.cal button{min-height:64px;padding:6px;text-align:start;display:flex;flex-direction:column;gap:3px;align-items:flex-start;font-size:15px}
+.cal button.out{opacity:.4}.cal button.today{border:2px solid var(--ind)}.cal button.sel{background:var(--ind2)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--gold);display:inline-block}.dot.ev{background:var(--ev);border-radius:2px}
+.key{display:flex;gap:14px;font-size:13px;color:var(--mute);margin-top:8px}.key i{margin-right:5px}
+.etag{font-size:12px;font-weight:700;text-transform:none;background:var(--evbg);color:var(--ev);border-radius:6px;padding:1px 8px;margin-right:6px}
+.heads{border-left:5px solid var(--ev);background:var(--evbg);padding:12px 16px;border-radius:10px;margin-bottom:10px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between}
+.hdacts{display:flex;gap:8px;flex-wrap:wrap}
+.mh{display:flex;align-items:center;gap:8px;margin-bottom:10px}.mh h2{margin:0;flex:1}
+.med{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:start}
+.med h3{font-size:19px}.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tag{font-size:13px;background:var(--bg);border:1px solid var(--line);border-radius:99px;padding:2px 10px}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+.meter{height:8px;border-radius:9px;background:var(--line);margin-top:10px;overflow:hidden}.meter i{display:block;height:100%;background:var(--ok)}
+.meter.low i{background:var(--coral)}
+.msg{padding:12px 0;border-bottom:1px solid var(--line)}
+.quick{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.quick button{font-size:14px;min-height:36px;border-radius:99px}
+textarea,input,select{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
+label{font-weight:700;font-size:14px;display:block;margin:10px 0 4px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ctc{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+.modal{position:fixed;inset:0;background:rgba(10,14,30,.55);display:none;place-items:center;padding:16px;z-index:9}
+.modal.on{display:grid}
+.box{background:var(--bg);border-radius:16px;padding:22px;width:min(520px,100%);max-height:90vh;overflow:auto}
+.box .acts{margin-top:16px;justify-content:flex-end}
+@media(max-width:600px){.two{grid-template-columns:1fr}.grid{grid-template-columns:1fr 1fr;gap:10px}.kpi b{font-size:26px}.cal button{min-height:48px;font-size:13px}}
+</style>
+
+<style>
+#parent{display:none;padding:clamp(16px,4vw,40px) max(4vw,16px);font-size:calc(21px * var(--z,1))}
+.pw{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:22px}
+.phead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px}
+.phead h1{font-size:clamp(34px,7vw,52px)}
+.clock{font:600 1.5em Lexend,sans-serif;color:var(--ind)}
+.size{display:flex;gap:6px}.size button{font-weight:700;min-width:52px}
+.size button[aria-pressed=true]{background:var(--ind);color:#fff}
+.note{background:#fff4d6;color:#4a3300;border-radius:18px;padding:20px 22px;border:2px solid var(--gold)}
+.note p{margin:.2em 0 .6em;font-size:1.15em}
+.big{font-size:1em;min-height:64px;padding:12px 26px;border-radius:14px;font-weight:700}
+.next{background:var(--ind);color:#fff;border-radius:22px;padding:24px}
+.next small{font-size:.8em;opacity:.85;display:block}
+.next h2{font-size:1.6em;margin:.2em 0}
+.pcard{border:2px solid var(--line);border-radius:20px;padding:20px 22px}
+.pcard h2{font-size:1.25em}
+.dose{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;padding:16px 0;border-bottom:2px solid var(--line)}
+.dose:last-child{border-bottom:0}
+.dose b{font-size:1.15em;display:block}
+.dose .when{color:var(--mute);font-size:.9em}
+.took{background:var(--ok);color:#fff;border:0}
+.done{color:var(--ok);font-weight:700;text-align:end}
+.done button{font-size:.7em;min-height:40px;margin-top:4px}
+.sch{display:grid;grid-template-columns:5.2em minmax(0,1fr);gap:14px;padding:12px 0;border-bottom:2px solid var(--line)}
+.sch:last-child{border-bottom:0}
+.sch .t{font-size:1em}
+.soon{border:2px solid var(--ev);border-radius:20px;padding:20px 22px;background:var(--evbg)}
+.soon h2{font-size:1.25em;margin-bottom:.3em}.soon .it{padding:14px 0;border-top:2px solid var(--line)}.soon .it:first-of-type{border-top:0}
+.soon .it b{font-size:1.1em;display:block}.soon .it p{margin:.3em 0 .6em}.today-ev{font-size:1.15em;font-weight:700;color:var(--ev)}
+.calls{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.calls a{display:block;text-decoration:none;color:inherit;background:var(--panel);border-radius:18px;padding:18px;border:2px solid var(--line)}
+.calls a b{display:block;font-size:1.1em}.calls a span{color:var(--mute);font-size:.85em}
+@media(max-width:600px){.dose{grid-template-columns:1fr}.done{text-align:start}.dose .big{width:100%}}
+</style>
+<section id="parent"><div class="pw" id="pMain"></div></section>
+
+<style>
+.signout{margin-top:auto;color:var(--mute);font-weight:400!important}
+.gate{position:fixed;inset:0;z-index:8;background:var(--ind);display:none;place-items:center;padding:20px;overflow:auto}
+.gate.on{display:grid}
+.gbox{background:var(--bg);border-radius:22px;width:min(460px,100%);padding:clamp(22px,5vw,38px);box-shadow:0 30px 80px rgba(0,0,0,.35)}
+.gbox h1{font-size:clamp(28px,6vw,38px);margin:14px 0 6px}
+.gbox .lead{color:var(--mute);margin:0 0 22px}
+.sso{display:flex;flex-direction:column;gap:10px}
+.sso button{min-height:52px;font-weight:700;font-size:17px;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:10px}
+.sso .apl{background:light-dark(#000,#fff);color:light-dark(#fff,#000);border-color:transparent}
+.or{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:14px;margin:16px 0}.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.fine{font-size:13px;color:var(--mute);margin-top:18px}
+.lock{display:flex;gap:10px;align-items:flex-start;background:var(--panel);border-radius:12px;padding:12px 14px;margin-top:18px;font-size:14px}
+.lock svg{flex:none;margin-top:2px}
+.chs{display:flex;flex-wrap:wrap;gap:8px}
+.chk{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:99px;padding:6px 14px;min-height:40px;font-weight:700;font-size:15px;cursor:pointer;margin:0;background:var(--bg)}
+.chk input{width:18px;height:18px;margin:0;accent-color:var(--ind)}
+.chk:has(input:checked){border-color:var(--ind);background:var(--ind2);color:var(--ind)}
+.arow{padding:14px 0;border-bottom:1px solid var(--line)}.arow:last-child{border-bottom:0}
+.arow>b{display:block;margin-bottom:8px}
+.inl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.inl select{width:auto}
+.chain{list-style:none;margin:0;padding:0;position:relative}
+.chain li{position:relative;padding:0 0 18px 34px}
+.chain li::before{content:"";position:absolute;left:9px;top:22px;bottom:0;width:2px;background:var(--line)}
+.chain li:last-child::before{display:none}
+.chain i{position:absolute;left:0;top:2px;width:20px;height:20px;border-radius:50%;background:var(--ind);border:4px solid var(--ind2)}
+.chain li.es i{background:var(--coral)}
+.chain .t{font-size:15px}
+.chain span{display:block;color:var(--mute);font-size:14px}
+.toasts{position:fixed;right:16px;bottom:16px;display:flex;flex-direction:column;gap:8px;z-index:10;max-width:min(360px,calc(100vw - 32px))}
+.toast{background:var(--ink);color:var(--bg);border-radius:12px;padding:12px 16px;font-size:15px;box-shadow:0 10px 30px rgba(0,0,0,.25);animation:tin .25s ease-out}
+.toast b{display:block;font-size:13px;opacity:.75;font-weight:700}
+@keyframes tin{from{transform:translateY(10px);opacity:0}}
+</style>
+<div class="gate" id="gate" role="dialog" aria-modal="true" aria-labelledby="gH"><div class="gbox" id="gBox"></div></div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<div class="modal" id="modal" role="dialog" aria-modal="true"><div class="box" id="mBox"></div></div>
+
+<script>
+{
+const pad=n=>String(n).padStart(2,'0');
+const ds=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const parseD=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtT=t=>{const[h,m]=t.split(':').map(Number);return (h%12||12)+':'+pad(m)+(h<12?' am':' pm')};
+const fmtStamp=ts=>{const d=new Date(ts);return d.toLocaleDateString(undefined,{month:'short',day:'numeric'})+', '+fmtT(pad(d.getHours())+':'+pad(d.getMinutes()))};
+const uid=()=>Math.random().toString(36).slice(2,9);
+const T=new Date(),today=ds(T);
+
+const blankInfo=()=>({Allergies:'',Conditions:'',Insurance:'',Doctors:'',Notes:''});
+const blankPerson=(name,full,rel)=>({id:uid(),name,full,rel,alerts:defAlerts(),meds:[],log:{},appts:[],events:[],msgs:[],contacts:[],info:blankInfo(),activity:[]});
+const EV={
+  birthday:{label:'Birthday',repeat:'yearly',lead:10,task:'Pick out a card and mail it so it arrives on time.',mail:true},
+  anniversary:{label:'Anniversary',repeat:'yearly',lead:10,task:'Send a card or plan a call.',mail:true},
+  holiday:{label:'Holiday',repeat:'yearly',lead:21,task:'Plan gifts, cards and who is visiting.',mail:false},
+  vacation:{label:'Vacation or trip',repeat:'none',lead:7,task:'Refill medicines, arrange mail and pet care, pack.',mail:false},
+  visit:{label:'Visit',repeat:'none',lead:3,task:'Tidy up and get groceries.',mail:false},
+  other:{label:'Other',repeat:'none',lead:3,task:'',mail:false}};
+const REP={none:'Does not repeat',weekly:'Every week',monthly:'Every month',yearly:'Every year'};
+function sample(){
+  const y=ds(addD(T,-1)),h=3600e3;
+  const a={id:'p1',name:'Margaret',full:'Margaret Doyle',rel:'Mother',
+  meds:[
+    {id:'m1',name:'Lisinopril',dose:'10 mg tablet',times:['08:00'],purpose:'Blood pressure',note:'With breakfast',left:24,perDay:1},
+    {id:'m2',name:'Metformin',dose:'500 mg tablet',times:['08:00','18:00'],purpose:'Blood sugar',note:'With food',left:9,perDay:2},
+    {id:'m3',name:'Atorvastatin',dose:'20 mg tablet',times:['21:00'],purpose:'Cholesterol',note:'At bedtime',left:41,perDay:1},
+    {id:'m4',name:'Vitamin D3',dose:'1000 IU softgel',times:['12:00'],purpose:'Supplement',note:'With lunch',left:60,perDay:1}],
+  log:{},
+  appts:[
+    {id:'a1',title:'Dr. Patel, cardiology check-up',date:ds(addD(T,1)),time:'10:30',place:'Bristol Heart Center, 2nd floor',notes:'Bring blood pressure log. James is driving.',remind:120},
+    {id:'a2',title:'Hair appointment',date:ds(addD(T,3)),time:'14:00',place:'Main Street Salon',notes:'',remind:60},
+    {id:'a3',title:'Lab work (fasting)',date:ds(addD(T,6)),time:'08:15',place:'Quest Diagnostics',notes:'No breakfast before. Take morning pills after.',remind:720},
+    {id:'a4',title:'Lunch with Sarah',date:today,time:'12:30',place:'Home',notes:'',remind:60}],
+  msgs:[{id:'g1',from:'Sarah',text:'Hi! James will pick you up at 10:00 tomorrow for Dr. Patel.',ts:Date.now()-h*3,ack:false},
+        {id:'g2',from:'James',text:'Great talking to you last night.',ts:Date.now()-h*20,ack:true}],
+  contacts:[{name:'Sarah',role:'Daughter',phone:'(555) 201-4432'},{name:'James',role:'Son',phone:'(555) 318-9020'},{name:'Dr. Anita Patel',role:'Cardiologist',phone:'(555) 440-1200'},{name:'CVS Pharmacy',role:'Pharmacy',phone:'(555) 440-7781'}],
+  info:{Allergies:'Penicillin (rash), shellfish',Conditions:'High blood pressure, type 2 diabetes',Insurance:'Medicare + supplemental plan; cards in kitchen drawer',Doctors:'Primary: Dr. Lee. Cardiology: Dr. Patel.',Notes:'Prefers morning appointments. Hard of hearing on left side.'},
+  events:[
+    {id:'e1',type:'birthday',title:"Sarah's birthday",date:ds(addD(new Date(T.getFullYear()-1,T.getMonth(),T.getDate()),6)),repeat:'yearly',lead:10,task:EV.birthday.task,done:{}},
+    {id:'e2',type:'holiday',title:'Christmas',date:'2020-12-25',repeat:'yearly',lead:21,task:EV.holiday.task,done:{}},
+    {id:'e3',type:'visit',title:'Grandkids visiting for the weekend',date:ds(addD(T,8)),repeat:'none',lead:3,task:'Make up the guest room and pick up groceries.',done:{}},
+    {id:'e4',type:'anniversary',title:'James & Kate anniversary',date:ds(addD(new Date(T.getFullYear()-6,T.getMonth(),T.getDate()),17)),repeat:'yearly',lead:10,task:EV.anniversary.task,done:{}}],
+  activity:[{ts:Date.now()-h*3,text:'Sarah sent a message to Margaret'},{ts:Date.now()-h*26,text:'James added "Hair appointment"'}]};
+  a.log[y]={'m1@08:00':Date.now()-86400e3,'m2@08:00':Date.now()-86400e3,'m2@18:00':Date.now()-80000e3,'m4@12:00':Date.now()-84000e3};
+  const b={id:'p2',name:'Walt',full:'Walter Brooks',rel:'Neighbor',
+  meds:[{id:'w1',name:'Donepezil',dose:'5 mg tablet',times:['20:00'],purpose:'Memory',note:'Before bed',left:5,perDay:1},
+        {id:'w2',name:'Eye drops',dose:'1 drop each eye',times:['09:00','21:00'],purpose:'Glaucoma',note:'Both eyes',left:40,perDay:2}],
+  log:{},
+  appts:[{id:'b1',title:'Eye doctor',date:ds(addD(T,2)),time:'09:30',place:'Clearview Eye Care',notes:'Sarah will drive. Bring current drops.',remind:720},
+         {id:'b2',title:'Grocery delivery',date:today,time:'16:00',place:'Home',notes:'',remind:30}],
+  msgs:[],contacts:[{name:'Sarah',role:'Neighbor and helper',phone:'(555) 201-4432'},{name:'Linda Brooks',role:'Daughter (lives out of state)',phone:'(555) 662-0198'}],
+  info:{...blankInfo(),Allergies:'None known',Notes:'Linda is the primary contact. Spare key with Sarah.'},
+  events:[{id:'f1',type:'visit',title:'Linda visiting from Ohio',date:ds(addD(T,12)),repeat:'none',lead:4,task:'Spare key for Linda; tidy the spare room.',done:{}},
+    {id:'f2',type:'birthday',title:"Linda's birthday",date:ds(addD(new Date(T.getFullYear()-1,T.getMonth(),T.getDate()),4)),repeat:'yearly',lead:10,task:EV.birthday.task,done:{}}],
+  activity:[{ts:Date.now()-h*30,text:'Linda added "Eye doctor"'}]};
+  return {people:[a,b],cur:'p1',me:'Sarah',team:[{name:'Sarah',role:'Caregiver'},{name:'James',role:'Caregiver'},{name:'Linda',role:'Caregiver'}]};
+}
+let S;try{S=JSON.parse(localStorage.getItem('pl-v1'))}catch(e){}
+if(!S||!S.people||!S.people.length)S=sample();
+const defAlerts=()=>({med:{push:true,text:false,call:false},retry:60,retryBy:'text',second:30,secondBy:'call',esc:30,escTo:[S.me],appt:{push:true,text:true,call:false},msg:{push:true,text:false},phone:'',consent:false});
+const defMine=()=>({missed:{push:true,text:true,email:false},heads:{push:true,email:true},msgSeen:{push:false},summary:{on:true,time:'19:00'},phone:'',consent:false});
+S.people.forEach(p=>{p.alerts??=defAlerts()});S.mine??={};S.team.forEach(t=>{S.mine[t.name]??=defMine()});
+if(S.people[0]?.id==='p1'&&!S.people[0].alerts.phone){S.people[0].alerts.phone='(555) 610-2234';S.people[0].alerts.consent=true;S.people[0].alerts.med.text=true}
+S.signedIn??=false;
+let C;
+const P=()=>S.people.find(p=>p.id===S.cur)||S.people[0];
+const save=()=>{try{localStorage.setItem('pl-v1',JSON.stringify(S))}catch(e){}};
+const act=t=>{C.activity.unshift({ts:Date.now(),text:t});C.activity=C.activity.slice(0,30)};
+
+let view='c',tab='overview',calM=new Date(T.getFullYear(),T.getMonth(),1),selD=today,zoom=1;
+try{zoom=+localStorage.getItem('pl-z')||1}catch(e){}
+
+function doses(date,p=C){
+  const out=[],lg=p.log[date]||{},now=new Date();
+  p.meds.forEach(m=>m.times.forEach(t=>{
+    const k=m.id+'@'+t,[h,mi]=t.split(':').map(Number),due=parseD(date);due.setHours(h,mi);
+    let st='up';if(lg[k])st='ok';else if(now-due>3600e3)st='bad';else if(now>=due-1800e3)st='due';
+    out.push({m,t,k,st,at:lg[k]});
+  }));
+  return out.sort((a,b)=>a.t.localeCompare(b.t));
+}
+const stLbl={ok:'Taken',bad:'Missed',due:'Due now',up:'Later'};
+const daysLeft=m=>Math.floor(m.left/m.perDay);
+const upcoming=()=>C.appts.filter(a=>a.date>=today).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+function occOn(e,d){
+  if(d<e.date)return false;if(d===e.date)return true;
+  const a=parseD(e.date),b=parseD(d);
+  if(e.repeat==='yearly')return a.getMonth()===b.getMonth()&&a.getDate()===b.getDate();
+  if(e.repeat==='monthly')return a.getDate()===b.getDate();
+  if(e.repeat==='weekly')return Math.round((b-a)/864e5)%7===0;
+  return false;
+}
+function nextOcc(e,from=today){
+  if(e.repeat==='none')return e.date>=from?e.date:null;
+  let d=parseD(from);for(let i=0;i<400;i++){const k=ds(d);if(occOn(e,k))return k;d=addD(d,1)}return null;
+}
+const daysTo=k=>Math.round((parseD(k)-parseD(today))/864e5);
+const mailBy=k=>ds(addD(parseD(k),-4));
+function headsUps(p=C){return p.events.map(e=>{const n=nextOcc(e);if(!n)return null;const dt=daysTo(n);return dt>0&&dt<=e.lead&&!e.done?.[n]?{e,n,dt}:null}).filter(Boolean).sort((a,b)=>a.dt-b.dt)}
+const inTxt=dt=>dt===1?'tomorrow':'in '+dt+' days';
+const eventsOn=(k,p=C)=>p.events.filter(e=>occOn(e,k));
+const dayLbl=s=>s===today?'Today':s===ds(addD(T,1))?'Tomorrow':parseD(s).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+
+/* ---------- caregiver ---------- */
+function glance(){
+  if(S.people.length<2)return '';
+  return `<div class="glance" aria-label="Everyone you care for">${S.people.map(p=>{const d=doses(today,p),tk=d.filter(x=>x.st==='ok').length,miss=d.filter(x=>x.st==='bad').length,low=p.meds.filter(m=>daysLeft(m)<=7).length,nx=p.appts.filter(a=>a.date>=today).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time))[0];
+  return `<button data-a="pickP" data-id="${p.id}" aria-current="${p.id===C.id}"><b>${esc(p.name)}</b><span>${tk} of ${d.length} doses taken${miss?` · <span class="warn">${miss} missed</span>`:''}</span><span>${low?`<span class="warn">${low} refill${low>1?'s':''} due</span> · `:''}${nx?'Next: '+esc(dayLbl(nx.date)):'No appointments'}</span>${headsUps(p).length?`<span>${headsUps(p).length} heads-up${headsUps(p).length>1?'s':''}</span>`:''}</button>`}).join('')}</div>`;
+}
+
+function rOverview(){
+  const d=doses(today),tk=d.filter(x=>x.st==='ok').length,miss=d.filter(x=>x.st==='bad');
+  const low=C.meds.filter(m=>daysLeft(m)<=7),up=upcoming(),unread=C.msgs.filter(m=>!m.ack).length;
+  return `${glance()}<div class="hd"><div><h1>${esc(C.name)} today</h1><p class="sub">${T.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}</p></div>
+  <div class="hdacts"><button class="evb" data-a="newEvent">Add event</button><button class="pri" data-a="newAppt">Add appointment</button></div></div>
+  ${miss.map(x=>`<div class="alert"><b>${esc(x.m.name)} ${fmtT(x.t)} not marked taken.</b> <button class="ghost" data-a="nudge" data-k="${x.k}">Send ${esc(C.name)} a reminder</button></div>`).join('')}
+  ${headsUps().map(({e,n,dt})=>`<div class="heads"><span><span class="etag">${esc(EV[e.type]?.label||'Event')}</span><b>${esc(e.title)}</b> is ${inTxt(dt)} (${esc(dayLbl(n))}). ${esc(e.task)}${EV[e.type]?.mail?` <b>Mail by ${esc(dayLbl(mailBy(n)))}.</b>`:''}</span><button class="ghost" data-a="evDone" data-id="${e.id}" data-n="${n}">Mark handled</button></div>`).join('')}
+  ${low.map(m=>`<div class="alert"><b>${esc(m.name)}</b>: about ${daysLeft(m)} days left. Time to request a refill.</div>`).join('')}
+  <div class="grid">
+   <div class="card kpi"><b>${tk} of ${d.length}</b><span>doses taken today</span></div>
+   <div class="card kpi"><b>${up[0]?esc(dayLbl(up[0].date)):'None'}</b><span>${up[0]?esc(up[0].title)+' · '+fmtT(up[0].time):'no upcoming appointments'}</span></div>
+   <div class="card kpi"><b>${low.length}</b><span>refills due within 7 days</span></div>
+   <div class="card kpi"><b>${unread}</b><span>messages ${esc(C.name)} hasn't seen yet</span></div>
+  </div>
+  <div class="cols"><div class="card"><h2>Today's medicines</h2>${d.length?'':`<p class="muted">No medications yet.</p><button data-a="newMed">Add a medication</button>`}
+   ${d.map(x=>`<div class="row"><span class="t">${fmtT(x.t)}</span><span><b>${esc(x.m.name)}</b> <span class="muted">${esc(x.m.dose)}</span>${x.at?`<br><span class="muted" style="font-size:14px">Marked by ${esc(C.name)} at ${fmtStamp(x.at)}</span>`:''}</span><span class="st s-${x.st}">${stLbl[x.st]}</span></div>`).join('')}
+  </div><div class="card"><h2>Recent activity</h2>${C.activity.length?'':'<p class="muted">Nothing yet.</p>'}<ul class="feed">${C.activity.slice(0,8).map(a=>`<li>${esc(a.text)}<time>${fmtStamp(a.ts)}</time></li>`).join('')}</ul></div></div>`;
+}
+function rCalendar(){
+  const y=calM.getFullYear(),mo=calM.getMonth(),first=new Date(y,mo,1),start=addD(first,-first.getDay());
+  let cells='';for(let i=0;i<42;i++){const d=addD(start,i),k=ds(d),n=C.appts.filter(a=>a.date===k).length,ne=eventsOn(k).length;
+    cells+=`<button data-a="selDay" data-d="${k}" class="${d.getMonth()!==mo?'out':''} ${k===today?'today':''} ${k===selD?'sel':''}" aria-label="${d.toDateString()}, ${n} appointments, ${ne} events">${d.getDate()}<span>${'<i class="dot ev"></i> '.repeat(Math.min(ne,2))}${'<i class="dot"></i> '.repeat(Math.min(n,3))}</span></button>`}
+  const evs=eventsOn(selD);
+  const soon=[...upcoming().slice(0,6).map(a=>({k:a.date+a.time,h:`<span class="t">${fmtT(a.time)}</span><span><b>${esc(a.title)}</b><br><span class="muted">${esc(dayLbl(a.date))}</span></span>`})),
+    ...C.events.map(e=>({e,n:nextOcc(e)})).filter(x=>x.n&&daysTo(x.n)<=45).map(({e,n})=>({k:n+'00:00',h:`<span class="t">All day</span><span><span class="etag">${esc(EV[e.type]?.label||'Event')}</span><b>${esc(e.title)}</b><br><span class="muted">${esc(dayLbl(n))}</span></span>`}))].sort((a,b)=>a.k.localeCompare(b.k)).slice(0,7);
+  const list=C.appts.filter(a=>a.date===selD).sort((a,b)=>a.time.localeCompare(b.time));
+  return `<div class="hd"><div><h1>Calendar</h1><p class="sub">Appointments and events appear on ${esc(C.name)}'s screen, with reminders before each one.</p></div><div class="hdacts"><button class="evb" data-a="newEvent">Add event</button><button class="pri" data-a="newAppt">Add appointment</button></div></div>
+  <div class="cols"><div class="card"><div class="mh"><button data-a="mon" data-n="-1" aria-label="Previous month">‹</button><h2>${calM.toLocaleDateString(undefined,{month:'long',year:'numeric'})}</h2><button data-a="mon" data-n="1" aria-label="Next month">›</button></div>
+  <div class="cal">${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d=>`<span class="dn">${d}</span>`).join('')}${cells}</div><div class="key"><span><i class="dot ev"></i>Event</span><span><i class="dot"></i>Appointment</span></div></div>
+  <div class="card"><h2>${esc(dayLbl(selD))}</h2>${evs.map(evRow).join('')}${list.map(apptRow).join('')}${list.length||evs.length?'':'<p class="muted">Nothing scheduled.</p>'}
+  <div class="hdacts" style="margin-top:10px"><button data-a="newEvent" data-d="${selD}" style="color:var(--ev);font-weight:700">Add event this day</button><button data-a="newAppt" data-d="${selD}" style="color:var(--ind);font-weight:700">Add appointment this day</button></div>
+  <h2 style="margin-top:22px">Coming up</h2>${soon.map(x=>`<div class="row">${x.h}<span></span></div>`).join('')||'<p class="muted">Nothing in the next few weeks.</p>'}</div></div>`;
+}
+const remTxt=m=>m>=1440?(m/1440)+' day before':m>=60?(m/60)+' hr before':m+' min before';
+const evRow=e=>`<div class="msg"><span class="etag">${esc(EV[e.type]?.label||'Event')}</span><b>${esc(e.title)}</b><br><span class="muted">${esc(REP[e.repeat])}${e.time?' · '+fmtT(e.time):' · All day'}</span>${e.task?`<br>${esc(e.task)}`:''}<div class="tags"><span class="tag">Heads-up ${e.lead} days before</span>${EV[e.type]?.mail?`<span class="tag">Shows a mail-by date</span>`:''}</div>
+<div class="acts" style="margin-top:8px"><button data-a="editEvent" data-id="${e.id}">Edit</button><button class="ghost" data-a="delEvent" data-id="${e.id}">Delete</button></div></div>`;
+const apptRow=a=>`<div class="msg"><b>${fmtT(a.time)} · ${esc(a.title)}</b><br><span class="muted">${esc(a.place)}</span>${a.notes?`<br>${esc(a.notes)}`:''}<div class="tags"><span class="tag">Reminder ${remTxt(a.remind)}</span></div>
+<div class="acts" style="margin-top:8px"><button data-a="editAppt" data-id="${a.id}">Edit</button><button data-a="remindNow" data-id="${a.id}">Remind ${esc(C.name)} now</button><button class="ghost" data-a="delAppt" data-id="${a.id}">Delete</button></div></div>`;
+function rMeds(){
+  return `<div class="hd"><div><h1>Medications</h1><p class="sub">Schedules show on ${esc(C.name)}'s screen as simple "I took it" buttons.</p></div><button class="pri" data-a="newMed">Add medication</button></div>
+  ${C.meds.length?'':'<div class="card" style="margin-bottom:18px"><p class="muted" style="margin:0">No medications yet. Add one and it shows up on their screen right away.</p></div>'}<div class="grid">${C.meds.map(m=>{const dl=daysLeft(m),pct=Math.min(100,dl/30*100);return `<div class="card med"><div><h3>${esc(m.name)}</h3><span class="muted">${esc(m.dose)} · ${esc(m.purpose)}</span>
+  <div class="tags">${m.times.map(t=>`<span class="tag">${fmtT(t)}</span>`).join('')}${m.note?`<span class="tag">${esc(m.note)}</span>`:''}</div>
+  <div class="meter ${dl<=7?'low':''}"><i style="width:${pct}%"></i></div><span class="muted" style="font-size:14px">${m.left} left · about ${dl} days</span>
+  <div class="acts" style="margin-top:10px"><button data-a="editMed" data-id="${m.id}">Edit</button><button data-a="refill" data-id="${m.id}">Refilled (+30 days)</button><button class="ghost" data-a="delMed" data-id="${m.id}">Remove</button></div></div></div>`}).join('')}</div>
+  <div class="card"><h2>Last 7 days</h2><div class="scroll"><table style="border-collapse:collapse;width:100%;font-size:15px"><tr><th style="text-align:start">Day</th>${C.meds.map(m=>`<th>${esc(m.name)}</th>`).join('')}</tr>
+  ${[...Array(7)].map((_,i)=>{const d=ds(addD(T,-i)),dd=doses(d);return `<tr style="border-top:1px solid var(--line)"><td style="padding:8px 0;white-space:nowrap">${esc(dayLbl(d))}</td>${C.meds.map(m=>`<td style="text-align:center">${dd.filter(x=>x.m.id===m.id).map(x=>`<span class="st s-${x.st}" title="${fmtT(x.t)}">${x.st==='ok'?'✓':x.st==='bad'?'✕':'·'}</span>`).join(' ')}</td>`).join('')}</tr>`}).join('')}</table></div>
+  <p class="muted" style="font-size:14px">Earlier days in this sample have no records, so they show as missed.</p></div>`;
+}
+function rMsgs(){
+  return `<div class="hd"><div><h1>Messages to ${esc(C.name)}</h1><p class="sub">They stay on ${esc(C.name)}'s screen until they tap "Got it".</p></div></div>
+  <div class="cols"><div class="card"><h2>New message</h2><div class="quick">${['Remember to drink some water today.','I\'ll call you tonight after dinner.','Don\'t forget your pills with lunch.','Love you! See you this weekend.'].map(q=>`<button data-a="quick">${esc(q)}</button>`).join('')}</div>
+  <textarea id="mTxt" rows="3" placeholder="Write a short, simple note"></textarea><div class="acts" style="margin-top:10px"><button class="pri" data-a="send">Send to ${esc(C.name)}</button></div></div>
+  <div class="card"><h2>Sent</h2>${C.msgs.length?'':'<p class="muted">No messages yet.</p>'}${C.msgs.map(m=>`<div class="msg">${esc(m.text)}<br><span class="muted" style="font-size:14px">${esc(m.from)} · ${fmtStamp(m.ts)} · </span><span class="st ${m.ack?'s-ok':'s-due'}">${m.ack?'Seen':'Not seen yet'}</span></div>`).join('')}</div></div>`;
+}
+function rInfo(){
+  return `<div class="hd"><div><h1>Care info for ${esc(C.full)}</h1><p class="sub">Everything the care team or a new helper needs in one place. Saves as you type.</p></div></div>
+  <div class="cols"><div class="card"><div class="two"><div><label for="pN">Name shown on their screen</label><input id="pN" data-pf="name" value="${esc(C.name)}"></div><div><label for="pF">Full name</label><input id="pF" data-pf="full" value="${esc(C.full)}"></div></div>
+  <label for="pR">How you're connected (optional)</label><input id="pR" data-pf="rel" value="${esc(C.rel)}" placeholder="Parent, spouse, client, neighbor…">
+  ${Object.entries(C.info).map(([k,v])=>`<label for="i-${esc(k)}">${esc(k)}</label><textarea id="i-${esc(k)}" data-info="${esc(k)}" rows="2">${esc(v)}</textarea>`).join('')}
+  <div class="acts" style="margin-top:16px"><button class="ghost" data-a="delPerson" style="color:var(--coral)">Remove ${esc(C.name)} from Porchlight</button></div></div>
+  <div><div class="card" style="margin-bottom:18px"><h2>Contacts</h2><p class="muted" style="margin-top:-6px;font-size:14px">The first four show as call buttons on ${esc(C.name)}'s screen.</p>${C.contacts.map((c,i)=>`<div class="ctc"><span><b>${esc(c.name)}</b> <span class="muted">${esc(c.role)}</span><br>${esc(c.phone)}</span><button class="ghost" data-a="delC" data-i="${i}">Remove</button></div>`).join('')}
+  <div class="two"><div><label for="cN">Name</label><input id="cN"></div><div><label for="cR">Role</label><input id="cR"></div></div><label for="cP">Phone</label><input id="cP" inputmode="tel"><div class="acts" style="margin-top:10px"><button class="pri" data-a="addC">Add contact</button></div></div>
+  <div class="card"><h2>Care team</h2><p class="muted" style="margin-top:-6px;font-size:14px">Family, friends or paid caregivers who share the work. In the real app each gets an invite and their own sign-in.</p>${S.team.map((t,i)=>`<div class="ctc"><span><b>${esc(t.name)}</b> <span class="muted">${esc(t.role)}</span></span>${t.name===S.me?'<span class="muted">You</span>':`<button class="ghost" data-a="delT" data-i="${i}">Remove</button>`}</div>`).join('')}
+  <div class="two"><div><label for="tN">Name</label><input id="tN"></div><div><label for="tR">Role</label><select id="tR"><option>Caregiver</option><option>Can view only</option><option>Professional aide</option></select></div></div><div class="acts" style="margin-top:10px"><button class="pri" data-a="addT">Add to team</button></div></div></div></div>`;
+}
+const CHL={push:'App notification',text:'Text message',call:'Phone call',email:'Email'};
+const chk=(path,on,lbl)=>`<label class="chk"><input type="checkbox" data-set="${path}" ${on?'checked':''}>${lbl}</label>`;
+const sel=(path,val,opts)=>`<select data-set="${path}" aria-label="${esc(path)}">${opts.map(([v,l])=>`<option value="${v}" ${String(v)===String(val)?'selected':''}>${l}</option>`).join('')}</select>`;
+const mins=[[15,'15 min'],[30,'30 min'],[45,'45 min'],[60,'1 hour'],[90,'1.5 hours'],[120,'2 hours']];
+function chainFor(x){
+  const a=C.alerts,m=C.meds.slice().sort((p,q)=>p.times[0].localeCompare(q.times[0]))[0],t=m?m.times[0]:'08:00',[h,mi]=t.split(':').map(Number);
+  const at=n=>{const d=new Date(2000,0,1,h,mi+n);return fmtT(pad(d.getHours())+':'+pad(d.getMinutes()))};
+  const first=Object.keys(a.med).filter(k=>a.med[k]).map(k=>CHL[k]).join(' + ')||'Nothing (reminders off)';
+  const st=[`<li><i></i><span class="t">${at(0)}</span>${esc(first)} to ${esc(C.name)}<span>${m?esc(m.name)+' is due':'Medicine is due'}</span></li>`];
+  if(a.retry)st.push(`<li><i></i><span class="t">${at(a.retry)}</span>${CHL[a.retryBy]} to ${esc(C.name)}<span>If not marked taken yet</span></li>`);
+  if(a.retry&&a.second)st.push(`<li><i></i><span class="t">${at(a.retry+a.second)}</span>${CHL[a.secondBy]} to ${esc(C.name)}<span>${a.secondBy==='call'?'"Press 1 if you have taken it" also marks it taken':'Second reminder'}</span></li>`);
+  if(a.escTo.length)st.push(`<li class="es"><i></i><span class="t">${at(a.retry+(a.retry?a.second:0)+a.esc)}</span>Alert to ${esc(a.escTo.join(', '))}<span>Each gets it by the channels they chose below</span></li>`);
+  return `<ol class="chain">${st.join('')}</ol>`;
+}
+function rAlerts(){
+  const a=C.alerts,me=S.mine[S.me]??=defMine(),needPh=a.med.text||a.med.call||a.appt.text||a.appt.call||a.msg.text||a.retryBy!=='push'||a.secondBy!=='push';
+  return `<div class="hd"><div><h1>Alerts</h1><p class="sub">Who gets told what, and how. Texts and calls are sent by the Porchlight server and never include medicine names.</p></div><button data-a="testAlert">Send a test</button></div>
+  <div class="cols"><div class="card"><h2>For ${esc(C.name)}</h2>
+   <div class="arow"><b>Medicine reminders</b><div class="chs">${chk('p.med.push',a.med.push,'App notification')}${chk('p.med.text',a.med.text,'Text message')}${chk('p.med.call',a.med.call,'Phone call')}</div></div>
+   <div class="arow"><b>If a dose isn't marked taken</b><div class="inl">After ${sel('p.retry',a.retry,[[0,'never'],...mins])} remind again by ${sel('p.retryBy',a.retryBy,[['push','app notification'],['text','text message'],['call','phone call']])}</div>
+    <div class="inl" style="margin-top:8px">Then after ${sel('p.second',a.second,[[0,'no second reminder'],...mins])} by ${sel('p.secondBy',a.secondBy,[['push','app notification'],['text','text message'],['call','phone call']])}</div>
+    <div class="inl" style="margin-top:8px">Then after ${sel('p.esc',a.esc,mins)} alert</div><div class="chs" style="margin-top:8px">${S.team.map(t=>chk('esc.'+t.name,a.escTo.includes(t.name),esc(t.name))).join('')}</div></div>
+   <div class="arow"><b>Appointment and event reminders</b><div class="chs">${chk('p.appt.push',a.appt.push,'App notification')}${chk('p.appt.text',a.appt.text,'Text message')}${chk('p.appt.call',a.appt.call,'Phone call')}</div></div>
+   <div class="arow"><b>New messages from the care team</b><div class="chs">${chk('p.msg.push',a.msg.push,'App notification')}${chk('p.msg.text',a.msg.text,'Text message')}</div></div>
+   <div class="arow"${needPh?'':' hidden'}><b>${esc(C.name)}'s phone for texts and calls</b><input data-set="p.phone" inputmode="tel" value="${esc(a.phone)}" placeholder="Mobile or landline">
+    <label class="chk" style="margin-top:8px;border-radius:12px"><input type="checkbox" data-set="p.consent" ${a.consent?'checked':''}>${esc(C.name)} agreed to automated texts and calls (they can reply STOP any time)</label>
+    ${a.phone&&!a.consent?'<p style="color:var(--coral);font-size:14px;margin:6px 0 0">Texts and calls stay off until consent is recorded.</p>':''}</div>
+  </div>
+  <div><div class="card" style="margin-bottom:18px"><h2>How a missed dose plays out</h2>${chainFor()}</div>
+  <div class="card"><h2>For you (${esc(S.me)})</h2>
+   <div class="arow"><b>Missed medicine alerts</b><div class="chs">${chk('m.missed.push',me.missed.push,'App notification')}${chk('m.missed.text',me.missed.text,'Text message')}${chk('m.missed.email',me.missed.email,'Email')}</div></div>
+   <div class="arow"><b>Event heads-ups (cards, trips, visits)</b><div class="chs">${chk('m.heads.push',me.heads.push,'App notification')}${chk('m.heads.email',me.heads.email,'Email')}</div></div>
+   <div class="arow"><b>When ${esc(C.name)} reads a message</b><div class="chs">${chk('m.msgSeen.push',me.msgSeen.push,'App notification')}</div></div>
+   <div class="arow"><b>Daily summary email</b><div class="inl">${chk('m.summary.on',me.summary.on,'Send it')} at <input type="time" data-set="m.summary.time" value="${esc(me.summary.time)}" style="width:auto"></div></div>
+   <div class="arow"${me.missed.text?'':' hidden'}><b>Your mobile number</b><input data-set="m.phone" inputmode="tel" value="${esc(me.phone)}" placeholder="For text alerts"></div>
+  </div></div></div>`;
+}
+const R={overview:rOverview,calendar:rCalendar,meds:rMeds,msgs:rMsgs,alerts:rAlerts,info:rInfo};
+
+/* ---------- parent ---------- */
+function rParent(){
+  const now=new Date(),d=doses(today),pend=C.msgs.filter(m=>!m.ack),sched=C.appts.filter(a=>a.date===today).sort((a,b)=>a.time.localeCompare(b.time));
+  const nx=upcoming().find(a=>parseD(a.date).setHours(...a.time.split(':').map(Number))>now);
+  const h=now.getHours(),greet=h<12?'Good morning':h<17?'Good afternoon':'Good evening';
+  return `<div class="phead"><div><h1>${greet}, ${esc(C.name)}</h1><div style="font-size:1.1em">${now.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}</div></div>
+  <div style="text-align:end"><div class="clock">${fmtT(pad(h)+':'+pad(now.getMinutes()))}</div><div class="size" role="group" aria-label="Text size">${[[1,'A'],[1.2,'A+'],[1.4,'A++']].map(([z,l])=>`<button data-a="zoom" data-z="${z}" aria-pressed="${zoom===z}">${l}</button>`).join('')}</div></div></div>
+  ${pend.map(m=>`<div class="note"><b>Message from ${esc(m.from)}</b><p>${esc(m.text)}</p><button class="big pri" data-a="ack" data-id="${m.id}">Got it</button></div>`).join('')}
+  ${(()=>{const tev=eventsOn(today),hu=headsUps();if(!tev.length&&!hu.length)return '';
+    return `<div class="soon"><h2>Coming up soon</h2>${tev.map(e=>`<div class="it"><span class="today-ev">Today: ${esc(e.title)}</span></div>`).join('')}
+    ${hu.map(({e,n,dt})=>`<div class="it"><b>${esc(e.title)}</b><span class="when muted">${esc(dayLbl(n))}, ${inTxt(dt)}</span><p>${esc(e.task)}${EV[e.type]?.mail?` <b>Mail by ${esc(dayLbl(mailBy(n)))}.</b>`:''}</p><button class="big evb" data-a="evDone" data-id="${e.id}" data-n="${n}">Done</button></div>`).join('')}</div>`})()}
+  ${nx?`<div class="next"><small>Next appointment</small><h2>${esc(nx.title)}</h2><div>${esc(dayLbl(nx.date))} at ${fmtT(nx.time)}</div><div style="opacity:.9">${esc(nx.place)}</div>${nx.notes?`<div style="margin-top:.5em;font-weight:700">${esc(nx.notes)}</div>`:''}</div>`:''}
+  <div class="pcard"${d.length?'':' hidden'}><h2>Your medicines today</h2>${d.map(x=>`<div class="dose"><div><b>${esc(x.m.name)}</b><span class="when">${fmtT(x.t)} · ${esc(x.m.note||x.m.dose)}</span></div>
+  ${x.st==='ok'?`<div class="done">✓ Taken at ${fmtT(pad(new Date(x.at).getHours())+':'+pad(new Date(x.at).getMinutes()))}<br><button class="ghost" data-a="untake" data-k="${x.k}">Undo</button></div>`:`<button class="big took" data-a="take" data-k="${x.k}">I took it</button>`}</div>`).join('')}</div>
+  <div class="pcard"><h2>Today's plans</h2>${sched.length?sched.map(a=>`<div class="sch"><span class="t">${fmtT(a.time)}</span><span><b>${esc(a.title)}</b><br><span class="muted">${esc(a.place)}</span></span></div>`).join(''):'<p class="muted">Nothing planned. Enjoy your day.</p>'}</div>
+  <div${C.contacts.some(c=>c.phone)?'':' hidden'}><h2 style="font-size:1.25em;margin-bottom:12px">Call someone</h2><div class="calls">${C.contacts.filter(c=>c.phone).slice(0,4).map(c=>`<a href="tel:${esc(c.phone.replace(/[^\d+]/g,''))}"><b>${esc(c.name)}</b><span>${esc(c.role)}</span><span style="display:block;white-space:nowrap;color:var(--ink);font-weight:700">${esc(c.phone)}</span></a>`).join('')}</div></div>`;
+}
+
+/* ---------- modal forms ---------- */
+const mod=document.getElementById('modal'),mBox=document.getElementById('mBox');
+function openM(html){mBox.innerHTML=html;mod.classList.add('on');mBox.querySelector('input')?.focus()}
+const closeM=()=>mod.classList.remove('on');
+function apptForm(a={}){openM(`<h2>${a.id?'Edit':'Add'} appointment</h2><form id="fA">
+<label for="aT">What</label><input id="aT" required value="${esc(a.title)}" placeholder="Dr. Lee, annual physical">
+<div class="two"><div><label for="aD">Date</label><input id="aD" type="date" required value="${esc(a.date||selD)}"></div><div><label for="aH">Time</label><input id="aH" type="time" required value="${esc(a.time||'10:00')}"></div></div>
+<label for="aP">Where</label><input id="aP" value="${esc(a.place)}"><label for="aN">Notes for ${esc(C.name)}</label><textarea id="aN" rows="2">${esc(a.notes)}</textarea>
+<label for="aR">Remind ${esc(C.name)}</label><select id="aR">${[[30,'30 minutes before'],[60,'1 hour before'],[120,'2 hours before'],[720,'The night before (12 hr)'],[1440,'1 day before']].map(([v,l])=>`<option value="${v}" ${+a.remind===v?'selected':''}>${l}</option>`).join('')}</select>
+<div class="acts"><button type="button" data-a="close">Cancel</button><button class="pri">Save</button></div></form>`);
+document.getElementById('fA').onsubmit=e=>{e.preventDefault();const v=id=>document.getElementById(id).value.trim();
+  const o={id:a.id||uid(),title:v('aT'),date:v('aD'),time:v('aH'),place:v('aP'),notes:v('aN'),remind:+v('aR')};
+  if(a.id)C.appts[C.appts.findIndex(x=>x.id===a.id)]=o;else C.appts.push(o);act(`${S.me} ${a.id?'updated':'added'} "${o.title}"`);selD=o.date;closeM();render()}}
+function medForm(m={}){openM(`<h2>${m.id?'Edit':'Add'} medication</h2><form id="fM">
+<div class="two"><div><label for="mN">Name</label><input id="mN" required value="${esc(m.name)}"></div><div><label for="mD">Dose</label><input id="mD" value="${esc(m.dose)}" placeholder="10 mg tablet"></div></div>
+<label for="mP">What it's for</label><input id="mP" value="${esc(m.purpose)}"><label for="mT">Times (comma separated, 24 hr)</label><input id="mT" required value="${esc((m.times||['08:00']).join(', '))}">
+<label for="mI">Instruction ${esc(C.name)} sees</label><input id="mI" value="${esc(m.note)}" placeholder="With breakfast">
+<div class="two"><div><label for="mL">Pills on hand</label><input id="mL" type="number" min="0" value="${m.left??30}"></div><div><label for="mR">Pills per day</label><input id="mR" type="number" min="1" value="${m.perDay??1}"></div></div>
+<div class="acts"><button type="button" data-a="close">Cancel</button><button class="pri">Save</button></div></form>`);
+document.getElementById('fM').onsubmit=e=>{e.preventDefault();const v=id=>document.getElementById(id).value.trim();
+  const times=v('mT').split(',').map(s=>s.trim()).filter(s=>/^\d{1,2}:\d{2}$/.test(s)).map(s=>s.padStart(5,'0'));
+  if(!times.length){document.getElementById('mT').setCustomValidity('Use times like 08:00, 20:00');document.getElementById('mT').reportValidity();return}
+  const o={id:m.id||uid(),name:v('mN'),dose:v('mD'),purpose:v('mP'),times,note:v('mI'),left:+v('mL')||0,perDay:+v('mR')||1};
+  if(m.id)C.meds[C.meds.findIndex(x=>x.id===m.id)]=o;else C.meds.push(o);act(`${S.me} ${m.id?'updated':'added'} ${o.name}`);closeM();render()}}
+function eventForm(e={}){const ty=e.type||'birthday';openM(`<h2>${e.id?'Edit':'Add'} event</h2><p class="muted">Events show on ${esc(C.name)}'s calendar, with a heads-up a few days before so there's time to prepare.</p><form id="fE">
+<label for="eY">Type</label><select id="eY">${Object.entries(EV).map(([k,v])=>`<option value="${k}" ${k===ty?'selected':''}>${v.label}</option>`).join('')}</select>
+<label for="eT">Name</label><input id="eT" required value="${esc(e.title)}" placeholder="Sarah's birthday">
+<div class="two"><div><label for="eD">Date</label><input id="eD" type="date" required value="${esc(e.date||selD)}"></div><div><label for="eH">Time (optional)</label><input id="eH" type="time" value="${esc(e.time)}"></div></div>
+<div class="two"><div><label for="eR">Repeats</label><select id="eR">${Object.entries(REP).map(([k,v])=>`<option value="${k}" ${k===(e.repeat||EV[ty].repeat)?'selected':''}>${v}</option>`).join('')}</select></div>
+<div><label for="eL">Heads-up</label><select id="eL">${[1,2,3,5,7,10,14,21,30].map(n=>`<option value="${n}" ${n===(e.lead||EV[ty].lead)?'selected':''}>${n} day${n>1?'s':''} before</option>`).join('')}</select></div></div>
+<label for="eK">What needs doing before</label><input id="eK" value="${esc(e.task??EV[ty].task)}" placeholder="Mail a card, pack, tidy up">
+<p class="muted" id="eM" style="font-size:14px">${EV[ty].mail?'Birthdays and anniversaries also show a "mail by" date, 4 days ahead, so cards arrive on time.':''}</p>
+<div class="acts"><button type="button" data-a="close">Cancel</button><button class="evb">Save</button></div></form>`);
+const g=id=>document.getElementById(id);
+g('eY').onchange=()=>{const t=EV[g('eY').value];g('eR').value=t.repeat;g('eL').value=t.lead;g('eK').value=t.task;g('eM').textContent=t.mail?'Birthdays and anniversaries also show a "mail by" date, 4 days ahead, so cards arrive on time.':''};
+g('fE').onsubmit=ev=>{ev.preventDefault();const v=id=>g(id).value.trim();
+  const o={id:e.id||uid(),type:v('eY'),title:v('eT'),date:v('eD'),time:v('eH'),repeat:v('eR'),lead:+v('eL'),task:v('eK'),done:e.done||{}};
+  if(e.id)C.events[C.events.findIndex(x=>x.id===e.id)]=o;else C.events.push(o);act(`${S.me} ${e.id?'updated':'added'} "${o.title}"`);selD=o.date>=today?o.date:(nextOcc(o)||o.date);closeM();render()}}
+function personForm(){openM(`<h2>Add someone you help care for</h2><p class="muted">A parent, spouse, relative, friend or client. They get their own simple screen.</p><form id="fP">
+<div class="two"><div><label for="nN">Name shown on their screen</label><input id="nN" required placeholder="Dad, Aunt Rose, Mr. Lee"></div><div><label for="nF">Full name</label><input id="nF"></div></div>
+<label for="nR">How you're connected (optional)</label><input id="nR" placeholder="Parent, spouse, client, neighbor…">
+<div class="acts"><button type="button" data-a="close">Cancel</button><button class="pri">Add</button></div></form>`);
+document.getElementById('fP').onsubmit=e=>{e.preventDefault();const v=id=>document.getElementById(id).value.trim();const p=blankPerson(v('nN'),v('nF')||v('nN'),v('nR'));
+  p.contacts.push({name:S.me,role:'Caregiver',phone:''});S.people.push(p);S.cur=p.id;C=p;act(`${S.me} added ${p.name} to Porchlight`);tab='info';closeM();render()}}
+function sendMsg(text,from=S.me){C.msgs.unshift({id:uid(),from,text,ts:Date.now(),ack:false});act(`${from} sent a message to ${C.name}`)}
+
+function toast(head,body){const t=document.createElement('div');t.className='toast';t.innerHTML=`<b>${esc(head)}</b>${esc(body)}`;document.getElementById('toasts').append(t);setTimeout(()=>t.remove(),4200)}
+let gStep='start';
+function rGate(){
+  const g=document.getElementById('gate');g.classList.toggle('on',!S.signedIn);if(S.signedIn)return;
+  const logo=`<div class="brand" style="color:var(--ind)"><svg width="34" height="34" viewBox="0 0 30 30" aria-hidden="true"><circle cx="16" cy="17" r="12" fill="#f2a516" opacity=".28"/><path d="M5 4h11v4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M12 8h8l2 4H10z" fill="currentColor"/><rect x="11.5" y="12" width="9" height="10" rx="1.5" fill="#f2a516"/><path d="M11 22h10l-1.5 3h-7z" fill="currentColor"/></svg>Porchlight</div>`;
+  const lock=`<div class="lock"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2" fill="var(--ind)"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="var(--ind)" stroke-width="2.5"/></svg><span>Care details are encrypted on your device before they're saved. Porchlight's server can't read them.</span></div>`;
+  let h;
+  if(gStep==='start')h=`${logo}<h1 id="gH">Care for someone, together</h1><p class="lead">Share a calendar, medicines and reminders with everyone who helps.</p>
+   <div class="sso"><button class="apl" data-a="sso" data-p="Apple">Continue with Apple</button><button data-a="sso" data-p="Google">Continue with Google</button><button class="ghost" data-a="sso" data-p="email">Continue with email</button></div>
+   <div class="or">or</div><div class="sso"><button class="ghost" data-a="gJoin">I have an invite code</button></div>${lock}
+   <p class="fine">Prototype: any button signs you in as the sample caregiver, Sarah. The real app uses Apple's and Google's official sign-in buttons.</p>`;
+  else if(gStep==='join')h=`${logo}<h1 id="gH">Join a care team</h1><p class="lead">Enter the code from your invite text or email.</p>
+   <label for="gCode">Invite code</label><input id="gCode" placeholder="e.g. MAPLE-4821" autocomplete="off"><div class="sso" style="margin-top:14px"><button class="pri" data-a="gJoinGo">Join</button><button class="ghost" data-a="gBack">Back</button></div>
+   <p class="fine">The invite also carries the team's encryption key, so you can read the shared care details as soon as you join.</p>`;
+  else h=`${logo}<h1 id="gH">Welcome, ${esc(S.me)}</h1><p class="lead">Signed in with ${esc(gStep)}. Who would you like to open?</p>
+   <div class="sso">${S.people.map(p=>`<button data-a="gPick" data-id="${esc(p.id)}">${esc(p.full)}${p.rel?' · '+esc(p.rel):''}</button>`).join('')}<button class="ghost" data-a="gPick" data-id="new">+ Someone new</button></div>
+   <p class="fine">Save your recovery code somewhere safe. It's the only way to unlock your team's data if everyone loses access.</p>`;
+  document.getElementById('gBox').innerHTML=h;
+}
+/* ---------- render + events ---------- */
+function render(){
+  rGate();
+  C=P();S.cur=C.id;
+  document.getElementById('selP').innerHTML=S.people.map(p=>`<option value="${esc(p.id)}" ${p.id===C.id?'selected':''}>${esc(p.full)}</option>`).join('');
+  document.getElementById('selMe').innerHTML=S.team.map(t=>`<option ${t.name===S.me?'selected':''}>${esc(t.name)}</option>`).join('');
+  document.getElementById('caregiver').style.display=view==='c'?'':'none';
+  document.getElementById('parent').style.display=view==='p'?'block':'none';
+  document.getElementById('vC').setAttribute('aria-pressed',view==='c');document.getElementById('vP').setAttribute('aria-pressed',view==='p');
+  document.getElementById('vP').textContent=C.name+"'s view";
+  const low=C.meds.filter(m=>daysLeft(m)<=7).length;document.getElementById('refBadge').innerHTML=low?`<span class="pill">${low}</span>`:'';
+  document.querySelectorAll('.nav [data-tab]').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===tab));
+  if(view==='c')document.getElementById('cgMain').innerHTML=R[tab]();
+  else{document.getElementById('parent').style.setProperty('--z',zoom);document.getElementById('pMain').innerHTML=rParent()}
+  save();
+}
+document.getElementById('vC').onclick=()=>{view='c';render()};
+document.getElementById('vP').onclick=()=>{view='p';render();scrollTo(0,0)};
+document.querySelector('.nav').onclick=e=>{const b=e.target.closest('[data-tab]');if(b){tab=b.dataset.tab;render()}};
+mod.onclick=e=>{if(e.target===mod)closeM()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeM()});
+document.addEventListener('input',e=>{const k=e.target.dataset?.info,f=e.target.dataset?.pf;if(k){C.info[k]=e.target.value;save()}
+  if(f&&(f==='rel'||e.target.value.trim())){C[f]=e.target.value.trim();save();document.getElementById('vP').textContent=C.name+"'s view";document.getElementById('selP').selectedOptions[0].textContent=C.full}});
+document.addEventListener('change',e=>{const p=e.target.dataset?.set;if(!p)return;const el=e.target,v=el.type==='checkbox'?el.checked:(/^\d+$/.test(el.value)?+el.value:el.value);
+  if(p.startsWith('esc.')){const n=p.slice(4),l=C.alerts.escTo;el.checked?l.includes(n)||l.push(n):l.splice(l.indexOf(n),1)}
+  else{const[root,...ks]=p.split('.'),o=root==='p'?C.alerts:S.mine[S.me];let t=o;ks.slice(0,-1).forEach(k=>t=t[k]);t[ks.at(-1)]=v}
+  const f=document.activeElement?.dataset?.set;render();if(f&&el.type!=='checkbox'&&el.tagName==='INPUT')document.querySelector(`[data-set="${f}"]`)?.focus()});
+document.getElementById('selP').onchange=e=>{S.cur=e.target.value;selD=today;render()};
+document.getElementById('selMe').onchange=e=>{S.me=e.target.value;render()};
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,id=b.dataset.id;
+  const H={
+    close:closeM,
+    newEvent:()=>{if(b.dataset.d)selD=b.dataset.d;eventForm()},
+    editEvent:()=>eventForm(C.events.find(x=>x.id===id)),
+    delEvent:()=>{const x=C.events.find(x=>x.id===id);openM(`<h2>Delete "${esc(x.title)}"?</h2><p>${x.repeat!=='none'?'This removes every repeat of it. ':''}It will disappear from ${esc(C.name)}'s screen too.</p><div class="acts"><button data-a="close">Keep it</button><button class="pri" data-a="delEventOk" data-id="${id}">Delete</button></div>`)},
+    delEventOk:()=>{const x=C.events.find(x=>x.id===id);C.events=C.events.filter(x=>x.id!==id);act(`${S.me} deleted "${x.title}"`);closeM();render()},
+    evDone:()=>{const x=C.events.find(x=>x.id===id);(x.done??={})[b.dataset.n]=Date.now();act(`${view==='p'?C.name:S.me} handled "${x.title}"`);render()},
+    newAppt:()=>{if(b.dataset.d)selD=b.dataset.d;apptForm()},
+    editAppt:()=>apptForm(C.appts.find(x=>x.id===id)),
+    delAppt:()=>{const x=C.appts.find(x=>x.id===id);openM(`<h2>Delete "${esc(x.title)}"?</h2><p>It will disappear from ${esc(C.name)}'s screen too.</p><div class="acts"><button data-a="close">Keep it</button><button class="pri" data-a="delApptOk" data-id="${id}">Delete</button></div>`)},
+    delApptOk:()=>{const x=C.appts.find(x=>x.id===id);C.appts=C.appts.filter(x=>x.id!==id);act(`${S.me} deleted "${x.title}"`);closeM();render()},
+    remindNow:()=>{const x=C.appts.find(x=>x.id===id);toast('Sent to '+C.name,'Reminder: '+x.title);sendMsg(`Reminder: ${x.title}, ${dayLbl(x.date).toLowerCase()} at ${fmtT(x.time)}.${x.notes?' '+x.notes:''}`);render()},
+    selDay:()=>{selD=b.dataset.d;render()},
+    mon:()=>{calM=new Date(calM.getFullYear(),calM.getMonth()+ +b.dataset.n,1);render()},
+    newMed:()=>medForm(),editMed:()=>medForm(C.meds.find(x=>x.id===id)),
+    delMed:()=>{C.meds=C.meds.filter(x=>x.id!==id);render()},
+    refill:()=>{const m=C.meds.find(x=>x.id===id);m.left+=30*m.perDay;act(`${S.me} logged a refill of ${m.name}`);render()},
+    nudge:()=>{const[mid,t]=b.dataset.k.split('@'),m=C.meds.find(x=>x.id===mid);sendMsg(`Did you take your ${m.name} (${fmtT(t)})? If so, tap "I took it".`);render()},
+    quick:()=>{document.getElementById('mTxt').value=b.textContent},
+    send:()=>{const t=document.getElementById('mTxt').value.trim();if(t){sendMsg(t);toast('Sent to '+C.name,Object.keys(C.alerts.msg).filter(k=>C.alerts.msg[k]).map(k=>CHL[k]).join(' + ')||'Shown in the app');render()}},
+    addC:()=>{const v=i=>document.getElementById(i).value.trim();if(v('cN')){C.contacts.push({name:v('cN'),role:v('cR'),phone:v('cP')});render()}},
+    delC:()=>{C.contacts.splice(+b.dataset.i,1);render()},
+    take:()=>{const k=b.dataset.k,[mid]=k.split('@'),m=C.meds.find(x=>x.id===mid);(C.log[today]??={})[k]=Date.now();m.left=Math.max(0,m.left-1);act(`${C.name} took ${m.name}`);render()},
+    untake:()=>{const k=b.dataset.k,m=C.meds.find(x=>x.id===k.split('@')[0]);delete C.log[today][k];m.left++;act(`${C.name} undid ${m.name}`);render()},
+    ack:()=>{C.msgs.find(x=>x.id===id).ack=true;act(`${C.name} read a message`);render()},
+    signOut:()=>{S.signedIn=false;gStep='start';render()},
+    sso:()=>{gStep=b.dataset.p==='email'?'email':b.dataset.p;rGate()},
+    gJoin:()=>{gStep='join';rGate();document.getElementById('gCode')?.focus()},
+    gBack:()=>{gStep='start';rGate()},
+    gJoinGo:()=>{gStep='invite';rGate()},
+    gPick:()=>{S.signedIn=true;if(id==='new'){render();personForm()}else{S.cur=id;tab='overview';render()}},
+    testAlert:()=>{const a=C.alerts,ch=Object.keys(a.med).filter(k=>a.med[k]);if(!ch.length){toast('Nothing sent','All medicine reminder channels are off.');return}
+      ch.forEach((k,i)=>setTimeout(()=>{if((k==='text'||k==='call')&&(!a.phone||!a.consent))toast(CHL[k]+' skipped','Add a phone number and record consent first.');else toast(CHL[k]+' to '+C.name,k==='call'?'"Hi '+C.name+', this is Porchlight. It is time for your medicine. Press 1 if you have taken it."':'Porchlight: Time for your medicine. Open the app to check it off.')},i*700))},
+    pickP:()=>{S.cur=id;selD=today;render()},
+    newPerson:()=>personForm(),
+    delPerson:()=>{if(S.people.length<2){openM(`<h2>Can't remove</h2><p>Porchlight needs at least one person. Add someone else first.</p><div class="acts"><button class="pri" data-a="close">OK</button></div>`);return}
+      openM(`<h2>Remove ${esc(C.full)}?</h2><p>Their medications, appointments, messages and notes will be deleted for the whole care team.</p><div class="acts"><button data-a="close">Keep</button><button class="pri" data-a="delPersonOk">Remove</button></div>`)},
+    delPersonOk:()=>{S.people=S.people.filter(p=>p.id!==C.id);S.cur=S.people[0].id;tab='overview';closeM();render()},
+    addT:()=>{const n=document.getElementById('tN').value.trim();if(n&&!S.team.some(t=>t.name===n)){S.team.push({name:n,role:document.getElementById('tR').value});render()}},
+    delT:()=>{S.team.splice(+b.dataset.i,1);render()},
+    zoom:()=>{zoom=+b.dataset.z;try{localStorage.setItem('pl-z',zoom)}catch(e){}render()}
+  };
+  H[a]?.();
+});
+setInterval(()=>{if(view==='p'&&!mod.classList.contains('on'))render()},60000);
+render();
+}
+</script>
+</body>
+</html>

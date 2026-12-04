@@ -1,0 +1,26 @@
+name = "porchlight"
+main = "src/worker.js"
+compatibility_date = "2026-11-01"
+
+# Static front end (the app's pages) served from ./public
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "porchlight"
+database_id = "REPLACE_WITH_ID_FROM_wrangler_d1_create"
+
+[vars]
+APP_NAME = "Porchlight"
+# Comma-separated OAuth client IDs that may sign in (web + iOS + Android).
+GOOGLE_CLIENT_IDS = ""
+# Apple Services ID (web) and bundle ID (iOS app), comma-separated.
+APPLE_CLIENT_IDS = ""
+# Only for local testing: allows POST /api/auth/dev. Never set in production.
+ALLOW_DEV_LOGIN = "false"
+
+# Secrets (set with `npx wrangler secret put NAME`):
+#   SESSION_SECRET  - 32+ random bytes, signs session cookies
