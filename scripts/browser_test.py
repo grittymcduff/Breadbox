@@ -98,8 +98,17 @@ with sync_playwright() as p:
     ok(wait_text(james, "Your role: Owner"), "Mom's care team passes to James as owner")
 
     # --- the demo still works without a server ---
-    demo = page("demo"); demo.goto("file://" + __file__.rsplit("/scripts/", 1)[0] + "/public/index.html")
+    demo_url = "file://" + __file__.rsplit("/scripts/", 1)[0] + "/public/index.html"
+    demo = page("demo"); demo.goto(demo_url)
     ok(wait_text(demo, "Care for Someone", 8000), "Without a server the page runs as the sample demo")
+
+    # --- Call/Text buttons: phones only ---
+    pctx = b.new_context(**p.devices["iPhone 13"]); ph = pctx.new_page(); ph.on("pageerror", lambda e: errors.append(f"phone: {e}"))
+    ph.goto(demo_url); ph.wait_for_timeout(3200); ph.click("[data-a=sso][data-p=Google]"); ph.click("[data-a=gPick] >> nth=0"); ph.click("#vP")
+    hrefs = ph.eval_on_selector_all(".note a.callb", "els => els.map(e => e.getAttribute('href'))")
+    ok(any(h.startswith("tel:") for h in hrefs) and any(h.startswith("sms:") for h in hrefs), "On a phone, a message shows Call and Text buttons")
+    demo.click("[data-a=sso][data-p=Google]"); demo.click("[data-a=gPick] >> nth=0"); demo.click("#vP")
+    ok(demo.eval_on_selector_all(".note a.callb", "els => els.length") == 0, "In a desktop browser they stay hidden")
 
     ok(not errors, "No script errors" + ("" if not errors else ": " + "; ".join(errors[:3])))
     for n, pg in [("sarah", sarah), ("james", james), ("mom", mom)]:

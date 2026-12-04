@@ -176,6 +176,10 @@ label{font-weight:700;font-size:14px;display:block;margin:10px 0 4px}
 .size button[aria-pressed=true]{background:var(--ind);color:#fff}
 .note{background:#fff4d6;color:#4a3300;border-radius:18px;padding:20px 22px;border:2px solid var(--gold)}
 .note p{margin:.2em 0 .6em;font-size:1.15em}
+.nacts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(9em,100%),1fr));gap:10px}
+.nacts .pri{grid-column:1/-1}
+.callb{display:inline-flex;align-items:center;justify-content:center;gap:.4em;padding:12px 10px;text-decoration:none;font-weight:700;border-radius:14px;background:#fff;color:#4a3300;border:2px solid #d99a1e}
+.callb:focus-visible{outline:3px solid var(--ind);outline-offset:2px}
 .big{font-size:1em;min-height:64px;padding:12px 26px;border-radius:14px;font-weight:700}
 .next{background:var(--ind);color:#fff;border-radius:22px;padding:24px}
 .next small{font-size:.8em;opacity:.85;display:block}
@@ -449,7 +453,10 @@ function rMeds(){
 function rMsgs(){
   return `<div class="hd"><div><h1>Messages to ${esc(C.name)}</h1><p class="sub">They stay on ${esc(C.name)}'s screen until they tap "Got it".</p></div></div>
   <div class="cols"><div class="card"><h2>New message</h2><div class="quick">${['Remember to drink some water today.','I\'ll call you tonight after dinner.','Don\'t forget your pills with lunch.','Love you! See you this weekend.'].map(q=>`<button data-a="quick">${esc(q)}</button>`).join('')}</div>
-  <textarea id="mTxt" rows="3" placeholder="Write a short, simple note"></textarea><div class="acts" style="margin-top:10px"><button class="pri" data-a="send">Send to ${esc(C.name)}</button></div></div>
+  <textarea id="mTxt" rows="3" placeholder="Write a short, simple note"></textarea>
+  ${phoneFor(S.me)?`<p class="muted" style="font-size:14px;margin:8px 0 0">On their phone, ${esc(C.name)} gets Call and Text buttons to reach you at ${esc(phoneFor(S.me))}.</p>`
+    :`<label for="myPh">Your phone number (optional)</label><input id="myPh" data-set="m.phone" inputmode="tel" autocomplete="tel" placeholder="So ${esc(C.name)} can call or text you back">`}
+  <div class="acts" style="margin-top:10px"><button class="pri" data-a="send">Send to ${esc(C.name)}</button></div></div>
   <div class="card"><h2>Sent</h2>${C.msgs.length?'':'<p class="muted">No messages yet.</p>'}${C.msgs.map(m=>`<div class="msg">${esc(m.text)}<br><span class="muted" style="font-size:14px">${esc(m.from)} · ${fmtStamp(m.ts)} · </span><span class="st ${m.ack?'s-ok':'s-due'}">${m.ack?'Seen':'Not seen yet'}</span></div>`).join('')}</div></div>`;
 }
 function rInfo(){
@@ -462,6 +469,15 @@ function rInfo(){
   <div class="two"><div><label for="cN">Name</label><input id="cN"></div><div><label for="cR">Role</label><input id="cR"></div></div><label for="cP">Phone</label><input id="cP" inputmode="tel"><div class="acts" style="margin-top:10px"><button class="pri" data-a="addC">Add contact</button></div></div>
   ${LIVE?LIVE.teamCard(C):`<div class="card"><h2>Care team</h2><p class="muted" style="margin-top:-6px;font-size:14px">Family, friends or paid caregivers who share the work. In the real app each gets an invite and their own sign-in.</p>${S.team.map((t,i)=>`<div class="ctc"><span><b>${esc(t.name)}</b> <span class="muted">${esc(t.role)}</span></span>${t.name===S.me?'<span class="muted">You</span>':`<button class="ghost" data-a="delT" data-i="${i}">Remove</button>`}</div>`).join('')}
   <div class="two"><div><label for="tN">Name</label><input id="tN"></div><div><label for="tR">Role</label><select id="tR"><option>Caregiver</option><option>Can view only</option><option>Professional aide</option></select></div></div><div class="acts" style="margin-top:10px"><button class="pri" data-a="addT">Add to team</button></div></div>`}</div></div>`;
+}
+// Call/Text buttons only make sense where the device can place calls or texts.
+const IS_PHONE=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent)&&matchMedia('(pointer:coarse)').matches);
+const telNum=p=>String(p||'').replace(/[^\d+]/g,'');
+function phoneFor(name){
+  const n=String(name||'').trim().toLowerCase();if(!n)return '';
+  const c=(C.contacts||[]).find(c=>telNum(c.phone)&&String(c.name||'').trim().toLowerCase()===n);
+  if(c)return c.phone;
+  const mine=(S.mine||{})[name];return mine&&telNum(mine.phone)?mine.phone:'';
 }
 const CHL={push:'App notification',text:'Text message',call:'Phone call',email:'Email'};
 const chk=(path,on,lbl)=>`<label class="chk"><input type="checkbox" data-set="${path}" ${on?'checked':''}>${lbl}</label>`;
@@ -509,7 +525,8 @@ function rParent(){
   const h=now.getHours(),greet=h<12?'Good morning':h<17?'Good afternoon':'Good evening';
   return `<div class="phead"><div><h1>${greet}, ${esc(C.name)}</h1><div style="font-size:1.1em">${now.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}</div></div>
   <div style="text-align:end"><div class="clock">${fmtT(pad(h)+':'+pad(now.getMinutes()))}</div><div class="size" role="group" aria-label="Text size">${[[1,'A'],[1.2,'A+'],[1.4,'A++']].map(([z,l])=>`<button data-a="zoom" data-z="${z}" aria-pressed="${zoom===z}">${l}</button>`).join('')}</div></div></div>
-  ${pend.map(m=>`<div class="note"><b>Message from ${esc(m.from)}</b><p>${esc(m.text)}</p><button class="big pri" data-a="ack" data-id="${m.id}">Got it</button></div>`).join('')}
+  ${pend.map(m=>{const ph=IS_PHONE?telNum(phoneFor(m.from)):'';return `<div class="note"><b>Message from ${esc(m.from)}</b><p>${esc(m.text)}</p>
+    <div class="nacts">${ph?`<a class="big callb" href="tel:${esc(ph)}"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6.6 10.8a15.2 15.2 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25c1.1.37 2.3.57 3.6.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.3.2 2.5.57 3.6a1 1 0 0 1-.25 1z"/></svg>Call ${esc(m.from)}</a><a class="big callb" href="sms:${esc(ph)}"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H8l-4 4V6a2 2 0 0 1 2-2z"/></svg>Text ${esc(m.from)}</a>`:''}<button class="big pri" data-a="ack" data-id="${m.id}">Got it</button></div></div>`}).join('')}
   ${(()=>{const tev=eventsOn(today),hu=headsUps();if(!tev.length&&!hu.length)return '';
     return `<div class="soon"><h2>Coming up soon</h2>${tev.map(e=>`<div class="it"><span class="today-ev">Today: ${esc(e.title)}</span></div>`).join('')}
     ${hu.map(({e,n,dt})=>`<div class="it"><b>${esc(e.title)}</b><span class="when muted">${esc(dayLbl(n))}, ${inTxt(dt)}</span><p>${esc(e.task)}${EV[e.type]?.mail?` <b>Mail by ${esc(dayLbl(mailBy(n)))}.</b>`:''}</p><button class="big evb" data-a="evDone" data-id="${e.id}" data-n="${n}">Done</button></div>`).join('')}</div>`})()}
@@ -615,7 +632,7 @@ document.addEventListener('input',e=>{const k=e.target.dataset?.info,f=e.target.
   if(f&&(f==='rel'||e.target.value.trim())){C[f]=e.target.value.trim();save();document.getElementById('vP').textContent=C.name+"'s view";document.getElementById('selP').selectedOptions[0].textContent=C.full}});
 document.addEventListener('change',e=>{const p=e.target.dataset?.set;if(!p)return;const el=e.target,v=el.type==='checkbox'?el.checked:(/^\d+$/.test(el.value)?+el.value:el.value);
   if(p.startsWith('esc.')){const n=p.slice(4),l=C.alerts.escTo;el.checked?l.includes(n)||l.push(n):l.splice(l.indexOf(n),1)}
-  else{const[root,...ks]=p.split('.'),o=root==='p'?C.alerts:S.mine[S.me];let t=o;ks.slice(0,-1).forEach(k=>t=t[k]);t[ks.at(-1)]=v}
+  else{const[root,...ks]=p.split('.'),o=root==='p'?C.alerts:(S.mine[S.me]??=defMine());let t=o;ks.slice(0,-1).forEach(k=>t=t[k]);t[ks.at(-1)]=v}
   const f=document.activeElement?.dataset?.set;render();if(f&&el.type!=='checkbox'&&el.tagName==='INPUT')document.querySelector(`[data-set="${f}"]`)?.focus()});
 document.getElementById('selP').onchange=e=>{S.cur=e.target.value;selD=today;render()};
 document.getElementById('selMe').onchange=e=>{S.me=e.target.value;render()};
