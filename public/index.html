@@ -33,13 +33,49 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:12px max(3vw,14px);background:var(--ind);color:#fff}
 .brand{font:700 20px Lexend,sans-serif;display:flex;gap:10px;align-items:center}
 .brand svg{flex:none}
+.top{position:relative;overflow:hidden;background:linear-gradient(100deg,#1d3577 0%,#23408e 45%,#2a4aa0 100%)}
+.top::before{content:"";position:absolute;left:-40px;top:-70px;width:260px;height:200px;background:radial-gradient(closest-side,rgba(255,196,77,.38),transparent);pointer-events:none}
+.top>*{position:relative}
+.top .lant{margin:-6px -2px -6px -6px}
+/* fireflies */
+.ff{position:absolute;width:5px;height:5px;border-radius:50%;background:#f9ffb0;pointer-events:none;
+  box-shadow:0 0 4px 2px rgba(236,255,120,.95),0 0 14px 5px rgba(236,255,120,.4);
+  animation:var(--path) var(--d,9s) ease-in-out infinite,blink var(--b,2.4s) ease-in-out infinite;animation-delay:var(--dl,0s),var(--bd,0s)}
+@keyframes blink{0%,100%{opacity:.15}35%{opacity:1}55%{opacity:.9}75%{opacity:.25}}
+.hf{left:190px;top:22px}
+.hf.f1{--path:hf1;--d:7s;--b:2.2s}.hf.f2{--path:hf2;--d:9.5s;--b:3.1s;--bd:-1.2s}.hf.f3{--path:hf3;--d:11s;--b:2.7s;--dl:-4s;--bd:-.6s}
+@keyframes hf1{0%,100%{transform:translate(0,0)}25%{transform:translate(38px,-10px)}50%{transform:translate(70px,8px)}75%{transform:translate(24px,14px)}}
+@keyframes hf2{0%,100%{transform:translate(110px,4px)}30%{transform:translate(150px,-12px)}60%{transform:translate(96px,-8px)}80%{transform:translate(130px,12px)}}
+@keyframes hf3{0%,100%{transform:translate(200px,10px)}40%{transform:translate(240px,-12px)}70%{transform:translate(180px,6px)}}
 .sw{display:flex;background:rgba(255,255,255,.14);border-radius:12px;padding:4px;gap:4px}
 .sw button{border:0;background:transparent;color:#fff;font-weight:700}
 .sw button[aria-pressed=true]{background:#fff;color:#23408e}
 .demo{font-size:13px;opacity:.85;width:100%}
 </style>
 <header class="top">
-  <div class="brand"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="16" cy="17" r="12" fill="#f2a516" opacity=".28"/><path d="M5 4h11v4" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><path d="M12 8h8l2 4H10z" fill="#fff"/><rect x="11.5" y="12" width="9" height="10" rx="1.5" fill="#f2a516"/><path d="M11 22h10l-1.5 3h-7z" fill="#fff"/></svg>Porchlight</div>
+  <div class="brand"><svg class="lant" width="34" height="42" viewBox="0 0 120 150" overflow="visible" aria-hidden="true">
+<defs>
+<radialGradient id="glowH" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffd26b" stop-opacity=".75"/><stop offset=".45" stop-color="#f2a516" stop-opacity=".28"/><stop offset="1" stop-color="#f2a516" stop-opacity="0"/></radialGradient>
+<linearGradient id="glassH" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff4cf"/><stop offset=".55" stop-color="#ffc95a"/><stop offset="1" stop-color="#f29b16"/></linearGradient>
+<radialGradient id="flameH" cx="50%" cy="60%" r="55%"><stop offset="0" stop-color="#fffdf2"/><stop offset=".5" stop-color="#ffe9a3"/><stop offset="1" stop-color="#ffb52e"/></radialGradient>
+<linearGradient id="metalH" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e9edf8"/><stop offset=".5" stop-color="#ffffff"/><stop offset="1" stop-color="#c9d1ea"/></linearGradient>
+</defs>
+<circle cx="72" cy="86" r="58" fill="url(#glowH)"><animate attributeName="r" values="56;60;55;59;56" dur="3.4s" repeatCount="indefinite"/><animate attributeName="opacity" values=".9;1;.82;.97;.9" dur="2.6s" repeatCount="indefinite"/></circle>
+<rect x="4" y="34" width="13" height="74" rx="4" fill="url(#metalH)"/><circle cx="10.5" cy="44" r="2" fill="#9aa6d6"/><circle cx="10.5" cy="98" r="2" fill="#9aa6d6"/>
+<path d="M17 52 C38 50 56 42 72 26" fill="none" stroke="#e9edf8" stroke-width="5" stroke-linecap="round"/>
+<path d="M17 84 C34 82 46 66 52 56 C55 50 50 46 46 50" fill="none" stroke="#e9edf8" stroke-width="3.2" stroke-linecap="round"/>
+<path d="M72 26 V36" stroke="#e9edf8" stroke-width="3.5"/>
+<circle cx="72" cy="24" r="4.5" fill="#ffffff"/>
+<path d="M52 47 L92 47 L82 36 L62 36 Z" fill="url(#metalH)"/><path d="M62 36 L82 36" stroke="#9aa6d6" stroke-width="1.5" opacity=".7"/>
+<rect x="49" y="47" width="46" height="6" rx="2.5" fill="#e9edf8"/>
+<path d="M53 53 L91 53 L86 108 L58 108 Z" fill="url(#glassH)"><animate attributeName="opacity" values="1;.93;1;.96;1" dur="1.9s" repeatCount="indefinite"/></path>
+<ellipse cx="72" cy="82" rx="7" ry="12" fill="url(#flameH)"><animate attributeName="ry" values="12;13.5;11.2;12.8;12" dur="1.3s" repeatCount="indefinite"/><animate attributeName="rx" values="7;6.4;7.4;6.8;7" dur="1.7s" repeatCount="indefinite"/></ellipse>
+<path d="M53 53 L91 53 L86 108 L58 108 Z" fill="none" stroke="#e9edf8" stroke-width="3.2" stroke-linejoin="round"/>
+<path d="M72 53 V108 M55.5 80 H88.5" stroke="#e9edf8" stroke-width="2.2" opacity=".75"/>
+<path d="M58 57 L61 104" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".45"/>
+<path d="M56 108 L88 108 L80 118 L64 118 Z" fill="url(#metalH)"/>
+<circle cx="72" cy="122" r="3.2" fill="#ffffff"/>
+</svg>Porchlight</div><i class="ff hf f1"></i><i class="ff hf f2"></i><i class="ff hf f3"></i>
   <div class="sw" role="group" aria-label="Choose view">
     <button id="vC" aria-pressed="true">Caregiver view</button>
     <button id="vP" aria-pressed="false">Their view</button>
@@ -169,8 +205,22 @@ label{font-weight:700;font-size:14px;display:block;margin:10px 0 4px}
 <style>
 .signout{margin-top:auto;color:var(--mute);font-weight:400!important}
 .gate{position:fixed;inset:0;z-index:8;display:none;place-items:center;padding:20px;overflow:auto;
-  background:radial-gradient(120% 70% at 50% -10%,rgba(242,165,22,.32),transparent 60%),light-dark(#23408e,#0b1122)}
-.gate.on{display:grid}
+  background:radial-gradient(120% 70% at 50% -10%,light-dark(rgba(255,226,150,.16),rgba(242,165,22,.32)),transparent 60%),light-dark(#23408e,#0b1122)}
+.gate.on{display:flex;flex-direction:column;align-items:center}
+.gate .hero{margin-top:auto!important}.gate .gbox{margin-bottom:auto}
+.hero{position:relative;width:150px;height:188px;flex:none;margin:0 0 -26px 46px;z-index:1}
+.hero::before{content:"";position:absolute;left:50%;top:52%;width:620px;height:520px;transform:translate(-50%,-50%);background:radial-gradient(closest-side,light-dark(rgba(255,220,140,.30),rgba(255,190,70,.26)),light-dark(rgba(255,220,140,.06),rgba(255,190,70,.08)) 55%,transparent);pointer-events:none;z-index:-1}
+.hero .lant{position:relative;filter:drop-shadow(0 10px 18px rgba(0,0,0,.35))}
+.gate .gbox{position:relative;z-index:0}
+.gf{left:84px;top:104px;width:6px;height:6px}
+.gf.f1{--path:g1;--d:9s;--b:2.4s}.gf.f2{--path:g2;--d:12s;--b:3.2s;--bd:-1s}.gf.f3{--path:g3;--d:10.5s;--b:2.1s;--dl:-3s;--bd:-.4s}
+.gf.f4{--path:g4;--d:14s;--b:2.9s;--dl:-6s;--bd:-1.7s}.gf.f5{--path:g5;--d:8s;--b:3.6s;--dl:-2s;--bd:-2.2s}
+@keyframes g1{0%,100%{transform:translate(60px,-40px)}25%{transform:translate(110px,-80px)}50%{transform:translate(150px,-20px)}75%{transform:translate(95px,10px)}}
+@keyframes g2{0%,100%{transform:translate(-120px,-30px)}30%{transform:translate(-160px,-90px)}55%{transform:translate(-90px,-110px)}80%{transform:translate(-60px,-50px)}}
+@keyframes g3{0%,100%{transform:translate(20px,-120px)}35%{transform:translate(70px,-140px)}65%{transform:translate(-30px,-150px)}}
+@keyframes g4{0%,100%{transform:translate(170px,30px)}25%{transform:translate(210px,-40px)}50%{transform:translate(240px,20px)}75%{transform:translate(190px,60px)}}
+@keyframes g5{0%,100%{transform:translate(-190px,40px)}40%{transform:translate(-230px,-10px)}70%{transform:translate(-170px,-30px)}}
+@media(max-width:600px){.hero{width:112px;height:140px;margin-bottom:-18px}.hero .lant{width:112px;height:140px}.gf{left:62px;top:78px}}
 .gbox{background:light-dark(#fff,#151c30);border:1px solid light-dark(transparent,#26304d);border-radius:22px;width:min(440px,100%);padding:clamp(24px,5vw,36px);box-shadow:0 30px 80px rgba(0,0,0,.35)}
 .gbox .brand{color:var(--ink);font-size:19px}
 .gbox h1{font-size:clamp(26px,5.5vw,32px);line-height:1.12;margin:18px 0 10px;text-wrap:wrap}
@@ -206,7 +256,29 @@ label{font-weight:700;font-size:14px;display:block;margin:10px 0 4px}
 .toast b{display:block;font-size:13px;opacity:.75;font-weight:700}
 @keyframes tin{from{transform:translateY(10px);opacity:0}}
 </style>
-<div class="gate" id="gate" role="dialog" aria-modal="true" aria-labelledby="gH"><div class="gbox" id="gBox"></div></div>
+<div class="gate" id="gate" role="dialog" aria-modal="true" aria-labelledby="gH"><div class="hero" aria-hidden="true"><svg class="lant" width="150" height="188" viewBox="0 0 120 150" overflow="visible" aria-hidden="true">
+<defs>
+<radialGradient id="glowG" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffd26b" stop-opacity=".75"/><stop offset=".45" stop-color="#f2a516" stop-opacity=".28"/><stop offset="1" stop-color="#f2a516" stop-opacity="0"/></radialGradient>
+<linearGradient id="glassG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff4cf"/><stop offset=".55" stop-color="#ffc95a"/><stop offset="1" stop-color="#f29b16"/></linearGradient>
+<radialGradient id="flameG" cx="50%" cy="60%" r="55%"><stop offset="0" stop-color="#fffdf2"/><stop offset=".5" stop-color="#ffe9a3"/><stop offset="1" stop-color="#ffb52e"/></radialGradient>
+<linearGradient id="metalG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2a3150"/><stop offset=".5" stop-color="#3d4670"/><stop offset="1" stop-color="#1c2240"/></linearGradient>
+</defs>
+<circle cx="72" cy="86" r="58" fill="url(#glowG)"><animate attributeName="r" values="56;60;55;59;56" dur="3.4s" repeatCount="indefinite"/><animate attributeName="opacity" values=".9;1;.82;.97;.9" dur="2.6s" repeatCount="indefinite"/></circle>
+<rect x="4" y="34" width="13" height="74" rx="4" fill="url(#metalG)"/><circle cx="10.5" cy="44" r="2" fill="#7d86b3"/><circle cx="10.5" cy="98" r="2" fill="#7d86b3"/>
+<path d="M17 52 C38 50 56 42 72 26" fill="none" stroke="#2a3150" stroke-width="5" stroke-linecap="round"/>
+<path d="M17 84 C34 82 46 66 52 56 C55 50 50 46 46 50" fill="none" stroke="#2a3150" stroke-width="3.2" stroke-linecap="round"/>
+<path d="M72 26 V36" stroke="#2a3150" stroke-width="3.5"/>
+<circle cx="72" cy="24" r="4.5" fill="#3d4670"/>
+<path d="M52 47 L92 47 L82 36 L62 36 Z" fill="url(#metalG)"/><path d="M62 36 L82 36" stroke="#7d86b3" stroke-width="1.5" opacity=".7"/>
+<rect x="49" y="47" width="46" height="6" rx="2.5" fill="#2a3150"/>
+<path d="M53 53 L91 53 L86 108 L58 108 Z" fill="url(#glassG)"><animate attributeName="opacity" values="1;.93;1;.96;1" dur="1.9s" repeatCount="indefinite"/></path>
+<ellipse cx="72" cy="82" rx="7" ry="12" fill="url(#flameG)"><animate attributeName="ry" values="12;13.5;11.2;12.8;12" dur="1.3s" repeatCount="indefinite"/><animate attributeName="rx" values="7;6.4;7.4;6.8;7" dur="1.7s" repeatCount="indefinite"/></ellipse>
+<path d="M53 53 L91 53 L86 108 L58 108 Z" fill="none" stroke="#2a3150" stroke-width="3.2" stroke-linejoin="round"/>
+<path d="M72 53 V108 M55.5 80 H88.5" stroke="#2a3150" stroke-width="2.2" opacity=".75"/>
+<path d="M58 57 L61 104" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".45"/>
+<path d="M56 108 L88 108 L80 118 L64 118 Z" fill="url(#metalG)"/>
+<circle cx="72" cy="122" r="3.2" fill="#3d4670"/>
+</svg><i class="ff gf f1"></i><i class="ff gf f2"></i><i class="ff gf f3"></i><i class="ff gf f4"></i><i class="ff gf f5"></i></div><div class="gbox" id="gBox"></div></div>
 <div class="toasts" id="toasts" aria-live="polite"></div>
 <div class="modal" id="modal" role="dialog" aria-modal="true"><div class="box" id="mBox"></div></div>
 
@@ -501,7 +573,7 @@ let gStep='start';
 function rGate(){
   if(LIVE){LIVE.gate();return}
   const g=document.getElementById('gate');g.classList.toggle('on',!S.signedIn);if(S.signedIn)return;
-  const logo=`<div class="brand"><svg width="34" height="34" viewBox="0 0 30 30" aria-hidden="true"><circle cx="16" cy="17" r="13" fill="#f2a516" opacity=".22"/><path d="M5 4h11v4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M12 8h8l2 4H10z" fill="currentColor"/><rect x="11.5" y="12" width="9" height="10" rx="1.5" fill="#f2a516"/><path d="M11 22h10l-1.5 3h-7z" fill="currentColor"/></svg>Porchlight</div>`;
+  const logo=`<div class="brand">Porchlight</div>`;
   const lock=`<div class="lock"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2" fill="var(--ind)"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="var(--ind)" stroke-width="2.5"/></svg><span>Care details are encrypted on your device before they're saved. Porchlight's server can't read them.</span></div>`;
   let h;
   if(gStep==='start')h=`${logo}<h1 id="gH"><span class="nb">Care for Someone,</span> <span class="nb">Together</span></h1><p class="lead">Share a calendar, medicines and reminders with everyone who helps.</p>
@@ -594,6 +666,7 @@ document.addEventListener('click',e=>{
   H[a]?.();
 });
 setInterval(()=>{if(S&&S.people.length&&view==='p'&&!mod.classList.contains('on'))render()},60000);
+if(matchMedia('(prefers-reduced-motion: reduce)').matches)document.querySelectorAll('svg.lant').forEach(v=>v.pauseAnimations?.());
 window.PL={get S(){return S},set S(v){S=v},get C(){return C},get view(){return view},set view(v){view=v},set tab(v){tab=v},
   render,openM,closeM,toast,esc,uid,blankPerson,defAlerts,defMine};
 (async()=>{

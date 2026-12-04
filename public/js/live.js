@@ -135,7 +135,7 @@ export async function start(PL) {
   }
 
   // ---------- sign-in screen ----------
-  const logo = `<div class="brand"><svg width="34" height="34" viewBox="0 0 30 30" aria-hidden="true"><circle cx="16" cy="17" r="13" fill="#f2a516" opacity=".22"/><path d="M5 4h11v4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M12 8h8l2 4H10z" fill="currentColor"/><rect x="11.5" y="12" width="9" height="10" rx="1.5" fill="#f2a516"/><path d="M11 22h10l-1.5 3h-7z" fill="currentColor"/></svg>${esc(cfg.appName)}</div>`;
+  const logo = `<div class="brand">${esc(cfg.appName)}</div>`;
   const lockNote = `<div class="lock"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2" fill="var(--ind)"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="var(--ind)" stroke-width="2.5"/></svg><span>Care details are encrypted on your device before they're saved. ${esc(cfg.appName)}'s server can't read them.</span></div>`;
   const noteHtml = () => note ? `<p class="fine" style="color:var(--coral);font-size:15px" role="alert">${esc(note)}</p>` : '';
 
