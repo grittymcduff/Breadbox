@@ -265,6 +265,12 @@ async function route(req, env) {
   const at = (...parts) => parts.length === p.length && parts.every((x, i) => x === '*' || x === p[i]);
 
   if (m === 'GET' && at('health')) return json({ ok: true, app: env.APP_NAME });
+  if (m === 'GET' && at('config')) return json({
+    appName: env.APP_NAME,
+    googleClientId: list(env.GOOGLE_CLIENT_IDS)[0] || null,
+    appleClientId: list(env.APPLE_CLIENT_IDS)[0] || null,
+    devLogin: env.ALLOW_DEV_LOGIN === 'true',
+  });
   if (m === 'POST' && at('auth', 'google')) return signInGoogle(req, env);
   if (m === 'POST' && at('auth', 'apple')) return signInApple(req, env);
   if (m === 'POST' && at('auth', 'email', 'start')) return emailStart(req, env);

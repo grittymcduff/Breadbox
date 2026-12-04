@@ -7,6 +7,8 @@ compatibility_date = "2026-11-01"
 directory = "./public"
 binding = "ASSETS"
 run_worker_first = ["/api/*"]
+# /join and /signin links open the app page
+not_found_handling = "single-page-application"
 
 [[d1_databases]]
 binding = "DB"

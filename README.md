@@ -14,8 +14,12 @@ The server (a Cloudflare Worker) stores who belongs to which care circle and enc
 | `schema.sql` | Database tables (Cloudflare D1) |
 | `public/js/vault.js` | On-device encryption: circle keys, invite links, recovery codes, key storage |
 | `public/js/api.js` | Client that keeps a circle's decrypted data in sync and merges simultaneous edits |
-| `public/index.html` | The clickable prototype (not wired to the API yet) |
-| `scripts/e2e.mjs` | End-to-end checks against a local server |
+| `public/index.html` | The app. Served by the Worker it runs live (sign-in, encrypted sync); opened on its own it runs as a demo on sample data |
+| `public/js/live.js` | Live mode: sign-in screens, loading and unlocking circles, saving, polling for changes, invites, team |
+| `public/js/merge.js` | Three-way merge so two people editing at once both keep their changes |
+| `scripts/e2e.mjs` | API checks against a local server (18) |
+| `scripts/merge.test.mjs` | Merge checks (8) |
+| `scripts/browser_test.py` | Three browsers at once: caregiver, second caregiver, the person cared for, plus a new device (18) |
 
 ## How the encryption works
 
@@ -32,8 +36,11 @@ npm install
 cp .dev.vars.example .dev.vars   # local-only secrets
 npm run db:local                 # create the local database
 npm run dev                      # http://127.0.0.1:8787
-npm test                         # in a second terminal
+npm test                         # in a second terminal: API + merge checks
+python3 scripts/browser_test.py  # optional: needs `pip install playwright && playwright install chromium`
 ```
+
+Open http://127.0.0.1:8787 and use the "Local testing: sign in as" box. Open a second browser profile (or a private window) to be a second person, and paste an invite link there.
 
 Local dev allows `POST /api/auth/dev {"name": "Sarah"}` so you can test without real sign-in. It is off unless `ALLOW_DEV_LOGIN=true`.
 
@@ -76,9 +83,18 @@ Families with a shared wall display (Skylight and similar) or who live in Google
 - Turned on per circle, with a choice of detail (full, titles only, or just "Appointment"); medicines stay off the calendar unless switched on.
 - Needs Google's review for calendar access before public launch.
 
+## How syncing works in the app
+
+- Changes save automatically about a second after you make them, encrypted on your device.
+- Every 8 seconds (and when you come back to the tab) the app checks for other people's changes. If nothing changed, nothing is downloaded.
+- If two people edited at once, the changes are combined item by item: new appointments, meds, messages and activity from both sides are kept; if both changed the very same value, the latest save wins.
+- View-only members can look but their edits are undone with a note.
+- The person cared for, when invited with that role, only sees their simple screen.
+
 ## Known gaps (next up)
 
 - **Removing someone doesn't revoke what they already downloaded.** Proper revocation means rotating the circle key and giving it to each remaining member, which needs a key pair per person. Planned next.
 - **Role limits inside the data** (e.g. an aide can check off doses but not read insurance details) are enforced by the app, not the server, because the server can't read the data. Splitting the data into separately keyed sections fixes that later.
-- Email sign-in links aren't emailed yet (phase 2).
+- Email sign-in links aren't emailed yet (phase 2). Locally the link is shown on screen.
+- Changes reach other people within about 8 seconds (polling). Instant updates can come later with WebSockets.
 - Rate limiting on sign-in endpoints before public launch.

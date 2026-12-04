@@ -264,16 +264,19 @@ function sample(){
   activity:[{ts:Date.now()-h*30,text:'Linda added "Eye doctor"'}]};
   return {people:[a,b],cur:'p1',me:'Sarah',team:[{name:'Sarah',role:'Caregiver'},{name:'James',role:'Caregiver'},{name:'Linda',role:'Caregiver'}]};
 }
-let S;try{S=JSON.parse(localStorage.getItem('pl-v1'))}catch(e){}
-if(!S||!S.people||!S.people.length)S=sample();
+// LIVE is set when this page is served by the Porchlight server (see js/live.js);
+// otherwise the page runs as a self-contained demo on sample data.
+let S,LIVE=null;
+function demoState(){let s;try{s=JSON.parse(localStorage.getItem('pl-v1'))}catch(e){}return s&&s.people&&s.people.length?s:sample()}
 const defAlerts=()=>({med:{push:true,text:false,call:false},retry:60,retryBy:'text',second:30,secondBy:'call',esc:30,escTo:[S.me],appt:{push:true,text:true,call:false},msg:{push:true,text:false},phone:'',consent:false});
 const defMine=()=>({missed:{push:true,text:true,email:false},heads:{push:true,email:true},msgSeen:{push:false},summary:{on:true,time:'19:00'},phone:'',consent:false});
+function normalizeDemo(){
 S.people.forEach(p=>{p.alerts??=defAlerts()});S.mine??={};S.team.forEach(t=>{S.mine[t.name]??=defMine()});
 if(S.people[0]?.id==='p1'&&!S.people[0].alerts.phone){S.people[0].alerts.phone='(555) 610-2234';S.people[0].alerts.consent=true;S.people[0].alerts.med.text=true}
-S.signedIn??=false;
+S.signedIn??=false;}
 let C;
 const P=()=>S.people.find(p=>p.id===S.cur)||S.people[0];
-const save=()=>{try{localStorage.setItem('pl-v1',JSON.stringify(S))}catch(e){}};
+const save=()=>{if(LIVE){LIVE.changed();return}try{localStorage.setItem('pl-v1',JSON.stringify(S))}catch(e){}};
 const act=t=>{C.activity.unshift({ts:Date.now(),text:t});C.activity=C.activity.slice(0,30)};
 
 let view='c',tab='overview',calM=new Date(T.getFullYear(),T.getMonth(),1),selD=today,zoom=1;
@@ -379,8 +382,8 @@ function rInfo(){
   <div class="acts" style="margin-top:16px"><button class="ghost" data-a="delPerson" style="color:var(--coral)">Remove ${esc(C.name)} from Porchlight</button></div></div>
   <div><div class="card" style="margin-bottom:18px"><h2>Contacts</h2><p class="muted" style="margin-top:-6px;font-size:14px">The first four show as call buttons on ${esc(C.name)}'s screen.</p>${C.contacts.map((c,i)=>`<div class="ctc"><span><b>${esc(c.name)}</b> <span class="muted">${esc(c.role)}</span><br>${esc(c.phone)}</span><button class="ghost" data-a="delC" data-i="${i}">Remove</button></div>`).join('')}
   <div class="two"><div><label for="cN">Name</label><input id="cN"></div><div><label for="cR">Role</label><input id="cR"></div></div><label for="cP">Phone</label><input id="cP" inputmode="tel"><div class="acts" style="margin-top:10px"><button class="pri" data-a="addC">Add contact</button></div></div>
-  <div class="card"><h2>Care team</h2><p class="muted" style="margin-top:-6px;font-size:14px">Family, friends or paid caregivers who share the work. In the real app each gets an invite and their own sign-in.</p>${S.team.map((t,i)=>`<div class="ctc"><span><b>${esc(t.name)}</b> <span class="muted">${esc(t.role)}</span></span>${t.name===S.me?'<span class="muted">You</span>':`<button class="ghost" data-a="delT" data-i="${i}">Remove</button>`}</div>`).join('')}
-  <div class="two"><div><label for="tN">Name</label><input id="tN"></div><div><label for="tR">Role</label><select id="tR"><option>Caregiver</option><option>Can view only</option><option>Professional aide</option></select></div></div><div class="acts" style="margin-top:10px"><button class="pri" data-a="addT">Add to team</button></div></div></div></div>`;
+  ${LIVE?LIVE.teamCard(C):`<div class="card"><h2>Care team</h2><p class="muted" style="margin-top:-6px;font-size:14px">Family, friends or paid caregivers who share the work. In the real app each gets an invite and their own sign-in.</p>${S.team.map((t,i)=>`<div class="ctc"><span><b>${esc(t.name)}</b> <span class="muted">${esc(t.role)}</span></span>${t.name===S.me?'<span class="muted">You</span>':`<button class="ghost" data-a="delT" data-i="${i}">Remove</button>`}</div>`).join('')}
+  <div class="two"><div><label for="tN">Name</label><input id="tN"></div><div><label for="tR">Role</label><select id="tR"><option>Caregiver</option><option>Can view only</option><option>Professional aide</option></select></div></div><div class="acts" style="margin-top:10px"><button class="pri" data-a="addT">Add to team</button></div></div>`}</div></div>`;
 }
 const CHL={push:'App notification',text:'Text message',call:'Phone call',email:'Email'};
 const chk=(path,on,lbl)=>`<label class="chk"><input type="checkbox" data-set="${path}" ${on?'checked':''}>${lbl}</label>`;
@@ -482,12 +485,15 @@ function personForm(){openM(`<h2>Add someone you help care for</h2><p class="mut
 <label for="nR">How you're connected (optional)</label><input id="nR" placeholder="Parent, spouse, client, neighbor…">
 <div class="acts"><button type="button" data-a="close">Cancel</button><button class="pri">Add</button></div></form>`);
 document.getElementById('fP').onsubmit=e=>{e.preventDefault();const v=id=>document.getElementById(id).value.trim();const p=blankPerson(v('nN'),v('nF')||v('nN'),v('nR'));
-  p.contacts.push({name:S.me,role:'Caregiver',phone:''});S.people.push(p);S.cur=p.id;C=p;act(`${S.me} added ${p.name} to Porchlight`);tab='info';closeM();render()}}
+  p.contacts.push({name:S.me,role:'Caregiver',phone:''});
+  if(LIVE){closeM();LIVE.createPerson(p);return}
+  S.people.push(p);S.cur=p.id;C=p;act(`${S.me} added ${p.name} to Porchlight`);tab='info';closeM();render()}}
 function sendMsg(text,from=S.me){C.msgs.unshift({id:uid(),from,text,ts:Date.now(),ack:false});act(`${from} sent a message to ${C.name}`)}
 
 function toast(head,body){const t=document.createElement('div');t.className='toast';t.innerHTML=`<b>${esc(head)}</b>${esc(body)}`;document.getElementById('toasts').append(t);setTimeout(()=>t.remove(),4200)}
 let gStep='start';
 function rGate(){
+  if(LIVE){LIVE.gate();return}
   const g=document.getElementById('gate');g.classList.toggle('on',!S.signedIn);if(S.signedIn)return;
   const logo=`<div class="brand" style="color:var(--ind)"><svg width="34" height="34" viewBox="0 0 30 30" aria-hidden="true"><circle cx="16" cy="17" r="12" fill="#f2a516" opacity=".28"/><path d="M5 4h11v4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M12 8h8l2 4H10z" fill="currentColor"/><rect x="11.5" y="12" width="9" height="10" rx="1.5" fill="#f2a516"/><path d="M11 22h10l-1.5 3h-7z" fill="currentColor"/></svg>Porchlight</div>`;
   const lock=`<div class="lock"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2" fill="var(--ind)"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="var(--ind)" stroke-width="2.5"/></svg><span>Care details are encrypted on your device before they're saved. Porchlight's server can't read them.</span></div>`;
@@ -507,7 +513,8 @@ function rGate(){
 /* ---------- render + events ---------- */
 function render(){
   rGate();
-  C=P();S.cur=C.id;
+  if(!S.people.length)return; // live mode with nobody added yet: the sign-in screen stays up
+  C=P();S.cur=C.id;LIVE?.beforeRender(C);
   document.getElementById('selP').innerHTML=S.people.map(p=>`<option value="${esc(p.id)}" ${p.id===C.id?'selected':''}>${esc(p.full)}</option>`).join('');
   document.getElementById('selMe').innerHTML=S.team.map(t=>`<option ${t.name===S.me?'selected':''}>${esc(t.name)}</option>`).join('');
   document.getElementById('caregiver').style.display=view==='c'?'':'none';
@@ -560,7 +567,7 @@ document.addEventListener('click',e=>{
     take:()=>{const k=b.dataset.k,[mid]=k.split('@'),m=C.meds.find(x=>x.id===mid);(C.log[today]??={})[k]=Date.now();m.left=Math.max(0,m.left-1);act(`${C.name} took ${m.name}`);render()},
     untake:()=>{const k=b.dataset.k,m=C.meds.find(x=>x.id===k.split('@')[0]);delete C.log[today][k];m.left++;act(`${C.name} undid ${m.name}`);render()},
     ack:()=>{C.msgs.find(x=>x.id===id).ack=true;act(`${C.name} read a message`);render()},
-    signOut:()=>{S.signedIn=false;gStep='start';render()},
+    signOut:()=>{if(LIVE)return LIVE.signOut();S.signedIn=false;gStep='start';render()},
     sso:()=>{gStep=b.dataset.p==='email'?'email':b.dataset.p;rGate()},
     gJoin:()=>{gStep='join';rGate();document.getElementById('gCode')?.focus()},
     gBack:()=>{gStep='start';rGate()},
@@ -570,7 +577,7 @@ document.addEventListener('click',e=>{
       ch.forEach((k,i)=>setTimeout(()=>{if((k==='text'||k==='call')&&(!a.phone||!a.consent))toast(CHL[k]+' skipped','Add a phone number and record consent first.');else toast(CHL[k]+' to '+C.name,k==='call'?'"Hi '+C.name+', this is Porchlight. It is time for your medicine. Press 1 if you have taken it."':'Porchlight: Time for your medicine. Open the app to check it off.')},i*700))},
     pickP:()=>{S.cur=id;selD=today;render()},
     newPerson:()=>personForm(),
-    delPerson:()=>{if(S.people.length<2){openM(`<h2>Can't remove</h2><p>Porchlight needs at least one person. Add someone else first.</p><div class="acts"><button class="pri" data-a="close">OK</button></div>`);return}
+    delPerson:()=>{if(LIVE)return LIVE.confirmRemove(C);if(S.people.length<2){openM(`<h2>Can't remove</h2><p>Porchlight needs at least one person. Add someone else first.</p><div class="acts"><button class="pri" data-a="close">OK</button></div>`);return}
       openM(`<h2>Remove ${esc(C.full)}?</h2><p>Their medications, appointments, messages and notes will be deleted for the whole care team.</p><div class="acts"><button data-a="close">Keep</button><button class="pri" data-a="delPersonOk">Remove</button></div>`)},
     delPersonOk:()=>{S.people=S.people.filter(p=>p.id!==C.id);S.cur=S.people[0].id;tab='overview';closeM();render()},
     addT:()=>{const n=document.getElementById('tN').value.trim();if(n&&!S.team.some(t=>t.name===n)){S.team.push({name:n,role:document.getElementById('tR').value});render()}},
@@ -579,8 +586,17 @@ document.addEventListener('click',e=>{
   };
   H[a]?.();
 });
-setInterval(()=>{if(view==='p'&&!mod.classList.contains('on'))render()},60000);
-render();
+setInterval(()=>{if(S&&S.people.length&&view==='p'&&!mod.classList.contains('on'))render()},60000);
+window.PL={get S(){return S},set S(v){S=v},get C(){return C},get view(){return view},set view(v){view=v},set tab(v){tab=v},
+  render,openM,closeM,toast,esc,uid,blankPerson,defAlerts,defMine};
+(async()=>{
+  try{
+    const ctl=new AbortController();setTimeout(()=>ctl.abort(),2500);
+    const r=await fetch('/api/health',{signal:ctl.signal});
+    if(r.ok&&(await r.json()).ok){LIVE=await (await import('./js/live.js')).start(window.PL);return}
+  }catch(e){}
+  S=demoState();normalizeDemo();render();
+})();
 }
 </script>
 </body>

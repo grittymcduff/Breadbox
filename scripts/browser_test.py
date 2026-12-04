@@ -1,0 +1,101 @@
+# Browser end-to-end test: three people on three "devices" against a local server.
+# Run `npm run dev` first, then: python3 scripts/browser_test.py
+# Needs: pip install playwright && playwright install chromium
+import re, sys, time
+from playwright.sync_api import sync_playwright
+
+BASE = "http://127.0.0.1:8787"
+RUN = str(int(time.time()))[-5:]  # fresh people each run
+results = []
+def ok(cond, msg):
+    results.append(cond); print(("PASS " if cond else "FAIL ") + msg)
+
+def dev_sign_in(pg, name):
+    pg.fill("#lDev", name); pg.click("form[data-f=dev] button")
+
+def wait_text(pg, text, timeout=20000):
+    try:
+        pg.wait_for_function("t => document.body.innerText.includes(t)", arg=text, timeout=timeout); return True
+    except Exception:
+        return False
+
+with sync_playwright() as p:
+    b = p.chromium.launch()
+    errors = []
+    def page(name):
+        ctx = b.new_context(viewport={"width": 1200, "height": 900})
+        pg = ctx.new_page(); pg.on("pageerror", lambda e: errors.append(f"{name}: {e}"))
+        return pg
+
+    # --- Sarah sets up her mother ---
+    sarah = page("Sarah"); sarah.goto(BASE)
+    sarah.wait_for_selector("#lDev"); dev_sign_in(sarah, "Sarah " + RUN)
+    sarah.wait_for_selector("[data-l=new]"); sarah.click("[data-l=new]")
+    sarah.fill("#nN", "Mom"); sarah.fill("#nF", "Margaret Doyle"); sarah.fill("#nR", "Mother"); sarah.click("#fP .pri")
+    sarah.wait_for_selector("#recCode")
+    code = sarah.input_value("#recCode")
+    ok(re.fullmatch(r"[0-9A-Z]{4}(-[0-9A-Z]{1,4})+", code) is not None, f"Sarah adds her mother and gets a recovery code ({code[:9]}...)")
+    sarah.click("#mBox .pri")
+    ok(not sarah.is_visible("#gate"), "Sign-in screen closes once someone is added")
+
+    # add a medication
+    sarah.click("[data-tab=meds]"); sarah.click(".hd [data-a=newMed]")
+    sarah.fill("#mN", "Lisinopril"); sarah.fill("#mD", "10 mg tablet"); sarah.fill("#mT", "08:00"); sarah.click("#fM .pri")
+    time.sleep(2)
+
+    # --- invite James ---
+    sarah.click("[data-tab=info]"); sarah.select_option("#tRole", "caregiver"); sarah.click("[data-l=invite]")
+    sarah.wait_for_selector("#invLink"); link = sarah.input_value("#invLink"); sarah.click("#mBox [data-a=close]")
+    ok("/join#" in link, "Sarah creates an invite link")
+
+    james = page("James"); james.goto(link)
+    ok(wait_text(james, "You've been invited"), "James opens the link and sees the invite")
+    ok("#" not in james.url, "The secret is removed from the address bar")
+    dev_sign_in(james, "James " + RUN)
+    ok(wait_text(james, "Welcome to the team"), "James joins after signing in")
+    james.click("[data-tab=meds]")
+    ok(wait_text(james, "Lisinopril"), "James can read the medication Sarah added")
+
+    # --- both edit at the same time ---
+    james.click("[data-tab=calendar]"); james.click(".hd [data-a=newAppt]")
+    james.fill("#aT", "Dr. Patel check-up"); james.click("#fA .pri")
+    sarah.click("[data-tab=info]"); sarah.fill("#cN", "CVS Pharmacy"); sarah.fill("#cR", "Pharmacy"); sarah.fill("#cP", "(555) 440-7781"); sarah.click("[data-a=addC]")
+    time.sleep(1)
+    sarah.click("[data-tab=calendar]")
+    ok(wait_text(sarah, "Dr. Patel check-up"), "James's new appointment shows up for Sarah")
+    james.click("[data-tab=info]")
+    ok(wait_text(james, "CVS Pharmacy"), "Sarah's new contact shows up for James (both edits kept)")
+
+    # --- Margaret joins on her own device ---
+    sarah.click("[data-tab=info]"); sarah.select_option("#tRole", "recipient"); sarah.click("[data-l=invite]")
+    sarah.wait_for_selector("#invLink"); link2 = sarah.input_value("#invLink"); sarah.click("#mBox [data-a=close]")
+    mom = page("Margaret"); mom.goto(link2); mom.wait_for_selector("#lDev"); dev_sign_in(mom, "Margaret " + RUN)
+    ok(wait_text(mom, "Your medicines today"), "Margaret lands on her simple screen")
+    mom.click("[data-a=take]")
+    ok(wait_text(mom, "Taken at"), "Margaret taps \"I took it\"")
+    sarah.click("[data-tab=overview]")
+    ok(wait_text(sarah, "Marked by Mom"), "Sarah sees that Margaret took her medicine")
+
+    # --- members ---
+    sarah.click("[data-tab=info]")
+    ok(wait_text(sarah, "Person cared for") and wait_text(sarah, "James"), "Care team lists James and Margaret with roles")
+
+    # --- new device: data is locked until the recovery code is entered ---
+    laptop = page("Sarah laptop"); laptop.goto(BASE); laptop.wait_for_selector("#lDev"); dev_sign_in(laptop, "Sarah " + RUN)
+    ok(wait_text(laptop, "locked on this device"), "On a new device Sarah's circle starts locked")
+    laptop.fill("[data-f=unlock] input", code.lower()); laptop.click("[data-f=unlock] button")
+    ok(wait_text(laptop, "Unlocked"), "The recovery code unlocks it")
+    laptop.click("[data-l=open]"); laptop.click("[data-tab=meds]")
+    ok(wait_text(laptop, "Lisinopril"), "Care info readable on the new device")
+
+    # --- the demo still works without a server ---
+    demo = page("demo"); demo.goto("file://" + __file__.rsplit("/scripts/", 1)[0] + "/public/index.html")
+    ok(wait_text(demo, "Care for someone, together", 8000), "Without a server the page runs as the sample demo")
+
+    ok(not errors, "No script errors" + ("" if not errors else ": " + "; ".join(errors[:3])))
+    for n, pg in [("sarah", sarah), ("james", james), ("mom", mom)]:
+        pg.screenshot(path=f"/tmp/live_{n}.png", full_page=True)
+    b.close()
+
+print(f"\n{results.count(True)}/{len(results)} passed")
+sys.exit(0 if all(results) else 1)
