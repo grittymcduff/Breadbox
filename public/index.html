@@ -130,6 +130,7 @@ h2{font-size:20px;margin-bottom:12px}
     <button data-tab="overview">Overview</button>
     <button data-tab="calendar">Calendar</button>
     <button data-tab="chores">Chores</button>
+    <button data-tab="goals">Goals &amp; rewards</button>
     <button data-tab="meds">Medications <span id="refBadge"></span></button>
     <button data-tab="msgs">Messages</button>
     <button data-tab="alerts">Alerts</button>
@@ -180,6 +181,31 @@ label{font-weight:700;font-size:14px;display:block;margin:10px 0 4px}
 .size button[aria-pressed=true]{background:var(--ind);color:#fff}
 .note{background:#fff4d6;color:#4a3300;border-radius:18px;padding:20px 22px;border:2px solid var(--gold)}
 .note p{margin:.2em 0 .6em;font-size:1.15em}
+.kroot{--kt:light-dark(var(--ka),color-mix(in srgb,var(--ka) 55%,white));--ks:light-dark(color-mix(in srgb,var(--ka) 13%,white),color-mix(in srgb,var(--ka) 30%,#0f1422));display:flex;flex-direction:column;gap:22px}
+.kroot h1,.kroot .clock{color:var(--kt)}
+.kroot .pcard{border-color:color-mix(in srgb,var(--ka) 30%,var(--line))}
+.kroot .kq.big2 button{background:var(--ks);color:var(--kt)}
+.kroot .took{background:var(--ka)}
+.kroot .kidsend{border-color:var(--ka)}
+.streak{display:inline-flex;align-items:center;gap:4px;margin-top:6px;font-size:.85em;background:var(--ks);color:var(--kt);border-radius:99px;padding:2px 12px 2px 6px}
+.streak b{font-size:1.1em}
+.kcheck{padding:16px 18px}
+.kgo{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;background:var(--ka);color:#fff;border:0;font-size:1.1em}
+.kdone{display:flex;gap:12px;align-items:center}.kdone svg{width:44px;height:44px;flex:none}
+.kgoal{padding:12px 0;border-bottom:2px solid var(--line)}.kgoal:last-child{border-bottom:0}
+.kgh{display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin-bottom:8px}.kgh span{white-space:nowrap;font-weight:700}
+.kbar{height:14px;border-radius:9px;background:var(--line);overflow:hidden}.kbar i{display:block;height:100%;background:var(--ka,var(--ind));border-radius:9px;transition:width .6s ease}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}
+.badge{text-align:center;padding:12px 8px;border-radius:16px;background:var(--ks,var(--panel));display:flex;flex-direction:column;align-items:center;gap:2px}
+.badge b{font-size:.85em;line-height:1.2;margin-top:4px}.badge span{font-size:.7em;color:var(--mute)}.badge em{font-style:normal;font-size:.7em;font-weight:700;color:var(--kt)}
+.badge.off{background:var(--panel)}.badge.off svg{opacity:.5}
+.kthemes{display:flex;flex-wrap:wrap;gap:12px}
+.kthemes button{width:48px;height:48px;border-radius:50%;background:var(--c);border:3px solid var(--bg);box-shadow:0 0 0 2px var(--line);padding:0}
+.kthemes button[aria-checked=true]{box-shadow:0 0 0 3px var(--ink)}
+.rew{border-left-color:var(--gold);background:#fff4d6;color:#4a3300}.rew .etag{background:#f2a516;color:#3a2600}
+.achrow{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,9.5em);gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.achrow:last-child{border-bottom:0}.achrow input{min-height:40px;font-size:14px;padding:6px 10px}
+@media(max-width:600px){.achrow{grid-template-columns:auto minmax(0,1fr)}.achrow input{grid-column:1/-1}}
 .kq{display:flex;flex-wrap:wrap;gap:8px}
 .kq .callb{min-height:48px;padding:8px 16px;font-size:.9em}
 .kq.big2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(11em,100%),1fr));gap:10px}
@@ -327,11 +353,55 @@ const isKid=p=>(p||C)?.kind==='child';
 const kidInfo=()=>({School:'',Teacher:'',Allergies:'',Doctor:'',Notes:''});
 const CANNED=['Just got home from school',"I'm at practice",'Can you pick me up?',"I'm OK",'Running a little late','Please call me'];
 function kidDefaults(p){p.kind='child';p.chores??=[];p.choreLog??={};p.canned??=[...CANNED];
+  p.theme??='ocean';p.checkins??={};p.goals??=[];p.goalHits??={};p.achEarned??={};p.achRewards??={};p.paid??={};
   if(!p.info||Object.keys(p.info).join()===Object.keys(blankInfo()).join()&&!Object.values(p.info).some(Boolean))p.info=kidInfo();return p}
 const DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const choresOn=(date,p=C)=>(p.chores||[]).filter(c=>!c.days?.length||c.days.includes(parseD(date).getDay()));
 const choreDone=(date,id,p=C)=>p.choreLog?.[date]?.[id];
 const fromKid=m=>m.dir==='up';
+// ---- themes, check-ins, goals, achievements (Family mode) ----
+const KTHEMES={ocean:['Ocean','#1f6fb5'],lagoon:['Lagoon','#0f7f8c'],forest:['Forest','#2e7d4f'],sunshine:['Sunshine','#b7791f'],sunset:['Sunset','#d0542b'],rose:['Rose','#c23b6a'],berry:['Berry','#8a3fa0'],night:['Night sky','#3b4aa8']};
+const nextDay=k=>ds(addD(parseD(k),1));
+function runs(keys){let best=0,run=0,prev=null;for(const k of keys){run=prev&&nextDay(prev)===k?run+1:1;best=Math.max(best,run);prev=k}return best}
+function streakInfo(p=C){const ci=p.checkins||{};let cur=0,d=new Date(T);if(!ci[ds(d)])d=addD(d,-1);while(ci[ds(d)]){cur++;d=addD(d,-1)}return {cur,best:runs(Object.keys(ci).sort()),today:!!ci[today]}}
+const choreTotal=(p=C)=>Object.values(p.choreLog||{}).reduce((n,o)=>n+Object.keys(o||{}).length,0);
+const perfectDays=(p=C)=>Object.keys(p.choreLog||{}).sort().filter(d=>{const ch=choresOn(d,p);return ch.length&&ch.every(c=>p.choreLog[d]?.[c.id])});
+const ACH=[
+  {id:'first_chore',t:'First chore',d:'Finish your first chore',k:'chore',n:1,v:p=>choreTotal(p)},
+  {id:'chores_10',t:'Helping hand',d:'Finish 10 chores',k:'chore',n:10,v:p=>choreTotal(p)},
+  {id:'chores_25',t:'Chore champion',d:'Finish 25 chores',k:'chore',n:25,v:p=>choreTotal(p)},
+  {id:'chores_50',t:'Super helper',d:'Finish 50 chores',k:'chore',n:50,v:p=>choreTotal(p)},
+  {id:'chores_100',t:'Chore legend',d:'Finish 100 chores',k:'chore',n:100,v:p=>choreTotal(p)},
+  {id:'streak_3',t:'Warming up',d:'Check in 3 days in a row',k:'fire',n:3,v:p=>streakInfo(p).best},
+  {id:'streak_7',t:'On fire',d:'Check in 7 days in a row',k:'fire',n:7,v:p=>streakInfo(p).best},
+  {id:'streak_30',t:'Unstoppable',d:'Check in 30 days in a row',k:'fire',n:30,v:p=>streakInfo(p).best},
+  {id:'perfect_day',t:'Perfect day',d:'Finish every chore in one day',k:'star',n:1,v:p=>perfectDays(p).length},
+  {id:'perfect_week',t:'Perfect week',d:'Seven perfect days in a row',k:'star',n:7,v:p=>runs(perfectDays(p))},
+  {id:'goal_1',t:'Goal getter',d:'Reach a goal',k:'trophy',n:1,v:p=>Object.keys(p.goalHits||{}).length},
+  {id:'goal_5',t:'Goal crusher',d:'Reach 5 goals',k:'trophy',n:5,v:p=>Object.keys(p.goalHits||{}).length}];
+const PERIOD={week:'This week',month:'This month',once:'No time limit'};
+function periodStart(g){if(g.period==='week'){const off=(T.getDay()+6)%7;return ds(addD(T,-off))}if(g.period==='month')return ds(new Date(T.getFullYear(),T.getMonth(),1));return g.start||today}
+function goalProgress(g,p=C){const st=periodStart(g);let n=0;
+  if(g.chores)for(const [d,o] of Object.entries(p.choreLog||{}))if(d>=st)for(const id of Object.keys(o||{}))if(!g.choreIds?.length||g.choreIds.includes(id))n++;
+  if(g.checkins)for(const d of Object.keys(p.checkins||{}))if(d>=st)n++;
+  return {n,st,pct:Math.min(100,Math.round(n/Math.max(1,g.target)*100)),done:n>=g.target,key:g.id+':'+(g.period==='once'?'once':st)}}
+const synced=new Set();
+// Records goals reached and achievements earned the first time they happen.
+function syncAwards(p){if(!isKid(p))return;const quiet=!synced.has(p.id);synced.add(p.id);
+  for(const g of p.goals||[]){const pr=goalProgress(g,p);if(pr.done&&!p.goalHits[pr.key]){p.goalHits[pr.key]=Date.now();act2(p,`${p.name} reached the goal "${g.title}"`);if(!quiet&&view==='p')toast('Goal reached!',g.reward?`${g.title}: ${g.reward}`:g.title)}}
+  for(const a of ACH){if(!p.achEarned[a.id]&&a.v(p)>=a.n){p.achEarned[a.id]=Date.now();act2(p,`${p.name} earned "${a.t}"`);if(!quiet&&view==='p')toast('New achievement!',a.t)}}}
+function act2(p,t){p.activity.unshift({ts:Date.now(),text:t});p.activity=p.activity.slice(0,30)}
+function pendingRewards(p=C){const out=[];
+  for(const [key,ts] of Object.entries(p.goalHits||{})){const g=(p.goals||[]).find(x=>x.id===key.split(':')[0]);if(g?.reward&&!p.paid?.[key])out.push({key,what:`Goal: ${g.title}`,reward:g.reward,ts})}
+  for(const [id,ts] of Object.entries(p.achEarned||{})){const r=p.achRewards?.[id],a=ACH.find(x=>x.id===id);if(r&&a&&!p.paid?.['ach:'+id])out.push({key:'ach:'+id,what:`Achievement: ${a.t}`,reward:r,ts})}
+  return out.sort((a,b)=>b.ts-a.ts)}
+const dollars=t=>{const m=String(t).match(/\$\s*(\d+(?:\.\d{1,2})?)/);return m?+m[1]:0};
+const ICONS={chore:'<path d="M7 12.5l3.2 3.2L17.5 8.4" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
+  fire:'<path d="M12 5c.6 2.4 3.6 3.6 3.6 7.2A3.6 3.6 0 0 1 12 15.8a3.6 3.6 0 0 1-3.6-3.6c0-1.5.8-2.4 1.6-3.2.1 1 .6 1.7 1.3 2 .2-2.2.3-3.9.7-6z" fill="#fff"/>',
+  star:'<path d="M12 5.2l2 4.2 4.6.6-3.4 3.2.9 4.5-4.1-2.3-4.1 2.3.9-4.5-3.4-3.2 4.6-.6z" fill="#fff"/>',
+  trophy:'<path d="M8.5 6h7v3.2a3.5 3.5 0 0 1-7 0zM8.5 7.2H6.6a2 2 0 0 0 2 2.6M15.5 7.2h1.9a2 2 0 0 1-2 2.6M12 12.7v2.2M9.5 16.8h5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>'};
+const medal=(k,on)=>`<svg width="56" height="56" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="11" r="9.5" fill="${on?'var(--ka,#23408e)':'#9aa3b8'}"/><circle cx="12" cy="11" r="7.6" fill="none" stroke="#fff" stroke-opacity=".35"/>${ICONS[k]}</svg>`;
+const FLAME='<svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-2.5 1.3-4 2.7-5.3.2 1.7 1 2.8 2.2 3.3.4-3.6.5-6.5 1.1-10z" fill="#f2a516"/><path d="M12 13c.5 1.3 2.4 2 2.4 4a2.4 2.4 0 0 1-4.8 0c0-1.1.7-1.8 1.3-2.4.2.7.6 1 1.1 1.2-.1-1.2-.1-2 0-2.8z" fill="#ffd56b"/></svg>';
 const blankPerson=(name,full,rel)=>({id:uid(),name,full,rel,alerts:defAlerts(),portals:[],meds:[],log:{},appts:[],events:[],msgs:[],contacts:[],info:blankInfo(),activity:[]});
 const EV={
   birthday:{label:'Birthday',repeat:'yearly',lead:10,task:'Pick out a card and mail it so it arrives on time.',mail:true},
@@ -393,7 +463,12 @@ function sample(){
     contacts:[{name:'Sarah',role:'Mom',phone:'(555) 201-4432'},{name:'Mike',role:'Dad',phone:'(555) 410-2280'},{name:'Grandma Margaret',role:'Grandma',phone:'(555) 610-2234'}],
     info:{School:'Lincoln Elementary, 4th grade',Teacher:'Ms. Rivera',Allergies:'None known',Doctor:'Dr. Shah, pediatrics',Notes:'Bus 14 drops off around 3:35.'},
     chores:[{id:'h1',title:'Make your bed',days:[]},{id:'h2',title:'Feed Biscuit',days:[]},{id:'h3',title:'Practice piano 20 minutes',days:wk},{id:'h4',title:'Take out the recycling',days:[2]}],
-    choreLog:{[today]:{h1:Date.now()-h*7}},canned:[...CANNED],
+    choreLog:Object.fromEntries([...Array(9)].map((_,i)=>{const d=addD(T,-i-1),k=ds(d),o={h1:+d+8*h,h2:+d+16*h};if(d.getDay()%6)o.h3=+d+17*h;if(i%4===3)delete o.h2;return [k,o]}).concat([[today,{h1:Date.now()-h*7}]])),
+    canned:[...CANNED],theme:'ocean',checkins:Object.fromEntries([...Array(5)].map((_,i)=>[ds(addD(T,-i-1)),Date.now()-(i+1)*86400e3])),
+    goals:[{id:'g1',title:'Earn 1 hour of video game time',reward:'1 hour of video games on Saturday',target:12,chores:true,choreIds:[],checkins:false,period:'week'},
+      {id:'g2',title:'Movie night pick',reward:'You choose the Friday movie',target:5,chores:false,checkins:true,period:'week'},
+      {id:'g3',title:'New bike fund',reward:'$20 toward the new bike',target:60,chores:true,choreIds:[],checkins:true,period:'once',start:ds(addD(T,-9))}],
+    goalHits:{},achEarned:{},achRewards:{chores_25:'$5 allowance',streak_7:'Pick Friday dinner',perfect_week:'$10 allowance'},paid:{},
     activity:[{ts:Date.now()-h*1.5,text:'Ava: Just got home from school'},{ts:Date.now()-h*7,text:'Ava finished "Make your bed"'}]};
   return {people:[a,b,c],cur:'p1',me:'Sarah',team:[{name:'Sarah',role:'Caregiver'},{name:'James',role:'Caregiver'},{name:'Linda',role:'Caregiver'}]};
 }
@@ -470,10 +545,11 @@ function rOverviewKid(){
   return `${glance()}<div class="hd"><div><h1>${esc(C.name)} today</h1><p class="sub">${T.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}</p></div>
   <div class="hdacts"><button class="evb" data-a="newEvent">Add event</button><button class="pri" data-a="newChore">Add chore</button></div></div>
   ${upMsgCards()}
+  ${pendingRewards().map(r=>`<div class="heads rew"><span><span class="etag">Reward to give</span><b>${esc(r.reward)}</b> for ${esc(r.what)}</span><button class="ghost" data-a="payReward" data-k="${esc(r.key)}">Mark given</button></div>`).join('')}
   ${headsUps().map(({e,n,dt})=>`<div class="heads"><span><span class="etag">${esc(EV[e.type]?.label||'Event')}</span><b>${esc(e.title)}</b> is ${inTxt(dt)} (${esc(dayLbl(n))}). ${esc(e.task)}</span><button class="ghost" data-a="evDone" data-id="${e.id}" data-n="${n}">Mark handled</button></div>`).join('')}
   <div class="grid">
    <div class="card kpi"><b>${dn} of ${ch.length}</b><span>chores done today</span></div>
-   <div class="card kpi"><b>${plans.length}</b><span>${plans.length===1?'thing':'things'} on today's schedule</span></div>
+   <div class="card kpi"><b>${streakInfo().cur} day${streakInfo().cur===1?'':'s'}</b><span>check-in streak${streakInfo().today?' (checked in today)':' (not yet today)'}</span></div>
    <div class="card kpi"><b>${nextEv?esc(dayLbl(nextEv.n)):'None'}</b><span>${nextEv?esc(nextEv.e.title):'nothing coming up'}</span></div>
    <div class="card kpi"><b>${unseen}</b><span>messages ${esc(C.name)} hasn't seen yet</span></div>
   </div>
@@ -492,6 +568,38 @@ function rChores(){
    <div class="chwk" aria-label="Last 7 days">${days.map(d=>{const due=choresOn(d).some(x=>x.id===c.id),dn=choreDone(d,c.id);return `<span title="${esc(dayLbl(d))}" class="${!due?'na':dn?'dn':d===today?'td':'ms'}">${DOW[parseD(d).getDay()][0]}</span>`}).join('')}</div>
    <div class="acts" style="margin-top:10px"><button data-a="editChore" data-id="${esc(c.id)}">Edit</button><button class="ghost" data-a="delChore" data-id="${esc(c.id)}">Remove</button></div></div>`}).join('')}</div>`;
 }
+function rGoals(){
+  const pend=pendingRewards(),paidList=Object.entries(C.paid||{}).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  const monthStart=ds(new Date(T.getFullYear(),T.getMonth(),1)),rewardOf=k=>k.startsWith('ach:')?C.achRewards?.[k.slice(4)]:(C.goals||[]).find(g=>g.id===k.split(':')[0])?.reward;
+  const paidMonth=Object.entries(C.paid||{}).filter(([k,t])=>ds(new Date(t))>=monthStart).reduce((n,[k])=>n+dollars(rewardOf(k)),0),owed=pend.reduce((n,r)=>n+dollars(r.reward),0);
+  return `<div class="hd"><div><h1>Goals &amp; rewards</h1><p class="sub">Set goals ${esc(C.name)} can work toward, and link rewards like allowance or game time to goals and achievements.</p></div><button class="pri" data-a="newGoal">Add goal</button></div>
+  <div class="grid"><div class="card kpi"><b>${pend.length}</b><span>reward${pend.length===1?'':'s'} to give</span></div><div class="card kpi"><b>$${owed.toFixed(owed%1?2:0)}</b><span>allowance earned, not yet given</span></div><div class="card kpi"><b>$${paidMonth.toFixed(paidMonth%1?2:0)}</b><span>allowance given this month</span></div></div>
+  ${pend.length?`<div class="card" style="margin-bottom:18px"><h2>Rewards to give</h2>${pend.map(r=>`<div class="ctc"><span><b>${esc(r.reward)}</b><br><span class="muted" style="font-size:14px">${esc(r.what)} · earned ${fmtStamp(r.ts)}</span></span><button class="pri" data-a="payReward" data-k="${esc(r.key)}">Mark given</button></div>`).join('')}</div>`:''}
+  <div class="cols"><div><h2>Goals</h2>${(C.goals||[]).length?'':'<div class="card"><p class="muted" style="margin:0">No goals yet. Try "Earn 1 hour of video game time" for 10 chores this week.</p></div>'}
+   ${(C.goals||[]).map(g=>{const pr=goalProgress(g);return `<div class="card" style="margin-bottom:12px"><div class="kgh"><b style="font-size:18px">${esc(g.title)}</b><span class="st ${pr.done?'s-ok':'s-up'}">${pr.done?'Reached':Math.min(pr.n,g.target)+' of '+g.target}</span></div>
+     <div class="kbar" style="--ka:var(--ind)"><i style="width:${pr.pct}%"></i></div>
+     <p class="muted" style="font-size:14px;margin:8px 0 0">${esc(PERIOD[g.period])} · counts ${[g.chores?(g.choreIds?.length?g.choreIds.map(id=>C.chores.find(c=>c.id===id)?.title).filter(Boolean).map(esc).join(', '):'all chores'):'',g.checkins?'daily check-ins':''].filter(Boolean).join(' + ')}${g.reward?`<br>Reward: <b>${esc(g.reward)}</b>`:''}</p>
+     <div class="acts" style="margin-top:10px"><button data-a="editGoal" data-id="${esc(g.id)}">Edit</button><button class="ghost" data-a="delGoal" data-id="${esc(g.id)}">Remove</button></div></div>`}).join('')}</div>
+  <div><div class="card"><h2>Achievements</h2><p class="muted" style="margin-top:-6px;font-size:14px">${esc(C.name)} earns these automatically. Add a reward to any of them, like "$5 allowance".</p>
+   ${ACH.map(a=>{const on=C.achEarned?.[a.id],v=a.v(C);return `<div class="achrow"><span class="achm">${medal(a.k,!!on).replace('width="56" height="56"','width="34" height="34"')}</span><span><b>${esc(a.t)}</b><br><span class="muted" style="font-size:13px">${esc(a.d)} · ${on?'Earned '+esc(dayLbl(ds(new Date(on)))):Math.min(v,a.n)+' of '+a.n}</span></span>
+     <input data-ach="${a.id}" value="${esc(C.achRewards?.[a.id]||'')}" placeholder="Reward (optional)" aria-label="Reward for ${esc(a.t)}"></div>`}).join('')}</div>
+   ${paidList.length?`<div class="card" style="margin-top:18px"><h2>Given</h2>${paidList.map(([k,t])=>`<div class="row" style="grid-template-columns:minmax(0,1fr) auto"><span>${esc(rewardOf(k)||'Reward')}<br><span class="muted" style="font-size:13px">${esc(k.startsWith('ach:')?ACH.find(a=>a.id===k.slice(4))?.t||'':(C.goals||[]).find(g=>g.id===k.split(':')[0])?.title||'')}</span></span><span class="muted" style="font-size:14px">${fmtStamp(t)}</span></div>`).join('')}</div>`:''}
+  </div></div>`;
+}
+function goalForm(g={}){const per=g.period||'week';openM(`<h2>${g.id?'Edit':'Add'} goal</h2><form id="fG">
+<label for="gT">Goal</label><input id="gT" required maxlength="70" value="${esc(g.title)}" placeholder="Earn 1 hour of video game time">
+<label for="gR">Reward (optional)</label><input id="gR" maxlength="70" value="${esc(g.reward)}" placeholder="1 hour of video games, $5 allowance">
+<div class="two"><div><label for="gP">Time frame</label><select id="gP">${Object.entries({week:'Short: this week (resets Monday)',month:'Short: this month',once:'Long-term: no time limit'}).map(([k,l])=>`<option value="${k}" ${k===per?'selected':''}>${l}</option>`).join('')}</select></div>
+<div><label for="gN">How many to reach it</label><input id="gN" type="number" min="1" max="999" required value="${g.target||10}"></div></div>
+<p class="muted" style="font-size:14px;margin:14px 0 6px">What counts toward it?</p>
+<div class="chs"><label class="chk"><input type="checkbox" id="gC" ${g.chores!==false?'checked':''}>Chores done</label><label class="chk"><input type="checkbox" id="gK" ${g.checkins?'checked':''}>Daily check-ins</label></div>
+${C.chores.length?`<p class="muted" style="font-size:14px;margin:12px 0 6px">Only certain chores? (Leave all off to count every chore.)</p><div class="chs">${C.chores.map(c=>`<label class="chk"><input type="checkbox" name="gI" value="${esc(c.id)}" ${g.choreIds?.includes(c.id)?'checked':''}>${esc(c.title)}</label>`).join('')}</div>`:''}
+<div class="acts"><button type="button" data-a="close">Cancel</button><button class="pri">Save</button></div></form>`);
+document.getElementById('fG').onsubmit=e=>{e.preventDefault();const v=id=>document.getElementById(id).value.trim(),ch=document.getElementById('gC').checked,ck=document.getElementById('gK').checked;
+  if(!ch&&!ck){toast('Pick what counts','Choose chores, check-ins, or both.');return}
+  const o={id:g.id||uid(),title:v('gT'),reward:v('gR'),period:v('gP'),target:Math.max(1,+v('gN')||1),chores:ch,checkins:ck,choreIds:[...document.querySelectorAll('#fG [name=gI]:checked')].map(x=>x.value),start:g.start||today};
+  if(o.period==='once'&&g.period!=='once')o.start=today;
+  C.goals??=[];if(g.id)C.goals[C.goals.findIndex(x=>x.id===g.id)]=o;else C.goals.push(o);act(`${S.me} ${g.id?'updated':'added'} the goal "${o.title}"`);closeM();render()}}
 function rOverview(){
   if(isKid())return rOverviewKid();
   const d=doses(today),tk=d.filter(x=>x.st==='ok').length,miss=d.filter(x=>x.st==='bad');
@@ -624,7 +732,7 @@ function rAlerts(){
    <div class="arow"${me.missed.text?'':' hidden'}><b>Your mobile number</b><input data-set="m.phone" inputmode="tel" value="${esc(me.phone)}" placeholder="For text alerts"></div>
   </div></div></div>`;
 }
-const R={overview:rOverview,calendar:rCalendar,chores:rChores,meds:rMeds,msgs:rMsgs,alerts:rAlerts,info:rInfo};
+const R={overview:rOverview,calendar:rCalendar,chores:rChores,goals:rGoals,meds:rMeds,msgs:rMsgs,alerts:rAlerts,info:rInfo};
 
 /* ---------- child's screen ---------- */
 const ICON_CALL='<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6.6 10.8a15.2 15.2 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25c1.1.37 2.3.57 3.6.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.3.2 2.5.57 3.6a1 1 0 0 1-.25 1z"/></svg>';
@@ -633,8 +741,13 @@ const QUICK_REPLIES=['OK!','On my way',"Can't right now",'Please call me'];
 function lockLine(){return LOCK?`<p style="text-align:center;margin:8px 0 0"><button class="ghost lockb" data-a="unlock">Parent: unlock</button></p>`:`<p style="text-align:center;margin:8px 0 0"><button class="ghost lockb" data-a="lockSetup">Lock this screen</button></p>`}
 function rKid(){
   const now=new Date(),h=now.getHours(),pend=C.msgs.filter(m=>!fromKid(m)&&!m.ack),ch=choresOn(today),plans=todayPlans(),ppl=C.contacts.filter(c=>telNum(c.phone));
-  return `<div class="phead"><div><h1>Hi, ${esc(C.name)}!</h1><div style="font-size:1.1em">${now.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}</div></div>
-  <div style="text-align:end"><div class="clock">${fmtT(pad(h)+':'+pad(now.getMinutes()))}</div></div></div>
+  const st=streakInfo(),th=KTHEMES[C.theme]||KTHEMES.ocean;
+  const goals=(C.goals||[]).map(g=>({g,pr:goalProgress(g)}));
+  const ach=ACH.map(a=>({a,on:!!C.achEarned?.[a.id],v:a.v(C)})),earned=ach.filter(x=>x.on),next=ach.filter(x=>!x.on).sort((x,y)=>y.v/y.a.n-x.v/x.a.n).slice(0,3);
+  return `<div class="kroot" style="--ka:${th[1]}"><div class="phead"><div><h1>Hi, ${esc(C.name)}!</h1><div style="font-size:1.1em">${now.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}</div></div>
+  <div style="text-align:end"><div class="clock">${fmtT(pad(h)+':'+pad(now.getMinutes()))}</div>${st.cur?`<div class="streak">${FLAME}<b>${st.cur}</b> day streak</div>`:''}</div></div>
+  <div class="pcard kcheck">${st.today?`<div class="kdone">${FLAME}<div><b>Checked in today!</b><br>${st.cur}-day streak. Come back tomorrow to keep it going.</div></div>`
+    :`<button class="big kgo" data-a="checkIn">${FLAME}Check in for today</button><p class="muted" style="margin:8px 0 0;text-align:center;font-size:.85em">${st.cur?`Keep your ${st.cur}-day streak going!`:'Start a streak by checking in every day.'}</p>`}</div>
   ${pend.map(m=>`<div class="note"><b>Message from ${esc(m.from)}</b><p>${esc(m.text)}</p>
     <div class="kq" role="group" aria-label="Quick reply">${QUICK_REPLIES.map(r=>`<button class="callb" data-a="kidReply" data-id="${esc(m.id)}" data-t="${esc(r)}">${esc(r)}</button>`).join('')}</div>
     <div class="nacts" style="margin-top:10px"><button class="big pri" data-a="ack" data-id="${esc(m.id)}">Got it</button></div></div>`).join('')}
@@ -642,9 +755,15 @@ function rKid(){
     <div class="kq big2">${C.canned.map(q=>`<button data-a="kidSend" data-t="${esc(q)}">${esc(q)}</button>`).join('')}</div></div>
   <div class="pcard"><h2>My chores today</h2>${ch.length?'':'<p class="muted">No chores today. Nice!</p>'}${ch.map(c=>{const at=choreDone(today,c.id);return `<div class="dose"><div><b>${esc(c.title)}</b></div>
     ${at?`<div class="done">✓ Done!<br><button class="ghost" data-a="choreUndo" data-id="${esc(c.id)}">Undo</button></div>`:`<button class="big took" data-a="choreDo" data-id="${esc(c.id)}">I did it</button>`}</div>`}).join('')}</div>
+  ${goals.length?`<div class="pcard"><h2>My goals</h2>${goals.map(({g,pr})=>`<div class="kgoal"><div class="kgh"><b>${esc(g.title)}</b><span>${Math.min(pr.n,g.target)} of ${g.target}</span></div>
+    <div class="kbar" role="progressbar" aria-valuemin="0" aria-valuemax="${g.target}" aria-valuenow="${Math.min(pr.n,g.target)}" aria-label="${esc(g.title)}"><i style="width:${pr.pct}%"></i></div>
+    <div class="muted" style="font-size:.8em;margin-top:4px">${pr.done?(C.paid?.[pr.key]?'Reward given. Nice work!':`You did it! Reward: ${esc(g.reward||'ask your family')}`):`${esc(PERIOD[g.period])} · ${[g.chores?(g.choreIds?.length?'certain chores':'chores'):'',g.checkins?'check-ins':''].filter(Boolean).join(' and ')} count${g.reward?' · Reward: '+esc(g.reward):''}`}</div></div>`).join('')}</div>`:''}
+  <div class="pcard"><h2>My achievements</h2><p class="muted" style="margin:-4px 0 12px;font-size:.85em">${earned.length} of ${ACH.length} earned</p>
+    <div class="badges">${[...earned,...next].map(({a,on,v})=>`<div class="badge${on?'':' off'}">${medal(a.k,on)}<b>${esc(a.t)}</b><span>${on?esc(a.d):`${Math.min(v,a.n)} of ${a.n}`}</span>${on&&C.achRewards?.[a.id]?`<em>${esc(C.achRewards[a.id])}</em>`:''}</div>`).join('')}</div></div>
   <div class="pcard"><h2>Today</h2>${plans.length?plans.map(x=>`<div class="sch"><span class="t">${x.t?fmtT(x.t):'All day'}</span><span><b>${esc(x.title)}</b><br><span class="muted">${esc(x.sub||'')}</span></span></div>`).join(''):'<p class="muted">Nothing planned today.</p>'}</div>
   <div${ppl.length?'':' hidden'}><h2 style="font-size:1.25em;margin-bottom:12px">Call or text</h2><div class="calls">${ppl.map(c=>`<div class="kidc"><b>${esc(c.name)}</b><span>${esc(c.role)}</span>${IS_PHONE?`<div class="kidcb"><a class="callb" href="tel:${esc(telNum(c.phone))}">${ICON_CALL}Call</a><a class="callb" href="sms:${esc(telNum(c.phone))}">${ICON_TEXT}Text</a></div>`:`<span style="display:block;white-space:nowrap;color:var(--ink);font-weight:700">${esc(c.phone)}</span>`}</div>`).join('')}</div></div>
-  ${lockLine()}`;
+  <div class="pcard"><h2>My colors</h2><div class="kthemes" role="radiogroup" aria-label="Color theme">${Object.entries(KTHEMES).map(([k,[n,c]])=>`<button role="radio" aria-checked="${C.theme===k}" aria-label="${n}" title="${n}" data-a="kTheme" data-t="${k}" style="--c:${c}"></button>`).join('')}</div></div>
+  ${lockLine()}</div>`;
 }
 function sendUp(text,re){C.msgs.unshift({id:uid(),from:C.name,text,ts:Date.now(),ack:false,dir:'up',...(re?{re}:{})});act(`${C.name}: ${text}`)}
 
@@ -778,7 +897,8 @@ function render(){
   if(LOCK&&LOCK.cur===C.id)view='p';
   const sw=document.querySelector('.top .sw');
   if(LOCK&&LOCK.cur===C.id){sw.style.display='none';sw.dataset.locked='1'}else if(sw.dataset.locked){sw.dataset.locked='';if(!LIVE)sw.style.display=''}
-  const kid=isKid(),show={chores:kid,meds:!kid||!!C.useMeds,alerts:!kid};
+  const kid=isKid(),show={chores:kid,goals:kid,meds:!kid||!!C.useMeds,alerts:!kid};
+  if(kid){kidDefaults(C);syncAwards(C)}
   document.querySelectorAll('.nav [data-tab]').forEach(b=>{const t=b.dataset.tab;b.hidden=t in show&&!show[t]});
   document.querySelector('.nav [data-tab="info"]').textContent=kid?'Info':'Care info';
   if(tab in show&&!show[tab])tab='overview';
@@ -801,7 +921,8 @@ mod.onclick=e=>{if(e.target===mod)closeM()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeM()});
 document.addEventListener('input',e=>{const k=e.target.dataset?.info,f=e.target.dataset?.pf;if(k){C.info[k]=e.target.value;save()}
   if(f&&(f==='rel'||e.target.value.trim())){C[f]=e.target.value.trim();save();document.getElementById('vP').textContent=C.name+"'s view";document.getElementById('selP').selectedOptions[0].textContent=C.full}});
-document.addEventListener('change',e=>{const p=e.target.dataset?.set;if(!p)return;const el=e.target,v=el.type==='checkbox'?el.checked:(/^\d+$/.test(el.value)?+el.value:el.value);
+document.addEventListener('change',e=>{const ak=e.target.dataset?.ach;if(ak){C.achRewards??={};const v=e.target.value.trim();if(v)C.achRewards[ak]=v;else delete C.achRewards[ak];render();return}
+  const p=e.target.dataset?.set;if(!p)return;const el=e.target,v=el.type==='checkbox'?el.checked:(/^\d+$/.test(el.value)?+el.value:el.value);
   if(p.startsWith('esc.')){const n=p.slice(4),l=C.alerts.escTo;el.checked?l.includes(n)||l.push(n):l.splice(l.indexOf(n),1)}
   else{const[root,...ks]=p.split('.'),o=root==='p'?C.alerts:(S.mine[S.me]??=defMine());let t=o;ks.slice(0,-1).forEach(k=>t=t[k]);t[ks.at(-1)]=v}
   const f=document.activeElement?.dataset?.set;render();if(f&&el.type!=='checkbox'&&el.tagName==='INPUT')document.querySelector(`[data-set="${f}"]`)?.focus()});
@@ -857,6 +978,11 @@ document.addEventListener('click',e=>{
     addCanned:()=>{const v=document.getElementById('cnN').value.trim();if(v&&!C.canned.includes(v)){C.canned.push(v);render()}},
     delCanned:()=>{C.canned.splice(+b.dataset.i,1);render()},
     toggleMeds:()=>{C.useMeds=b.checked;render()},
+    checkIn:()=>{C.checkins[today]=Date.now();act(`${C.name} checked in`);const n=streakInfo().cur;toast('Checked in!',n>1?`${n}-day streak. Keep it up!`:'Streak started!');render()},
+    kTheme:()=>{C.theme=b.dataset.t;render()},
+    newGoal:()=>goalForm(),editGoal:()=>goalForm(C.goals.find(x=>x.id===id)),
+    delGoal:()=>{C.goals=C.goals.filter(x=>x.id!==id);render()},
+    payReward:()=>{(C.paid??={})[b.dataset.k]=Date.now();act(`${S.me} gave a reward`);toast('Marked as given','Nice!');render()},
     lockSetup:()=>lockSetup(),unlock:()=>unlockForm(),
     pickP:()=>{S.cur=id;selD=today;render()},
     newPerson:()=>personForm(),

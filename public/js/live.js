@@ -35,7 +35,7 @@ export async function start(PL) {
   function normalize(d, id) {
     const p = Object.assign(PL.blankPerson(d.name || 'Someone', d.full || d.name || 'Someone', d.rel || ''), d);
     p.id = id; p.prefs ??= {}; p.info ??= {}; p.alerts ??= PL.defAlerts();
-    if (p.kind === 'child') { p.chores ??= []; p.choreLog ??= {}; p.canned ??= []; }
+    if (p.kind === 'child') PL.kidDefaults(p); // chores, check-ins, goals, achievements, theme
     return p;
   }
   function setPeople() {
