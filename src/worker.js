@@ -119,7 +119,10 @@ async function signInApple(req, env) {
   catch { throw new HttpError(401, 'Apple sign-in could not be verified'); }
   return issueSession(env, await upsertUser(env, 'apple', p.sub, p.email, typeof name === 'string' ? name : ''), req);
 }
+// Email sign-in only shows once sending is set up (phase 2), or in local dev where the link is shown on screen.
+const emailReady = env => env.EMAIL_SENDING === 'true' || env.ALLOW_DEV_LOGIN === 'true';
 async function emailStart(req, env) {
+  if (!emailReady(env)) throw new HttpError(503, "Email sign-in isn't set up yet");
   const { email } = await body(req);
   const addr = str(email, 254, 'email').trim().toLowerCase();
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(addr)) throw new HttpError(400, 'Invalid email');
@@ -295,6 +298,7 @@ async function route(req, env) {
     googleClientId: list(env.GOOGLE_CLIENT_IDS)[0] || null,
     appleClientId: list(env.APPLE_CLIENT_IDS)[0] || null,
     devLogin: env.ALLOW_DEV_LOGIN === 'true',
+    emailLogin: emailReady(env),
   });
   if (m === 'POST' && at('auth', 'google')) return signInGoogle(req, env);
   if (m === 'POST' && at('auth', 'apple')) return signInApple(req, env);

@@ -12,6 +12,7 @@ const INVITE_ROLES = [['caregiver', 'Caregiver: can change everything'], ['aide'
 export async function start(PL) {
   const api = createApi();
   const cfg = (await api.raw('GET', '/config')).out;
+  document.title = cfg.appName;
   const entries = new Map(); // circleId -> { circle, base, local }
   let user = null, locked = [], step = 'signin', gateKey = '', note = '', devLink = '';
   let saveTimer = null, saving = false, needRender = false, recipientShown = new Set();
@@ -142,8 +143,9 @@ export async function start(PL) {
     if (step === 'signin') return `${logo}<h1 id="gH">${pendingInvite ? "You've been invited to help" : 'Care for someone, together'}</h1>
       <p class="lead">${pendingInvite ? 'Sign in to join the care team. It only takes a moment.' : 'Share a calendar, medicines and reminders with everyone who helps.'}</p>${noteHtml()}
       <div class="sso">${cfg.appleClientId ? '<button class="apl" data-l="apple">Continue with Apple</button>' : ''}${cfg.googleClientId ? '<div id="gGoogle" style="display:flex;justify-content:center;min-height:44px"></div>' : ''}</div>
-      ${cfg.appleClientId || cfg.googleClientId ? '<div class="or">or</div>' : ''}
-      <form data-f="email"><label for="lEmail">Email</label><input id="lEmail" type="email" autocomplete="email" required placeholder="you@example.com"><div class="sso" style="margin-top:10px"><button class="ghost">Email me a sign-in link</button></div></form>
+      ${(cfg.appleClientId || cfg.googleClientId) && cfg.emailLogin ? '<div class="or">or</div>' : ''}
+      ${!cfg.appleClientId && !cfg.googleClientId && !cfg.emailLogin && !cfg.devLogin ? `<p class="lock" style="display:block">Sign-in is still being set up. Check back soon.</p>` : ''}
+      ${cfg.emailLogin ? `<form data-f="email"><label for="lEmail">Email</label><input id="lEmail" type="email" autocomplete="email" required placeholder="you@example.com"><div class="sso" style="margin-top:10px"><button class="ghost">Email me a sign-in link</button></div></form>` : ''}
       ${cfg.devLogin ? `<form data-f="dev" style="margin-top:16px;padding-top:12px;border-top:1px dashed var(--line)"><label for="lDev">Local testing: sign in as</label><input id="lDev" required placeholder="Sarah"><div class="sso" style="margin-top:10px"><button class="pri">Sign in (dev only)</button></div></form>` : ''}
       ${lockNote}`;
     if (step === 'emailSent') return `${logo}<h1 id="gH">Check your email</h1><p class="lead">We sent you a sign-in link. It works for 15 minutes.</p>
