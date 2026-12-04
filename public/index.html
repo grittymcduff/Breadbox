@@ -178,6 +178,8 @@ label{font-weight:700;font-size:14px;display:block;margin:10px 0 4px}
 .size button[aria-pressed=true]{background:var(--ind);color:#fff}
 .note{background:#fff4d6;color:#4a3300;border-radius:18px;padding:20px 22px;border:2px solid var(--gold)}
 .note p{margin:.2em 0 .6em;font-size:1.15em}
+.soonb{display:flex;gap:10px;align-items:flex-start;background:var(--evbg);border-radius:10px;padding:10px 12px;margin:4px 0 12px;font-size:14px;line-height:1.45}
+.soont{flex:none;background:var(--ev);color:var(--bg);font:600 11px Lexend,sans-serif;border-radius:99px;padding:3px 9px;margin-top:1px;white-space:nowrap}
 .nacts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(9em,100%),1fr));gap:10px}
 .nacts .pri{grid-column:1/-1}
 .callb{display:inline-flex;align-items:center;justify-content:center;gap:.4em;padding:12px 10px;text-decoration:none;font-weight:700;border-radius:14px;background:#fff;color:#4a3300;border:2px solid #d99a1e}
@@ -471,6 +473,7 @@ function rInfo(){
   ${Object.entries(C.info).map(([k,v])=>`<label for="i-${esc(k)}">${esc(k)}</label><textarea id="i-${esc(k)}" data-info="${esc(k)}" rows="2">${esc(v)}</textarea>`).join('')}
   <div class="acts" style="margin-top:16px"><button class="ghost" data-a="delPerson" style="color:var(--coral)">Remove ${esc(C.name)} from Porchlight</button></div></div>
   <div><div class="card" style="margin-bottom:18px"><h2>Patient portals</h2><p class="muted" style="margin-top:-6px;font-size:14px">Links to ${esc(C.name)}'s MyChart or other health portals. Each health system usually has its own.</p>
+  <div class="soonb"><span class="soont">Coming soon</span><span><b>MyChart sync.</b> Connect ${esc(C.name)}'s MyChart once and Porchlight will bring in their medicine list and allergies automatically, with their permission.</span></div>
   ${(C.portals??=[]).map(p=>`<div class="ctc"><span><b>${esc(p.name)}</b>${p.note?`<br><span class="muted" style="font-size:14px">${esc(p.note)}</span>`:''}<br><a href="${esc(safeUrl(p.url))}" target="_blank" rel="noopener noreferrer" style="color:var(--ind);font-weight:700;overflow-wrap:anywhere">Open ${esc(hostOf(p.url))} ↗</a></span><button class="ghost" data-a="delPortal" data-id="${esc(p.id)}" style="align-self:start">Remove</button></div>`).join('')||'<p class="muted" style="margin:0 0 6px">None added yet.</p>'}
   <div class="two"><div><label for="ptN">Name</label><input id="ptN" placeholder="Hartford HealthCare MyChart"></div><div><label for="ptU">Web address</label><input id="ptU" inputmode="url" placeholder="https://mychart..."></div></div>
   <label for="ptO">Note (optional)</label><input id="ptO" placeholder="Who has proxy access, which doctors use it">
