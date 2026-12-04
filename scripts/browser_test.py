@@ -49,7 +49,7 @@ with sync_playwright() as p:
     ok("/join#" in link, "Sarah creates an invite link")
 
     james = page("James"); james.goto(link)
-    ok(wait_text(james, "You've been invited"), "James opens the link and sees the invite")
+    ok(wait_text(james, "You've Been Invited"), "James opens the link and sees the invite")
     ok("#" not in james.url, "The secret is removed from the address bar")
     dev_sign_in(james, "James " + RUN)
     ok(wait_text(james, "Welcome to the team"), "James joins after signing in")
@@ -88,9 +88,18 @@ with sync_playwright() as p:
     laptop.click("[data-l=open]"); laptop.click("[data-tab=meds]")
     ok(wait_text(laptop, "Lisinopril"), "Care info readable on the new device")
 
+    # --- privacy page and account deletion ---
+    pp = page("privacy"); pp.goto(BASE + "/privacy")
+    ok(wait_text(pp, "Privacy Policy") and wait_text(pp, "Limited Use"), "Privacy policy page loads at /privacy")
+    ok(sarah.is_visible("#acctLinks a[href='/privacy']"), "Privacy link is in the app sidebar")
+    sarah.click("[data-l=deleteMe]"); sarah.click("[data-l=deleteMeOk]")
+    ok(wait_text(sarah, "Care for Someone"), "Deleting the account signs Sarah out")
+    james.click("[data-tab=info]"); time.sleep(9); james.reload(); james.wait_for_selector("[data-tab=info]"); james.click("[data-tab=info]")
+    ok(wait_text(james, "Your role: Owner"), "Mom's care team passes to James as owner")
+
     # --- the demo still works without a server ---
     demo = page("demo"); demo.goto("file://" + __file__.rsplit("/scripts/", 1)[0] + "/public/index.html")
-    ok(wait_text(demo, "Care for someone, together", 8000), "Without a server the page runs as the sample demo")
+    ok(wait_text(demo, "Care for Someone", 8000), "Without a server the page runs as the sample demo")
 
     ok(not errors, "No script errors" + ("" if not errors else ": " + "; ".join(errors[:3])))
     for n, pg in [("sarah", sarah), ("james", james), ("mom", mom)]:

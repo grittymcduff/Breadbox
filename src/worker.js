@@ -126,6 +126,7 @@ async function emailStart(req, env) {
   const { email } = await body(req);
   const addr = str(email, 254, 'email').trim().toLowerCase();
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(addr)) throw new HttpError(400, 'Invalid email');
+  await env.DB.prepare('DELETE FROM email_tokens WHERE expires_at < ?').bind(now()).run(); // clear old links
   const token = randomId(24);
   await env.DB.prepare('INSERT INTO email_tokens (token_hash, email, expires_at) VALUES (?, ?, ?)').bind(await sha256(token), addr, now() + 900).run();
   const link = `${new URL(req.url).origin}/signin#email-token=${token}`;

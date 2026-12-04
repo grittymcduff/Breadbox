@@ -165,7 +165,7 @@ export async function start(PL) {
     if (!show) { gateKey = ''; return; }
     const key = step + '|' + note + '|' + entries.size + '|' + locked.length + '|' + devLink;
     if (key === gateKey) return; // don't wipe what someone is typing
-    gateKey = key; gBox.innerHTML = gateHtml();
+    gateKey = key; gBox.innerHTML = gateHtml() + `<p class="fine" style="text-align:center;margin-top:20px"><a href="/privacy" style="color:inherit">Privacy policy</a></p>`;
     if (step === 'signin' && cfg.googleClientId) mountGoogle();
   }
 
@@ -262,6 +262,12 @@ export async function start(PL) {
       document.querySelector('.who').append(lb);
     }
     if (lb) { lb.textContent = `Unlock care info (${locked.length})`; lb.hidden = !locked.length; }
+    if (!document.getElementById('acctLinks')) {
+      const box = document.createElement('div'); box.id = 'acctLinks';
+      box.style.cssText = 'display:flex;flex-direction:column;gap:2px;font-size:14px';
+      box.innerHTML = `<button class="ghost" data-l="deleteMe" style="color:var(--mute);font-weight:400;text-align:start;min-height:36px">Delete my account</button><a href="/privacy" style="color:var(--mute);padding:4px 14px">Privacy policy</a>`;
+      document.querySelector('.signout').after(box);
+    }
     document.querySelector('.top .demo')?.remove(); // the sample-data note is for the demo only
     // the person cared for gets just their simple screen
     document.querySelector('.top .sw').style.display = e.circle.role === 'recipient' ? 'none' : '';
@@ -304,6 +310,22 @@ export async function start(PL) {
         PL.closeM(); dropCircle(C.id); PL.render();
       }
     } catch (err) { b.disabled = false; PL.toast('That did not work', err.message); }
+  });
+
+  document.addEventListener('click', ev => {
+    const b = ev.target.closest('[data-l="deleteMe"], [data-l="deleteMeOk"]'); if (!b) return;
+    if (b.dataset.l === 'deleteMe') {
+      const owned = [...entries.values()].filter(e => e.circle.role === 'owner').map(e => e.local.name);
+      PL.openM(`<h2>Delete your account?</h2><p>This signs you out and removes you from every care team. It can't be undone.</p>
+        ${owned.length ? `<p>You own the care info for <b>${owned.map(esc).join(', ')}</b>. It passes to another caregiver on that team, or is deleted if there isn't one.</p>` : ''}
+        <div class="acts"><button data-a="close">Keep my account</button><button class="pri" data-l="deleteMeOk" style="background:var(--coral)">Delete my account</button></div>`);
+    } else {
+      b.disabled = true;
+      api.raw('DELETE', '/me').then(async () => {
+        for (const id of entries.keys()) await keyStore.remove(id).catch(() => {});
+        location.href = '/';
+      }).catch(err => { b.disabled = false; PL.toast('Not deleted', err.message); });
+    }
   });
 
   function showRecovery(C, code, isNew) {
