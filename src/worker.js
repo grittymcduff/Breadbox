@@ -3,6 +3,7 @@
 // as an encrypted blob. It never sees the key, so it can't read care details.
 
 import { createRemoteJWKSet, jwtVerify, SignJWT } from 'jose';
+import SCHEMA from '../schema.sql';
 
 const GOOGLE_JWKS = createRemoteJWKSet(new URL('https://www.googleapis.com/oauth2/v3/certs'));
 const APPLE_JWKS = createRemoteJWKSet(new URL('https://appleid.apple.com/auth/keys'));
@@ -36,13 +37,37 @@ const str = (v, max, name) => {
 };
 
 // ---------- sessions ----------
-const secretKey = env => {
-  if (!env.SESSION_SECRET || env.SESSION_SECRET.length < 32) throw new HttpError(500, 'SESSION_SECRET not set');
-  return new TextEncoder().encode(env.SESSION_SECRET);
-};
+// ---------- first-run setup ----------
+// The database tables and the session-signing key are created automatically
+// the first time the server runs, so deploying needs no manual steps.
+const SCHEMA_VERSION = '1';
+let ready = null;
+function ensureReady(env) {
+  ready ??= (async () => {
+    const v = await env.DB.prepare("SELECT value FROM settings WHERE key = 'schema_version'").first().catch(() => null);
+    if (v?.value === SCHEMA_VERSION) return;
+    const stmts = SCHEMA.replace(/--[^\n]*/g, '').split(';').map(s => s.trim()).filter(Boolean);
+    await env.DB.batch([...stmts.map(s => env.DB.prepare(s)),
+      env.DB.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('schema_version', ?)").bind(SCHEMA_VERSION)]);
+  })().catch(e => { ready = null; throw e; });
+  return ready;
+}
+let sessionKey = null;
+async function secretKey(env) {
+  if (env.SESSION_SECRET) {
+    if (env.SESSION_SECRET.length < 32) throw new HttpError(500, 'SESSION_SECRET is too short');
+    return new TextEncoder().encode(env.SESSION_SECRET);
+  }
+  if (!sessionKey) {
+    await env.DB.prepare("INSERT OR IGNORE INTO settings (key, value) VALUES ('session_secret', ?)").bind(randomId(48)).run();
+    const row = await env.DB.prepare("SELECT value FROM settings WHERE key = 'session_secret'").first();
+    sessionKey = new TextEncoder().encode(row.value);
+  }
+  return sessionKey;
+}
 async function issueSession(env, user, req) {
   const token = await new SignJWT({ uid: user.id })
-    .setProtectedHeader({ alg: 'HS256' }).setIssuedAt().setExpirationTime(`${SESSION_DAYS}d`).sign(secretKey(env));
+    .setProtectedHeader({ alg: 'HS256' }).setIssuedAt().setExpirationTime(`${SESSION_DAYS}d`).sign(await secretKey(env));
   const secure = new URL(req.url).protocol === 'https:' ? '; Secure' : '';
   const cookie = `${COOKIE}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${SESSION_DAYS * 86400}${secure}`;
   // token is also returned for the future native apps, which send it as a Bearer header
@@ -54,7 +79,7 @@ async function currentUser(req, env) {
   const token = auth?.startsWith('Bearer ') ? auth.slice(7) : fromCookie?.slice(COOKIE.length + 1);
   if (!token) throw new HttpError(401, 'Sign in first');
   let uid;
-  try { ({ payload: { uid } } = await jwtVerify(token, secretKey(env), { algorithms: ['HS256'] })); }
+  try { ({ payload: { uid } } = await jwtVerify(token, await secretKey(env), { algorithms: ['HS256'] })); }
   catch { throw new HttpError(401, 'Session expired'); }
   const user = await env.DB.prepare('SELECT * FROM users WHERE id = ?').bind(uid).first();
   if (!user) throw new HttpError(401, 'Account not found');
@@ -300,6 +325,7 @@ export default {
     const url = new URL(req.url);
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
     try {
+      await ensureReady(env);
       return (await route(req, env)) || json({ error: 'Not found' }, 404);
     } catch (e) {
       if (e instanceof HttpError) return json({ error: e.message }, e.status);

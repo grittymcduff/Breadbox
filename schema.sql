@@ -64,3 +64,9 @@ CREATE TABLE IF NOT EXISTS email_tokens (
   email       TEXT NOT NULL,
   expires_at  INTEGER NOT NULL
 );
+
+-- Server settings: schema version and the session-signing key (created on first run).
+CREATE TABLE IF NOT EXISTS settings (
+  key    TEXT PRIMARY KEY,
+  value  TEXT NOT NULL
+);

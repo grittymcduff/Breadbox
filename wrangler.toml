@@ -24,5 +24,11 @@ APPLE_CLIENT_IDS = ""
 # Only for local testing: allows POST /api/auth/dev. Never set in production.
 ALLOW_DEV_LOGIN = "false"
 
-# Secrets (set with `npx wrangler secret put NAME`):
-#   SESSION_SECRET  - 32+ random bytes, signs session cookies
+# Optional secret: SESSION_SECRET (32+ characters) signs sign-in sessions.
+# If it isn't set, the server makes its own key on first run and keeps it in the database.
+
+# Lets the schema file be bundled into the Worker so it can set up its own tables.
+[[rules]]
+type = "Text"
+globs = ["**/*.sql"]
+fallthrough = true

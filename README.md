@@ -33,8 +33,7 @@ The server (a Cloudflare Worker) stores who belongs to which care circle and enc
 
 ```bash
 npm install
-cp .dev.vars.example .dev.vars   # local-only secrets
-npm run db:local                 # create the local database
+cp .dev.vars.example .dev.vars   # turns on the local-testing login
 npm run dev                      # http://127.0.0.1:8787
 npm test                         # in a second terminal: API + merge checks
 python3 scripts/browser_test.py  # optional: needs `pip install playwright && playwright install chromium`
@@ -46,12 +45,13 @@ Local dev allows `POST /api/auth/dev {"name": "Sarah"}` so you can test without 
 
 ## Deploy to Cloudflare
 
-1. `npx wrangler login`
-2. `npx wrangler d1 create porchlight` and paste the `database_id` into `wrangler.toml`
-3. `npm run db:remote`
-4. `npx wrangler secret put SESSION_SECRET` (paste 32+ random characters, e.g. from `openssl rand -base64 48`)
-5. Set `GOOGLE_CLIENT_IDS` and `APPLE_CLIENT_IDS` in `wrangler.toml` (see below)
-6. `npm run deploy`, then attach your domain in the Cloudflare dashboard
+Deploys come straight from GitHub: every push to `main` redeploys.
+
+1. Cloudflare dashboard → **Storage & databases → D1** → Create a database named `porchlight`. Put its ID in `wrangler.toml` (`database_id`) and push.
+2. **Workers & Pages → Create → Import a repository** → connect GitHub → pick `porchlight`. Leave the deploy command as `npx wrangler deploy`.
+3. Done. On its first request the server creates its tables and its own session-signing key. (You can set a `SESSION_SECRET` secret instead if you prefer.)
+
+From your own computer you can also run `npx wrangler login` then `npm run deploy`.
 
 ### Google sign-in
 Google Cloud console → APIs & Services → Credentials → OAuth client ID (Web application). Add your domain as an authorised JavaScript origin. Put the client ID in `GOOGLE_CLIENT_IDS`. The front end uses Google Identity Services and posts the ID token to `/api/auth/google`.
