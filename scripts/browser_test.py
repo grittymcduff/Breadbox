@@ -117,6 +117,20 @@ with sync_playwright() as p:
     tryp.reload(); tryp.wait_for_selector("[data-tab=meds]"); tryp.click("[data-tab=meds]"); time.sleep(0.5)
     ok("Demo pill" not in tryp.inner_text("body") and not api_writes, "Demo changes are never saved or sent")
 
+    # --- Family mode (sample child in the demo) ---
+    fam = page("family"); fam.goto(BASE + "/demo"); fam.wait_for_selector("[data-a=pickP][data-id=p3]"); fam.click("[data-a=pickP][data-id=p3]")
+    tabs = fam.eval_on_selector_all(".nav [data-tab]", "e => e.filter(x => x.offsetParent).map(x => x.dataset.tab)")
+    ok("chores" in tabs and "alerts" not in tabs and "meds" not in tabs, "A child gets Chores instead of Medications and Alerts")
+    fam.click("#vP"); fam.click("[data-a=kidSend] >> nth=2"); fam.click("[data-a=choreDo] >> nth=0")
+    fam.click("#vC"); fam.click("[data-tab=overview]")
+    ok(wait_text(fam, "Can you pick me up?") and wait_text(fam, "2 of"), "The child's quick message and finished chore show up for the parent")
+    fam.click("#vP"); fam.click("[data-a=lockSetup]"); fam.fill("#lP1", "2468"); fam.fill("#lP2", "2468"); fam.click("#fL .pri"); fam.reload(); fam.wait_for_timeout(1500)
+    ok(fam.is_visible("#parent") and not fam.is_visible(".top .sw") and wait_text(fam, "Hi, Ava"), "Locking keeps the device on the child's screen, even after reload")
+    fam.click("[data-a=unlock]"); fam.fill("#uP", "0000"); fam.click("#fU .pri")
+    ok(wait_text(fam, "isn't right") and not fam.is_visible("#caregiver"), "A wrong PIN doesn't unlock")
+    fam.fill("#uP", "2468"); fam.click("#fU .pri")
+    ok(fam.is_visible("#caregiver"), "The right PIN unlocks")
+
     # --- Call/Text buttons: phones only ---
     pctx = b.new_context(**p.devices["iPhone 13"]); ph = pctx.new_page(); ph.on("pageerror", lambda e: errors.append(f"phone: {e}"))
     ph.goto(demo_url); ph.wait_for_timeout(3200); ph.click("[data-a=sso][data-p=Google]"); ph.click("[data-a=gPick] >> nth=0"); ph.click("#vP")

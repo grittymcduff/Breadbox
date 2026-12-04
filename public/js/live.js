@@ -35,6 +35,7 @@ export async function start(PL) {
   function normalize(d, id) {
     const p = Object.assign(PL.blankPerson(d.name || 'Someone', d.full || d.name || 'Someone', d.rel || ''), d);
     p.id = id; p.prefs ??= {}; p.info ??= {}; p.alerts ??= PL.defAlerts();
+    if (p.kind === 'child') { p.chores ??= []; p.choreLog ??= {}; p.canned ??= []; }
     return p;
   }
   function setPeople() {
@@ -279,8 +280,8 @@ export async function start(PL) {
     const e = entries.get(C.id); if (!e) return '';
     const mine = e.circle.role, canInvite = mine === 'owner' || mine === 'caregiver';
     return `<div class="card"><h2>Care team</h2><p class="muted" style="margin-top:-6px;font-size:14px">Everyone here can see ${esc(C.name)}'s care info. Your role: <b>${esc(ROLE_LABEL[mine] || mine)}</b>.</p>
-      ${e.circle.members.map(m => `<div class="ctc"><span><b>${esc(m.displayName || 'Helper')}</b> <span class="muted">${esc(ROLE_LABEL[m.role] || m.role)}</span></span>${m.userId === user.id ? '<span class="muted">You</span>' : mine === 'owner' ? `<button class="ghost" data-l="rmMember" data-u="${esc(m.userId)}" data-n="${esc(m.displayName)}">Remove</button>` : ''}</div>`).join('')}
-      ${canInvite ? `<label for="tRole">Invite someone as</label><select id="tRole">${INVITE_ROLES.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join('')}</select>
+      ${e.circle.members.map(m => `<div class="ctc"><span><b>${esc(m.displayName || 'Helper')}</b> <span class="muted">${esc(m.role === 'recipient' && C.kind === 'child' ? 'Child' : ROLE_LABEL[m.role] || m.role)}</span></span>${m.userId === user.id ? '<span class="muted">You</span>' : mine === 'owner' ? `<button class="ghost" data-l="rmMember" data-u="${esc(m.userId)}" data-n="${esc(m.displayName)}">Remove</button>` : ''}</div>`).join('')}
+      ${canInvite ? `<label for="tRole">Invite someone as</label><select id="tRole">${INVITE_ROLES.map(([v, l]) => [v, v === 'recipient' && C.kind === 'child' ? `${C.name} (their own screen)` : v === 'caregiver' && C.kind === 'child' ? 'Parent or guardian: can change everything' : l]).map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join('')}</select>
       <div class="acts" style="margin-top:10px"><button class="pri" data-l="invite">Create invite link</button><button class="ghost" data-l="showCode">Show recovery code</button></div>` : ''}</div>`;
   }
   document.addEventListener('click', async ev => {
