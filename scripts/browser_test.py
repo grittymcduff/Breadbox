@@ -102,6 +102,16 @@ with sync_playwright() as p:
     demo = page("demo"); demo.goto(demo_url)
     ok(wait_text(demo, "Care for Someone", 8000), "Without a server the page runs as the sample demo")
 
+    # --- "See how it works" demo ---
+    tryp = page("try"); api_writes = []
+    tryp.on("request", lambda r: api_writes.append(r.url) if "/api/" in r.url and r.method != "GET" else None)
+    tryp.goto(BASE); tryp.wait_for_selector("a.tryLink"); tryp.click("a.tryLink")
+    ok(wait_text(tryp, "nothing here is saved") and "/demo" in tryp.url, "\"See how it works\" opens the demo with a clear banner")
+    tryp.click("[data-tab=meds]"); tryp.click(".hd [data-a=newMed]"); tryp.fill("#mN", "Demo pill"); tryp.fill("#mT", "09:00"); tryp.click("#fM .pri")
+    ok(wait_text(tryp, "Demo pill"), "You can try changes in the demo")
+    tryp.reload(); tryp.wait_for_selector("[data-tab=meds]"); tryp.click("[data-tab=meds]"); time.sleep(0.5)
+    ok("Demo pill" not in tryp.inner_text("body") and not api_writes, "Demo changes are never saved or sent")
+
     # --- Call/Text buttons: phones only ---
     pctx = b.new_context(**p.devices["iPhone 13"]); ph = pctx.new_page(); ph.on("pageerror", lambda e: errors.append(f"phone: {e}"))
     ph.goto(demo_url); ph.wait_for_timeout(3200); ph.click("[data-a=sso][data-p=Google]"); ph.click("[data-a=gPick] >> nth=0"); ph.click("#vP")

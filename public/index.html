@@ -24,6 +24,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .evb{background:#7d3c8f;color:#fff;border-color:transparent;font-weight:700}
 .ghost{background:transparent}
 .scroll{overflow-x:auto}
+.trybar{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;justify-content:center;padding:10px 16px;background:#fff4d6;color:#4a3300;font-size:15px;text-align:center;border-bottom:2px solid var(--gold)}
+.trybar a{color:#23408e;font-weight:700;white-space:nowrap}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -235,6 +237,8 @@ label{font-weight:700;font-size:14px;display:block;margin:10px 0 4px}
 .sso{display:flex;flex-direction:column;gap:10px}
 .sso button{min-height:50px;font:600 16px Lexend,sans-serif;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:10px}
 .sso button.ghost{background:transparent;border-color:light-dark(#cfd5e3,#2c3756)}
+.sso .tryLink{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:12px;border:1px dashed light-dark(#b9c1d6,#3a4566);color:var(--ink);text-decoration:none;font:600 16px Lexend,sans-serif}
+.sso .tryLink:hover{background:light-dark(#f2f4f9,#1b2440)}
 .sso .apl{background:light-dark(#000,#fff);color:light-dark(#fff,#000);border-color:transparent}
 .or{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:14px;margin:16px 0}.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
 .fine{font-size:13px;color:var(--mute);margin-top:18px}
@@ -348,7 +352,7 @@ function sample(){
 }
 // LIVE is set when this page is served by the Porchlight server (see js/live.js);
 // otherwise the page runs as a self-contained demo on sample data.
-let S,LIVE=null;
+let S,LIVE=null,TRY=false; // TRY: the /demo walkthrough, sample data that is never saved
 function demoState(){let s;try{s=JSON.parse(localStorage.getItem('pl-v1'))}catch(e){}return s&&s.people&&s.people.length?s:sample()}
 const defAlerts=()=>({med:{push:true,text:false,call:false},retry:60,retryBy:'text',second:30,secondBy:'call',esc:30,escTo:[S.me],appt:{push:true,text:true,call:false},msg:{push:true,text:false},phone:'',consent:false});
 const defMine=()=>({missed:{push:true,text:true,email:false},heads:{push:true,email:true},msgSeen:{push:false},summary:{on:true,time:'19:00'},phone:'',consent:false});
@@ -358,7 +362,7 @@ if(S.people[0]?.id==='p1'&&!S.people[0].alerts.phone){S.people[0].alerts.phone='
 S.signedIn??=false;}
 let C;
 const P=()=>S.people.find(p=>p.id===S.cur)||S.people[0];
-const save=()=>{if(LIVE){LIVE.changed();return}try{localStorage.setItem('pl-v1',JSON.stringify(S))}catch(e){}};
+const save=()=>{if(LIVE){LIVE.changed();return}if(TRY)return;try{localStorage.setItem('pl-v1',JSON.stringify(S))}catch(e){}};
 const act=t=>{C.activity.unshift({ts:Date.now(),text:t});C.activity=C.activity.slice(0,30)};
 
 let view='c',tab='overview',calM=new Date(T.getFullYear(),T.getMonth(),1),selD=today,zoom=1;
@@ -663,7 +667,7 @@ document.addEventListener('click',e=>{
     take:()=>{const k=b.dataset.k,[mid]=k.split('@'),m=C.meds.find(x=>x.id===mid);(C.log[today]??={})[k]=Date.now();m.left=Math.max(0,m.left-1);act(`${C.name} took ${m.name}`);render()},
     untake:()=>{const k=b.dataset.k,m=C.meds.find(x=>x.id===k.split('@')[0]);delete C.log[today][k];m.left++;act(`${C.name} undid ${m.name}`);render()},
     ack:()=>{C.msgs.find(x=>x.id===id).ack=true;act(`${C.name} read a message`);render()},
-    signOut:()=>{if(LIVE)return LIVE.signOut();S.signedIn=false;gStep='start';render()},
+    signOut:()=>{if(LIVE)return LIVE.signOut();if(TRY){location.href='/';return}S.signedIn=false;gStep='start';render()},
     sso:()=>{gStep=b.dataset.p==='email'?'email':b.dataset.p;rGate()},
     gJoin:()=>{gStep='join';rGate();document.getElementById('gCode')?.focus()},
     gBack:()=>{gStep='start';rGate()},
@@ -686,7 +690,17 @@ setInterval(()=>{if(S&&S.people.length&&view==='p'&&!mod.classList.contains('on'
 if(matchMedia('(prefers-reduced-motion: reduce)').matches)document.querySelectorAll('svg.lant').forEach(v=>v.pauseAnimations?.());
 window.PL={get S(){return S},set S(v){S=v},get C(){return C},get view(){return view},set view(v){view=v},set tab(v){tab=v},
   render,openM,closeM,toast,esc,uid,blankPerson,defAlerts,defMine};
+function startTry(){
+  TRY=true;S=sample();normalizeDemo();S.signedIn=true;
+  document.querySelector('.top .demo')?.remove();
+  const bar=document.createElement('div');bar.className='trybar';bar.setAttribute('role','status');
+  bar.innerHTML='<span><b>Demo</b> with sample people and data. Look around and try anything; nothing here is saved.</span><a href="/">Sign in to start</a>';
+  document.body.prepend(bar);document.title='Porchlight demo';
+  const so=document.querySelector('.signout');if(so)so.textContent='Leave demo';
+  render();
+}
 (async()=>{
+  if(location.pathname==='/demo'){startTry();return}
   try{
     const ctl=new AbortController();setTimeout(()=>ctl.abort(),2500);
     const r=await fetch('/api/health',{signal:ctl.signal});

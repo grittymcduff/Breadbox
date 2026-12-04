@@ -147,6 +147,7 @@ export async function start(PL) {
       ${!cfg.appleClientId && !cfg.googleClientId && !cfg.emailLogin && !cfg.devLogin ? `<p class="lock" style="display:block">Sign-in is still being set up. Check back soon.</p>` : ''}
       ${cfg.emailLogin ? `<form data-f="email"><label for="lEmail">Email</label><input id="lEmail" type="email" autocomplete="email" required placeholder="you@example.com"><div class="sso" style="margin-top:10px"><button class="pri">Email me a sign-in link</button></div></form>` : ''}
       ${cfg.devLogin ? `<form data-f="dev" style="margin-top:16px;padding-top:12px;border-top:1px dashed var(--line)"><label for="lDev">Local testing: sign in as</label><input id="lDev" required placeholder="Sarah"><div class="sso" style="margin-top:10px"><button class="pri">Sign in (dev only)</button></div></form>` : ''}
+      <div class="sso" style="margin-top:14px"><a class="tryLink" href="/demo">See how it works</a></div>
       ${lockNote}`;
     if (step === 'emailSent') return `${logo}<h1 id="gH">Check Your Email</h1><p class="lead">We sent you a sign-in link. It works for 15 minutes.</p>
       ${devLink ? `<p class="fine">Local testing: <a href="${esc(devLink)}">open the sign-in link</a></p>` : ''}<div class="sso"><button class="ghost" data-l="back">Use a different way</button></div>`;

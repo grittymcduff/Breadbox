@@ -15,12 +15,13 @@ The server (a Cloudflare Worker) stores who belongs to which care circle and enc
 | `public/js/vault.js` | On-device encryption: circle keys, invite links, recovery codes, key storage |
 | `public/js/api.js` | Client that keeps a circle's decrypted data in sync and merges simultaneous edits |
 | `public/index.html` | The app. Served by the Worker it runs live (sign-in, encrypted sync); opened on its own it runs as a demo on sample data |
+| `/demo` | "See how it works": the full app with sample data, nothing saved (same page, `index.html`) |
 | `public/privacy.html` | Privacy policy, served at `/privacy` |
 | `public/js/live.js` | Live mode: sign-in screens, loading and unlocking circles, saving, polling for changes, invites, team |
 | `public/js/merge.js` | Three-way merge so two people editing at once both keep their changes |
 | `scripts/e2e.mjs` | API checks against a local server (18) |
 | `scripts/merge.test.mjs` | Merge checks (8) |
-| `scripts/browser_test.py` | Three browsers at once: caregiver, second caregiver, the person cared for, a new device, privacy page, account deletion, Call/Text buttons (24) |
+| `scripts/browser_test.py` | Three browsers at once: caregiver, second caregiver, the person cared for, a new device, privacy page, account deletion, Call/Text buttons, demo (27) |
 
 ## How the encryption works
 
