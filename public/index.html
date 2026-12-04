@@ -168,17 +168,22 @@ label{font-weight:700;font-size:14px;display:block;margin:10px 0 4px}
 
 <style>
 .signout{margin-top:auto;color:var(--mute);font-weight:400!important}
-.gate{position:fixed;inset:0;z-index:8;background:var(--ind);display:none;place-items:center;padding:20px;overflow:auto}
+.gate{position:fixed;inset:0;z-index:8;display:none;place-items:center;padding:20px;overflow:auto;
+  background:radial-gradient(120% 70% at 50% -10%,rgba(242,165,22,.32),transparent 60%),light-dark(#23408e,#0b1122)}
 .gate.on{display:grid}
-.gbox{background:var(--bg);border-radius:22px;width:min(460px,100%);padding:clamp(22px,5vw,38px);box-shadow:0 30px 80px rgba(0,0,0,.35)}
-.gbox h1{font-size:clamp(28px,6vw,38px);margin:14px 0 6px}
+.gbox{background:light-dark(#fff,#151c30);border:1px solid light-dark(transparent,#26304d);border-radius:22px;width:min(440px,100%);padding:clamp(24px,5vw,36px);box-shadow:0 30px 80px rgba(0,0,0,.35)}
+.gbox .brand{color:var(--ink);font-size:19px}
+.gbox h1{font-size:clamp(27px,5.5vw,33px);margin:18px 0 8px}
 .gbox .lead{color:var(--mute);margin:0 0 22px}
+.gbox label{font:600 14px Lexend,sans-serif;color:var(--ink)}
+.gbox input{background:light-dark(#fff,#0f1526);border-color:light-dark(#cfd5e3,#2c3756);min-height:48px}
 .sso{display:flex;flex-direction:column;gap:10px}
-.sso button{min-height:52px;font-weight:700;font-size:17px;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:10px}
+.sso button{min-height:50px;font:600 16px Lexend,sans-serif;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:10px}
+.sso button.ghost{background:transparent;border-color:light-dark(#cfd5e3,#2c3756)}
 .sso .apl{background:light-dark(#000,#fff);color:light-dark(#fff,#000);border-color:transparent}
 .or{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:14px;margin:16px 0}.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
 .fine{font-size:13px;color:var(--mute);margin-top:18px}
-.lock{display:flex;gap:10px;align-items:flex-start;background:var(--panel);border-radius:12px;padding:12px 14px;margin-top:18px;font-size:14px}
+.lock{display:flex;gap:10px;align-items:flex-start;background:light-dark(#f2f4f9,#1b2440);color:var(--ink);border-radius:12px;padding:12px 14px;margin-top:20px;font-size:14px;line-height:1.45}
 .lock svg{flex:none;margin-top:2px}
 .chs{display:flex;flex-wrap:wrap;gap:8px}
 .chk{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:99px;padding:6px 14px;min-height:40px;font-weight:700;font-size:15px;cursor:pointer;margin:0;background:var(--bg)}
@@ -495,7 +500,7 @@ let gStep='start';
 function rGate(){
   if(LIVE){LIVE.gate();return}
   const g=document.getElementById('gate');g.classList.toggle('on',!S.signedIn);if(S.signedIn)return;
-  const logo=`<div class="brand" style="color:var(--ind)"><svg width="34" height="34" viewBox="0 0 30 30" aria-hidden="true"><circle cx="16" cy="17" r="12" fill="#f2a516" opacity=".28"/><path d="M5 4h11v4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M12 8h8l2 4H10z" fill="currentColor"/><rect x="11.5" y="12" width="9" height="10" rx="1.5" fill="#f2a516"/><path d="M11 22h10l-1.5 3h-7z" fill="currentColor"/></svg>Porchlight</div>`;
+  const logo=`<div class="brand"><svg width="34" height="34" viewBox="0 0 30 30" aria-hidden="true"><circle cx="16" cy="17" r="13" fill="#f2a516" opacity=".22"/><path d="M5 4h11v4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M12 8h8l2 4H10z" fill="currentColor"/><rect x="11.5" y="12" width="9" height="10" rx="1.5" fill="#f2a516"/><path d="M11 22h10l-1.5 3h-7z" fill="currentColor"/></svg>Porchlight</div>`;
   const lock=`<div class="lock"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2" fill="var(--ind)"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="var(--ind)" stroke-width="2.5"/></svg><span>Care details are encrypted on your device before they're saved. Porchlight's server can't read them.</span></div>`;
   let h;
   if(gStep==='start')h=`${logo}<h1 id="gH">Care for someone, together</h1><p class="lead">Share a calendar, medicines and reminders with everyone who helps.</p>
