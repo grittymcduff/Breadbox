@@ -1,0 +1,216 @@
+// Caregiver screens: overview, calendar, medications, messages, alerts, care info.
+// Plain script: shares top-level names with the other files in js/ui, loaded in order by index.html.
+/* ---------- caregiver ---------- */
+function glance(){
+  if(S.people.length<2)return '';
+  return `<div class="glance" aria-label="Everyone you care for">${S.people.map(p=>{const d=doses(today,p),tk=d.filter(x=>x.st==='ok').length,miss=d.filter(x=>x.st==='bad').length,low=p.meds.filter(m=>daysLeft(m)<=7).length,nx=p.appts.filter(a=>a.date>=today).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time))[0];
+  if(isKid(p)){const ch=choresOn(today,p),dn=ch.filter(c=>choreDone(today,c.id,p)).length,nu=p.msgs.filter(m=>fromKid(m)&&!m.ack).length;
+    return `<button data-a="pickP" data-id="${p.id}" aria-current="${p.id===C.id}"><b class="gav">${avatar(p.look?.avatar,24)}${esc(p.name)}</b><span>${dn} of ${ch.length} chores done</span><span>${nu?`<span class="warn">${nu} new message${nu>1?'s':''}</span>`:'No new messages'}</span></button>`}
+  return `<button data-a="pickP" data-id="${p.id}" aria-current="${p.id===C.id}"><b>${esc(p.name)}</b><span>${tk} of ${d.length} doses taken${miss?` · <span class="warn">${miss} missed</span>`:''}</span><span>${low?`<span class="warn">${low} refill${low>1?'s':''} due</span> · `:''}${nx?'Next: '+esc(dayLbl(nx.date)):'No appointments'}</span>${headsUps(p).length?`<span>${headsUps(p).length} heads-up${headsUps(p).length>1?'s':''}</span>`:''}</button>`}).join('')}</div>`;
+}
+
+function todayPlans(p=C){
+  const ev=eventsOn(today,p).map(e=>({t:e.time||'',title:e.title,sub:EV[e.type]?.label||'Event'}));
+  const ap=p.appts.filter(a=>a.date===today).map(a=>({t:a.time,title:a.title,sub:a.place}));
+  return [...ev,...ap].sort((a,b)=>(a.t||'99').localeCompare(b.t||'99'));
+}
+function upMsgCards(){
+  return C.msgs.filter(m=>fromKid(m)&&!m.ack).map(m=>`<div class="heads kidmsg"><span><span class="etag">${avatar(C.look?.avatar,20)}From ${esc(C.name)}</span><b>"${esc(m.text)}"</b> <span class="muted">${fmtStamp(m.ts)}</span>${m.re?` <span class="muted">(reply to "${esc(m.re)}")</span>`:''}</span><button class="ghost" data-a="ackUp" data-id="${esc(m.id)}">Seen</button></div>`).join('');
+}
+function rOverviewKid(){
+  const ch=choresOn(today),dn=ch.filter(c=>choreDone(today,c.id)).length,plans=todayPlans(),unseen=C.msgs.filter(m=>!fromKid(m)&&!m.ack).length;
+  const nextEv=C.events.map(e=>({e,n:nextOcc(e,ds(addD(T,1)))})).filter(x=>x.n).sort((a,b)=>a.n.localeCompare(b.n))[0];
+  return `${glance()}<div class="hd"><div><h1>${esc(C.name)} today</h1><p class="sub">${T.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}</p></div>
+  <div class="hdacts"><button class="evb" data-a="newEvent">Add event</button><button class="pri" data-a="newChore">Add chore</button></div></div>
+  ${upMsgCards()}
+  ${dealCards()}
+  ${pendingRewards().map(r=>`<div class="heads rew"><span><span class="etag">Reward to give</span><b>${esc(r.reward)}</b> for ${esc(r.what)}</span><button class="ghost" data-a="payReward" data-k="${esc(r.key)}">Mark given</button></div>`).join('')}
+  ${headsUps().map(({e,n,dt})=>`<div class="heads"><span><span class="etag">${esc(EV[e.type]?.label||'Event')}</span><b>${esc(e.title)}</b> is ${inTxt(dt)} (${esc(dayLbl(n))}). ${esc(e.task)}</span><button class="ghost" data-a="evDone" data-id="${e.id}" data-n="${n}">Mark handled</button></div>`).join('')}
+  <div class="grid">
+   <div class="card kpi"><b>${dn} of ${ch.length}</b><span>chores done today</span></div>
+   <div class="card kpi"><b>${streakInfo().cur} day${streakInfo().cur===1?'':'s'}</b><span>check-in streak${streakInfo().today?' (checked in today)':' (not yet today)'}</span></div>
+   <div class="card kpi"><b>${nextEv?esc(dayLbl(nextEv.n)):'None'}</b><span>${nextEv?esc(nextEv.e.title):'nothing coming up'}</span></div>
+   <div class="card kpi"><b>${unseen}</b><span>messages ${esc(C.name)} hasn't seen yet</span></div>
+  </div>
+  <div class="cols"><div class="card"><h2>Today's chores</h2>${ch.length?'':`<p class="muted">No chores for today.</p>`}
+   ${ch.map(c=>{const at=choreDone(today,c.id);return `<div class="row"><span class="t">${at?'✓':''}</span><span><b>${esc(c.title)}</b>${at?`<br><span class="muted" style="font-size:14px">Done at ${fmtStamp(at)}</span>`:''}</span><span class="st ${at?'s-ok':'s-up'}">${at?'Done':'Not yet'}</span></div>`}).join('')}
+   <h2 style="margin-top:20px">Today's schedule</h2>${plans.length?plans.map(x=>`<div class="row"><span class="t">${x.t?fmtT(x.t):'All day'}</span><span><b>${esc(x.title)}</b><br><span class="muted">${esc(x.sub||'')}</span></span><span></span></div>`).join(''):'<p class="muted">Nothing scheduled today.</p>'}
+  </div><div class="card"><h2>Recent activity</h2>${C.activity.length?'':'<p class="muted">Nothing yet.</p>'}<ul class="feed">${C.activity.slice(0,8).map(a=>`<li>${esc(a.text)}<time>${fmtStamp(a.ts)}</time></li>`).join('')}</ul></div></div>`;
+}
+function rChores(){
+  const days=[...Array(7)].map((_,i)=>ds(addD(T,i-6)));
+  return `<div class="hd"><div><h1>${esc(C.name)}'s chores</h1><p class="sub">${esc(C.name)} checks them off on their own screen. You'll see when each one is done.</p></div><button class="pri" data-a="newChore">Add chore</button></div>
+  ${C.chores.length?'':'<div class="card"><p class="muted" style="margin:0">No chores yet. Add a few, like "Make your bed" or "Feed the dog".</p></div>'}
+  <div class="grid">${C.chores.map(c=>{const at=choreDone(today,c.id),on=choresOn(today).some(x=>x.id===c.id);return `<div class="card"><h3 style="font-size:19px">${esc(c.title)}</h3>
+   <span class="muted">${c.days?.length?c.days.map(d=>DOW[d]).join(', '):'Every day'}</span>
+   <div style="margin-top:8px"><span class="st ${!on?'s-up':at?'s-ok':'s-due'}">${!on?'Not today':at?'Done today at '+fmtT(pad(new Date(at).getHours())+':'+pad(new Date(at).getMinutes())):'Not done yet today'}</span></div>
+   <div class="chwk" aria-label="Last 7 days">${days.map(d=>{const due=choresOn(d).some(x=>x.id===c.id),dn=choreDone(d,c.id);return `<span title="${esc(dayLbl(d))}" class="${!due?'na':dn?'dn':d===today?'td':'ms'}">${DOW[parseD(d).getDay()][0]}</span>`}).join('')}</div>
+   <div class="acts" style="margin-top:10px"><button data-a="editChore" data-id="${esc(c.id)}">Edit</button><button class="ghost" data-a="delChore" data-id="${esc(c.id)}">Remove</button></div></div>`}).join('')}</div>`;
+}
+function rGoals(){
+  const pend=pendingRewards(),paidList=Object.entries(C.paid||{}).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  const monthStart=ds(new Date(T.getFullYear(),T.getMonth(),1)),rewardOf=k=>k.startsWith('ach:')?C.achRewards?.[k.slice(4)]:(C.goals||[]).find(g=>g.id===k.split(':')[0])?.reward;
+  const paidMonth=Object.entries(C.paid||{}).filter(([k,t])=>ds(new Date(t))>=monthStart).reduce((n,[k])=>n+dollars(rewardOf(k)),0),owed=pend.reduce((n,r)=>n+dollars(r.reward),0);
+  return `<div class="hd"><div><h1>Goals &amp; rewards</h1><p class="sub">Set goals ${esc(C.name)} can work toward, and link rewards like allowance or game time to goals and achievements.</p></div><button class="pri" data-a="newGoal">Add goal</button></div>
+  <div class="grid"><div class="card kpi"><b>${pend.length}</b><span>reward${pend.length===1?'':'s'} to give</span></div><div class="card kpi"><b>$${owed.toFixed(owed%1?2:0)}</b><span>allowance earned, not yet given</span></div><div class="card kpi"><b>$${paidMonth.toFixed(paidMonth%1?2:0)}</b><span>allowance given this month</span></div></div>
+  ${dealCards()}
+  ${pend.length?`<div class="card" style="margin-bottom:18px"><h2>Rewards to give</h2>${pend.map(r=>`<div class="ctc"><span><b>${esc(r.reward)}</b><br><span class="muted" style="font-size:14px">${esc(r.what)} · earned ${fmtStamp(r.ts)}</span></span><button class="pri" data-a="payReward" data-k="${esc(r.key)}">Mark given</button></div>`).join('')}</div>`:''}
+  <div class="cols"><div><h2>Goals</h2>${(C.goals||[]).length?'':'<div class="card"><p class="muted" style="margin:0">No goals yet. Try "Earn 1 hour of video game time" for 10 chores this week.</p></div>'}
+   ${(C.goals||[]).map(g=>{const pr=goalProgress(g);return `<div class="card" style="margin-bottom:12px"><div class="kgh"><b style="font-size:18px">${esc(g.title)}</b><span class="st ${pr.done?'s-ok':'s-up'}">${pr.done?'Reached':Math.min(pr.n,g.target)+' of '+g.target}</span></div>
+     <div class="kbar" style="--ka:var(--ind)"><i style="width:${pr.pct}%"></i></div>
+     <p class="muted" style="font-size:14px;margin:8px 0 0">${esc(PERIOD[g.period])} · counts ${[g.chores?(g.choreIds?.length?g.choreIds.map(id=>C.chores.find(c=>c.id===id)?.title).filter(Boolean).map(esc).join(', '):'all chores'):'',g.checkins?'daily check-ins':''].filter(Boolean).join(' + ')}${g.reward?`<br>Reward: <b>${esc(g.reward)}</b>`:''}</p>
+     <div class="acts" style="margin-top:10px"><button data-a="editGoal" data-id="${esc(g.id)}">Edit</button><button class="ghost" data-a="delGoal" data-id="${esc(g.id)}">Remove</button></div></div>`}).join('')}</div>
+  <div><div class="card"><h2>Achievements</h2><p class="muted" style="margin-top:-6px;font-size:14px">${esc(C.name)} earns these automatically. Add a reward to any of them, like "$5 allowance".</p>
+   ${ACH.map(a=>{const on=C.achEarned?.[a.id],v=a.v(C);return `<div class="achrow"><span class="achm">${medal(a.k,!!on).replace('width="56" height="56"','width="34" height="34"')}</span><span><b>${esc(a.t)}</b><br><span class="muted" style="font-size:13px">${esc(a.d)} · ${on?'Earned '+esc(dayLbl(ds(new Date(on)))):Math.min(v,a.n)+' of '+a.n}</span></span>
+     <input data-ach="${a.id}" value="${esc(C.achRewards?.[a.id]||'')}" placeholder="Reward (optional)" aria-label="Reward for ${esc(a.t)}"></div>`}).join('')}</div>
+   ${paidList.length?`<div class="card" style="margin-top:18px"><h2>Given</h2>${paidList.map(([k,t])=>`<div class="row" style="grid-template-columns:minmax(0,1fr) auto"><span>${esc(rewardOf(k)||'Reward')}<br><span class="muted" style="font-size:13px">${esc(k.startsWith('ach:')?ACH.find(a=>a.id===k.slice(4))?.t||'':(C.goals||[]).find(g=>g.id===k.split(':')[0])?.title||'')}</span></span><span class="muted" style="font-size:14px">${fmtStamp(t)}</span></div>`).join('')}</div>`:''}
+  </div></div>`;
+}
+function goalForm(g={}){const per=g.period||'week';openM(`<h2>${g.id?'Edit':'Add'} goal</h2><form id="fG">
+<label for="gT">Goal</label><input id="gT" required maxlength="70" value="${esc(g.title)}" placeholder="Earn 1 hour of video game time">
+<label for="gR">Reward (optional)</label><input id="gR" maxlength="70" value="${esc(g.reward)}" placeholder="1 hour of video games, $5 allowance">
+<div class="two"><div><label for="gP">Time frame</label><select id="gP">${Object.entries({week:'Short: this week (resets Monday)',month:'Short: this month',once:'Long-term: no time limit'}).map(([k,l])=>`<option value="${k}" ${k===per?'selected':''}>${l}</option>`).join('')}</select></div>
+<div><label for="gN">How many to reach it</label><input id="gN" type="number" min="1" max="999" required value="${g.target||10}"></div></div>
+<p class="muted" style="font-size:14px;margin:14px 0 6px">What counts toward it?</p>
+<div class="chs"><label class="chk"><input type="checkbox" id="gC" ${g.chores!==false?'checked':''}>Chores done</label><label class="chk"><input type="checkbox" id="gK" ${g.checkins?'checked':''}>Daily check-ins</label></div>
+${C.chores.length?`<p class="muted" style="font-size:14px;margin:12px 0 6px">Only certain chores? (Leave all off to count every chore.)</p><div class="chs">${C.chores.map(c=>`<label class="chk"><input type="checkbox" name="gI" value="${esc(c.id)}" ${g.choreIds?.includes(c.id)?'checked':''}>${esc(c.title)}</label>`).join('')}</div>`:''}
+<div class="acts"><button type="button" data-a="close">Cancel</button><button class="pri">Save</button></div></form>`);
+document.getElementById('fG').onsubmit=e=>{e.preventDefault();const v=id=>document.getElementById(id).value.trim(),ch=document.getElementById('gC').checked,ck=document.getElementById('gK').checked;
+  if(!ch&&!ck){toast('Pick what counts','Choose chores, check-ins, or both.');return}
+  const o={id:g.id||uid(),title:v('gT'),reward:v('gR'),period:v('gP'),target:Math.max(1,+v('gN')||1),chores:ch,checkins:ck,choreIds:[...document.querySelectorAll('#fG [name=gI]:checked')].map(x=>x.value),start:g.start||today};
+  if(o.period==='once'&&g.period!=='once')o.start=today;
+  C.goals??=[];if(g.id)C.goals[C.goals.findIndex(x=>x.id===g.id)]=o;else C.goals.push(o);act(`${S.me} ${g.id?'updated':'added'} the goal "${o.title}"`);closeM();render()}}
+function rOverview(){
+  if(isKid())return rOverviewKid();
+  const d=doses(today),tk=d.filter(x=>x.st==='ok').length,miss=d.filter(x=>x.st==='bad');
+  const low=C.meds.filter(m=>daysLeft(m)<=7),up=upcoming(),unread=C.msgs.filter(m=>!fromKid(m)&&!m.ack).length;
+  return `${glance()}<div class="hd"><div><h1>${esc(C.name)} today</h1><p class="sub">${T.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}</p></div>
+  <div class="hdacts"><button class="evb" data-a="newEvent">Add event</button><button class="pri" data-a="newAppt">Add appointment</button></div></div>
+  ${miss.map(x=>`<div class="alert"><b>${esc(x.m.name)} ${fmtT(x.t)} not marked taken.</b> <button class="ghost" data-a="nudge" data-k="${x.k}">Send ${esc(C.name)} a reminder</button></div>`).join('')}
+  ${headsUps().map(({e,n,dt})=>`<div class="heads"><span><span class="etag">${esc(EV[e.type]?.label||'Event')}</span><b>${esc(e.title)}</b> is ${inTxt(dt)} (${esc(dayLbl(n))}). ${esc(e.task)}${EV[e.type]?.mail?` <b>Mail by ${esc(dayLbl(mailBy(n)))}.</b>`:''}</span><button class="ghost" data-a="evDone" data-id="${e.id}" data-n="${n}">Mark handled</button></div>`).join('')}
+  ${low.map(m=>`<div class="alert"><b>${esc(m.name)}</b>: about ${daysLeft(m)} days left. Time to request a refill.</div>`).join('')}
+  <div class="grid">
+   <div class="card kpi"><b>${tk} of ${d.length}</b><span>doses taken today</span></div>
+   <div class="card kpi"><b>${up[0]?esc(dayLbl(up[0].date)):'None'}</b><span>${up[0]?esc(up[0].title)+' · '+fmtT(up[0].time):'no upcoming appointments'}</span></div>
+   <div class="card kpi"><b>${low.length}</b><span>refills due within 7 days</span></div>
+   <div class="card kpi"><b>${unread}</b><span>messages ${esc(C.name)} hasn't seen yet</span></div>
+  </div>
+  <div class="cols"><div class="card"><h2>Today's medicines</h2>${d.length?'':`<p class="muted">No medications yet.</p><button data-a="newMed">Add a medication</button>`}
+   ${d.map(x=>`<div class="row"><span class="t">${fmtT(x.t)}</span><span><b>${esc(x.m.name)}</b> <span class="muted">${esc(x.m.dose)}</span>${x.at?`<br><span class="muted" style="font-size:14px">Marked by ${esc(C.name)} at ${fmtStamp(x.at)}</span>`:''}</span><span class="st s-${x.st}">${stLbl[x.st]}</span></div>`).join('')}
+  </div><div class="card"><h2>Recent activity</h2>${C.activity.length?'':'<p class="muted">Nothing yet.</p>'}<ul class="feed">${C.activity.slice(0,8).map(a=>`<li>${esc(a.text)}<time>${fmtStamp(a.ts)}</time></li>`).join('')}</ul></div></div>`;
+}
+function rCalendar(){
+  const y=calM.getFullYear(),mo=calM.getMonth(),first=new Date(y,mo,1),start=addD(first,-first.getDay());
+  let cells='';for(let i=0;i<42;i++){const d=addD(start,i),k=ds(d),n=C.appts.filter(a=>a.date===k).length,ne=eventsOn(k).length;
+    cells+=`<button data-a="selDay" data-d="${k}" class="${d.getMonth()!==mo?'out':''} ${k===today?'today':''} ${k===selD?'sel':''}" aria-label="${d.toDateString()}, ${n} appointments, ${ne} events">${d.getDate()}<span>${'<i class="dot ev"></i> '.repeat(Math.min(ne,2))}${'<i class="dot"></i> '.repeat(Math.min(n,3))}</span></button>`}
+  const evs=eventsOn(selD);
+  const soon=[...upcoming().slice(0,6).map(a=>({k:a.date+a.time,h:`<span class="t">${fmtT(a.time)}</span><span><b>${esc(a.title)}</b><br><span class="muted">${esc(dayLbl(a.date))}</span></span>`})),
+    ...C.events.map(e=>({e,n:nextOcc(e)})).filter(x=>x.n&&daysTo(x.n)<=45).map(({e,n})=>({k:n+'00:00',h:`<span class="t">All day</span><span><span class="etag">${esc(EV[e.type]?.label||'Event')}</span><b>${esc(e.title)}</b><br><span class="muted">${esc(dayLbl(n))}</span></span>`}))].sort((a,b)=>a.k.localeCompare(b.k)).slice(0,7);
+  const list=C.appts.filter(a=>a.date===selD).sort((a,b)=>a.time.localeCompare(b.time));
+  return `<div class="hd"><div><h1>Calendar</h1><p class="sub">Appointments and events appear on ${esc(C.name)}'s screen, with reminders before each one.</p></div><div class="hdacts"><button class="evb" data-a="newEvent">Add event</button><button class="pri" data-a="newAppt">Add appointment</button></div></div>
+  <div class="cols"><div class="card"><div class="mh"><button data-a="mon" data-n="-1" aria-label="Previous month">‹</button><h2>${calM.toLocaleDateString(undefined,{month:'long',year:'numeric'})}</h2><button data-a="mon" data-n="1" aria-label="Next month">›</button></div>
+  <div class="cal">${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d=>`<span class="dn">${d}</span>`).join('')}${cells}</div><div class="key"><span><i class="dot ev"></i>Event</span><span><i class="dot"></i>Appointment</span></div></div>
+  <div class="card"><h2>${esc(dayLbl(selD))}</h2>${evs.map(evRow).join('')}${list.map(apptRow).join('')}${list.length||evs.length?'':'<p class="muted">Nothing scheduled.</p>'}
+  <div class="hdacts" style="margin-top:10px"><button data-a="newEvent" data-d="${selD}" style="color:var(--ev);font-weight:700">Add event this day</button><button data-a="newAppt" data-d="${selD}" style="color:var(--ind);font-weight:700">Add appointment this day</button></div>
+  <h2 style="margin-top:22px">Coming up</h2>${soon.map(x=>`<div class="row">${x.h}<span></span></div>`).join('')||'<p class="muted">Nothing in the next few weeks.</p>'}</div></div>`;
+}
+const remTxt=m=>m>=1440?(m/1440)+' day before':m>=60?(m/60)+' hr before':m+' min before';
+const evRow=e=>`<div class="msg"><span class="etag">${esc(EV[e.type]?.label||'Event')}</span><b>${esc(e.title)}</b><br><span class="muted">${esc(REP[e.repeat])}${e.time?' · '+fmtT(e.time):' · All day'}</span>${e.task?`<br>${esc(e.task)}`:''}<div class="tags"><span class="tag">Heads-up ${e.lead} days before</span>${EV[e.type]?.mail?`<span class="tag">Shows a mail-by date</span>`:''}</div>
+<div class="acts" style="margin-top:8px"><button data-a="editEvent" data-id="${e.id}">Edit</button><button class="ghost" data-a="delEvent" data-id="${e.id}">Delete</button></div></div>`;
+const apptRow=a=>`<div class="msg"><b>${fmtT(a.time)} · ${esc(a.title)}</b><br><span class="muted">${esc(a.place)}</span>${a.notes?`<br>${esc(a.notes)}`:''}<div class="tags"><span class="tag">Reminder ${remTxt(a.remind)}</span></div>
+<div class="acts" style="margin-top:8px"><button data-a="editAppt" data-id="${a.id}">Edit</button><button data-a="remindNow" data-id="${a.id}">Remind ${esc(C.name)} now</button><button class="ghost" data-a="delAppt" data-id="${a.id}">Delete</button></div></div>`;
+function rMeds(){
+  return `<div class="hd"><div><h1>Medications</h1><p class="sub">Schedules show on ${esc(C.name)}'s screen as simple "I took it" buttons.</p></div><button class="pri" data-a="newMed">Add medication</button></div>
+  ${C.meds.length?'':'<div class="card" style="margin-bottom:18px"><p class="muted" style="margin:0">No medications yet. Add one and it shows up on their screen right away.</p></div>'}<div class="grid">${C.meds.map(m=>{const dl=daysLeft(m),pct=Math.min(100,dl/30*100);return `<div class="card med"><div><h3>${esc(m.name)}</h3><span class="muted">${esc(m.dose)} · ${esc(m.purpose)}</span>
+  <div class="tags">${m.times.map(t=>`<span class="tag">${fmtT(t)}</span>`).join('')}${m.note?`<span class="tag">${esc(m.note)}</span>`:''}</div>
+  <div class="meter ${dl<=7?'low':''}"><i style="width:${pct}%"></i></div><span class="muted" style="font-size:14px">${m.left} left · about ${dl} days</span>
+  <div class="acts" style="margin-top:10px"><button data-a="editMed" data-id="${m.id}">Edit</button><button data-a="refill" data-id="${m.id}">Refilled (+30 days)</button><button class="ghost" data-a="delMed" data-id="${m.id}">Remove</button></div></div></div>`}).join('')}</div>
+  <div class="card"><h2>Last 7 days</h2><div class="scroll"><table style="border-collapse:collapse;width:100%;font-size:15px"><tr><th style="text-align:start">Day</th>${C.meds.map(m=>`<th>${esc(m.name)}</th>`).join('')}</tr>
+  ${[...Array(7)].map((_,i)=>{const d=ds(addD(T,-i)),dd=doses(d);return `<tr style="border-top:1px solid var(--line)"><td style="padding:8px 0;white-space:nowrap">${esc(dayLbl(d))}</td>${C.meds.map(m=>`<td style="text-align:center">${dd.filter(x=>x.m.id===m.id).map(x=>`<span class="st s-${x.st}" title="${fmtT(x.t)}">${x.st==='ok'?'✓':x.st==='bad'?'✕':'·'}</span>`).join(' ')}</td>`).join('')}</tr>`}).join('')}</table></div>
+  <p class="muted" style="font-size:14px">Earlier days in this sample have no records, so they show as missed.</p></div>`;
+}
+function rMsgs(){
+  const kid=isKid(),qs=kid?['Dinner at 6!','Homework first, then screens.',"I'll pick you up at 3:30.",'Love you! Have a great day.']:['Remember to drink some water today.','I\'ll call you tonight after dinner.','Don\'t forget your pills with lunch.','Love you! See you this weekend.'];
+  return `<div class="hd"><div><h1>Messages ${kid?'with':'to'} ${esc(C.name)}</h1><p class="sub">They stay on ${esc(C.name)}'s screen until they tap "Got it".</p></div></div>
+  <div class="cols"><div class="card"><h2>New message</h2><div class="quick">${qs.map(q=>`<button data-a="quick">${esc(q)}</button>`).join('')}</div>
+  <textarea id="mTxt" rows="3" placeholder="Write a short, simple note"></textarea>
+  ${phoneFor(S.me)?`<p class="muted" style="font-size:14px;margin:8px 0 0">On their phone, ${esc(C.name)} gets Call and Text buttons to reach you at ${esc(phoneFor(S.me))}.</p>`
+    :`<label for="myPh">Your phone number (optional)</label><input id="myPh" data-set="m.phone" inputmode="tel" autocomplete="tel" placeholder="So ${esc(C.name)} can call or text you back">`}
+  <div class="acts" style="margin-top:10px"><button class="pri" data-a="send">Send to ${esc(C.name)}</button></div></div>
+  ${kid?`<div class="card" style="margin-top:18px"><h2>${esc(C.name)}'s quick messages</h2><p class="muted" style="margin-top:-6px;font-size:14px">One-tap messages ${esc(C.name)} can send you from their screen.</p>
+    ${C.canned.map((q,i)=>`<div class="ctc"><span>${esc(q)}</span><button class="ghost" data-a="delCanned" data-i="${i}">Remove</button></div>`).join('')}
+    <label for="cnN">Add one</label><input id="cnN" maxlength="60" placeholder="I'm at Jake's house"><div class="acts" style="margin-top:10px"><button data-a="addCanned">Add</button></div></div>`:''}</div>
+  <div class="card"><h2>${kid?'Conversation':'Sent'}</h2>${C.msgs.length?'':'<p class="muted">No messages yet.</p>'}${C.msgs.map(m=>fromKid(m)
+    ?`<div class="msg kidline"><b>${esc(m.from)}:</b> ${esc(m.text)}${m.re?` <span class="muted">(reply to "${esc(m.re)}")</span>`:''}<br><span class="muted" style="font-size:14px">${fmtStamp(m.ts)} · </span>${m.ack?'<span class="st s-ok">Seen by you</span>':`<button class="ghost" data-a="ackUp" data-id="${esc(m.id)}" style="min-height:32px;padding:2px 10px">Mark seen</button>`}</div>`
+    :`<div class="msg">${esc(m.text)}<br><span class="muted" style="font-size:14px">${esc(m.from)} · ${fmtStamp(m.ts)} · </span><span class="st ${m.ack?'s-ok':'s-due'}">${m.ack?'Seen':'Not seen yet'}</span></div>`).join('')}</div></div>`;
+}
+function rInfo(){
+  const kid=isKid();
+  return `<div class="hd"><div><h1>${kid?'Info':'Care info'} for ${esc(C.full)}</h1><p class="sub">${kid?`School, health and family details in one place, plus who ${esc(C.name)} can call. Saves as you type.`:'Everything the care team or a new helper needs in one place. Saves as you type.'}</p></div></div>
+  <div class="cols"><div class="card"><div class="two"><div><label for="pN">Name shown on their screen</label><input id="pN" data-pf="name" value="${esc(C.name)}"></div><div><label for="pF">Full name</label><input id="pF" data-pf="full" value="${esc(C.full)}"></div></div>
+  <label for="pR">How you're connected (optional)</label><input id="pR" data-pf="rel" value="${esc(C.rel)}" placeholder="${kid?'Son, daughter, grandchild…':'Parent, spouse, client, neighbor…'}">
+  ${kid?`<label class="chk" style="margin-top:12px;border-radius:12px"><input type="checkbox" data-a="toggleMeds" ${C.useMeds?'checked':''}>Track medicines for ${esc(C.name)} (shows the Medications tab)</label>`:''}
+  ${Object.entries(C.info).map(([k,v])=>`<label for="i-${esc(k)}">${esc(k)}</label><textarea id="i-${esc(k)}" data-info="${esc(k)}" rows="2">${esc(v)}</textarea>`).join('')}
+  <div class="acts" style="margin-top:16px"><button class="ghost" data-a="delPerson" style="color:var(--coral)">Remove ${esc(C.name)} from Porchlight</button></div></div>
+  <div><div class="card" style="margin-bottom:18px"><h2>Patient portals</h2><p class="muted" style="margin-top:-6px;font-size:14px">Links to ${esc(C.name)}'s MyChart or other health portals. Each health system usually has its own.</p>
+  <div class="soonb"><span class="soont">Coming soon</span><span><b>MyChart sync.</b> Connect ${esc(C.name)}'s MyChart once and Porchlight will bring in their medicine list and allergies automatically, with their permission.</span></div>
+  ${(C.portals??=[]).map(p=>`<div class="ctc"><span><b>${esc(p.name)}</b>${p.note?`<br><span class="muted" style="font-size:14px">${esc(p.note)}</span>`:''}<br><a href="${esc(safeUrl(p.url))}" target="_blank" rel="noopener noreferrer" style="color:var(--ind);font-weight:700;overflow-wrap:anywhere">Open ${esc(hostOf(p.url))} ↗</a></span><button class="ghost" data-a="delPortal" data-id="${esc(p.id)}" style="align-self:start">Remove</button></div>`).join('')||'<p class="muted" style="margin:0 0 6px">None added yet.</p>'}
+  <div class="two"><div><label for="ptN">Name</label><input id="ptN" placeholder="Hartford HealthCare MyChart"></div><div><label for="ptU">Web address</label><input id="ptU" inputmode="url" placeholder="https://mychart..."></div></div>
+  <label for="ptO">Note (optional)</label><input id="ptO" placeholder="Who has proxy access, which doctors use it">
+  <p class="muted" style="font-size:13px;margin:8px 0 0">Don't save passwords here. Tip: most health systems offer caregiver "proxy access" so you can sign in to MyChart as yourself.</p>
+  <div class="acts" style="margin-top:10px"><button class="pri" data-a="addPortal">Add portal</button></div></div>
+  <div class="card" style="margin-bottom:18px"><h2>${kid?`Who ${esc(C.name)} can call`:'Contacts'}</h2><p class="muted" style="margin-top:-6px;font-size:14px">${kid?`Everyone here with a phone number gets Call and Text buttons on ${esc(C.name)}'s screen. Only these people show up there.`:`The first four show as call buttons on ${esc(C.name)}'s screen.`}</p>${C.contacts.map((c,i)=>`<div class="ctc"><span><b>${esc(c.name)}</b> <span class="muted">${esc(c.role)}</span><br>${esc(c.phone)}</span><button class="ghost" data-a="delC" data-i="${i}">Remove</button></div>`).join('')}
+  <div class="two"><div><label for="cN">Name</label><input id="cN"></div><div><label for="cR">Role</label><input id="cR"></div></div><label for="cP">Phone</label><input id="cP" inputmode="tel"><div class="acts" style="margin-top:10px"><button class="pri" data-a="addC">Add contact</button></div></div>
+  ${LIVE?LIVE.teamCard(C):`<div class="card"><h2>Care team</h2><p class="muted" style="margin-top:-6px;font-size:14px">Family, friends or paid caregivers who share the work. In the real app each gets an invite and their own sign-in.</p>${S.team.map((t,i)=>`<div class="ctc"><span><b>${esc(t.name)}</b> <span class="muted">${esc(t.role)}</span></span>${t.name===S.me?'<span class="muted">You</span>':`<button class="ghost" data-a="delT" data-i="${i}">Remove</button>`}</div>`).join('')}
+  <div class="two"><div><label for="tN">Name</label><input id="tN"></div><div><label for="tR">Role</label><select id="tR"><option>Caregiver</option><option>Can view only</option><option>Professional aide</option></select></div></div><div class="acts" style="margin-top:10px"><button class="pri" data-a="addT">Add to team</button></div></div>`}</div></div>`;
+}
+// Call/Text buttons only make sense where the device can place calls or texts.
+const IS_PHONE=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent)&&matchMedia('(pointer:coarse)').matches);
+const telNum=p=>String(p||'').replace(/[^\d+]/g,'');
+function phoneFor(name){
+  const n=String(name||'').trim().toLowerCase();if(!n)return '';
+  const c=(C.contacts||[]).find(c=>telNum(c.phone)&&String(c.name||'').trim().toLowerCase()===n);
+  if(c)return c.phone;
+  const mine=(S.mine||{})[name];return mine&&telNum(mine.phone)?mine.phone:'';
+}
+const safeUrl=u=>{try{const x=new URL(String(u).trim());return /^https?:$/.test(x.protocol)?x.href:'#'}catch(e){return '#'}};
+const hostOf=u=>{try{return new URL(String(u).trim()).hostname.replace(/^www\./,'')}catch(e){return 'link'}};
+const CHL={push:'App notification',text:'Text message',call:'Phone call',email:'Email'};
+const chk=(path,on,lbl)=>`<label class="chk"><input type="checkbox" data-set="${path}" ${on?'checked':''}>${lbl}</label>`;
+const sel=(path,val,opts)=>`<select data-set="${path}" aria-label="${esc(path)}">${opts.map(([v,l])=>`<option value="${v}" ${String(v)===String(val)?'selected':''}>${l}</option>`).join('')}</select>`;
+const mins=[[15,'15 min'],[30,'30 min'],[45,'45 min'],[60,'1 hour'],[90,'1.5 hours'],[120,'2 hours']];
+function chainFor(x){
+  const a=C.alerts,m=C.meds.slice().sort((p,q)=>p.times[0].localeCompare(q.times[0]))[0],t=m?m.times[0]:'08:00',[h,mi]=t.split(':').map(Number);
+  const at=n=>{const d=new Date(2000,0,1,h,mi+n);return fmtT(pad(d.getHours())+':'+pad(d.getMinutes()))};
+  const first=Object.keys(a.med).filter(k=>a.med[k]).map(k=>CHL[k]).join(' + ')||'Nothing (reminders off)';
+  const st=[`<li><i></i><span class="t">${at(0)}</span>${esc(first)} to ${esc(C.name)}<span>${m?esc(m.name)+' is due':'Medicine is due'}</span></li>`];
+  if(a.retry)st.push(`<li><i></i><span class="t">${at(a.retry)}</span>${CHL[a.retryBy]} to ${esc(C.name)}<span>If not marked taken yet</span></li>`);
+  if(a.retry&&a.second)st.push(`<li><i></i><span class="t">${at(a.retry+a.second)}</span>${CHL[a.secondBy]} to ${esc(C.name)}<span>${a.secondBy==='call'?'"Press 1 if you have taken it" also marks it taken':'Second reminder'}</span></li>`);
+  if(a.escTo.length)st.push(`<li class="es"><i></i><span class="t">${at(a.retry+(a.retry?a.second:0)+a.esc)}</span>Alert to ${esc(a.escTo.join(', '))}<span>Each gets it by the channels they chose below</span></li>`);
+  return `<ol class="chain">${st.join('')}</ol>`;
+}
+function rAlerts(){
+  const a=C.alerts,me=S.mine[S.me]??=defMine(),needPh=a.med.text||a.med.call||a.appt.text||a.appt.call||a.msg.text||a.retryBy!=='push'||a.secondBy!=='push';
+  return `<div class="hd"><div><h1>Alerts</h1><p class="sub">Who gets told what, and how. Texts and calls are sent by the Porchlight server and never include medicine names.</p></div><button data-a="testAlert">Send a test</button></div>
+  <div class="cols"><div class="card"><h2>For ${esc(C.name)}</h2>
+   <div class="arow"><b>Medicine reminders</b><div class="chs">${chk('p.med.push',a.med.push,'App notification')}${chk('p.med.text',a.med.text,'Text message')}${chk('p.med.call',a.med.call,'Phone call')}</div></div>
+   <div class="arow"><b>If a dose isn't marked taken</b><div class="inl">After ${sel('p.retry',a.retry,[[0,'never'],...mins])} remind again by ${sel('p.retryBy',a.retryBy,[['push','app notification'],['text','text message'],['call','phone call']])}</div>
+    <div class="inl" style="margin-top:8px">Then after ${sel('p.second',a.second,[[0,'no second reminder'],...mins])} by ${sel('p.secondBy',a.secondBy,[['push','app notification'],['text','text message'],['call','phone call']])}</div>
+    <div class="inl" style="margin-top:8px">Then after ${sel('p.esc',a.esc,mins)} alert</div><div class="chs" style="margin-top:8px">${S.team.map(t=>chk('esc.'+t.name,a.escTo.includes(t.name),esc(t.name))).join('')}</div></div>
+   <div class="arow"><b>Appointment and event reminders</b><div class="chs">${chk('p.appt.push',a.appt.push,'App notification')}${chk('p.appt.text',a.appt.text,'Text message')}${chk('p.appt.call',a.appt.call,'Phone call')}</div></div>
+   <div class="arow"><b>New messages from the care team</b><div class="chs">${chk('p.msg.push',a.msg.push,'App notification')}${chk('p.msg.text',a.msg.text,'Text message')}</div></div>
+   <div class="arow"${needPh?'':' hidden'}><b>${esc(C.name)}'s phone for texts and calls</b><input data-set="p.phone" inputmode="tel" value="${esc(a.phone)}" placeholder="Mobile or landline">
+    <label class="chk" style="margin-top:8px;border-radius:12px"><input type="checkbox" data-set="p.consent" ${a.consent?'checked':''}>${esc(C.name)} agreed to automated texts and calls (they can reply STOP any time)</label>
+    ${a.phone&&!a.consent?'<p style="color:var(--coral);font-size:14px;margin:6px 0 0">Texts and calls stay off until consent is recorded.</p>':''}</div>
+  </div>
+  <div><div class="card" style="margin-bottom:18px"><h2>How a missed dose plays out</h2>${chainFor()}</div>
+  <div class="card"><h2>For you (${esc(S.me)})</h2>
+   <div class="arow"><b>Missed medicine alerts</b><div class="chs">${chk('m.missed.push',me.missed.push,'App notification')}${chk('m.missed.text',me.missed.text,'Text message')}${chk('m.missed.email',me.missed.email,'Email')}</div></div>
+   <div class="arow"><b>Event heads-ups (cards, trips, visits)</b><div class="chs">${chk('m.heads.push',me.heads.push,'App notification')}${chk('m.heads.email',me.heads.email,'Email')}</div></div>
+   <div class="arow"><b>When ${esc(C.name)} reads a message</b><div class="chs">${chk('m.msgSeen.push',me.msgSeen.push,'App notification')}</div></div>
+   <div class="arow"><b>Daily summary email</b><div class="inl">${chk('m.summary.on',me.summary.on,'Send it')} at <input type="time" data-set="m.summary.time" value="${esc(me.summary.time)}" style="width:auto"></div></div>
+   <div class="arow"${me.missed.text?'':' hidden'}><b>Your mobile number</b><input data-set="m.phone" inputmode="tel" value="${esc(me.phone)}" placeholder="For text alerts"></div>
+  </div></div></div>`;
+}
+const R={overview:rOverview,calendar:rCalendar,chores:rChores,goals:rGoals,meds:rMeds,msgs:rMsgs,alerts:rAlerts,info:rInfo};
+

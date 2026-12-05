@@ -1,0 +1,103 @@
+// Pop-up forms: add/edit people, appointments, events, medications, chores, goals, deals, screen lock.
+// Plain script: shares top-level names with the other files in js/ui, loaded in order by index.html.
+/* ---------- modal forms ---------- */
+const mod=document.getElementById('modal'),mBox=document.getElementById('mBox');
+function openM(html){mBox.innerHTML=html;mod.classList.add('on');mBox.querySelector('input')?.focus()}
+const closeM=()=>mod.classList.remove('on');
+function apptForm(a={}){openM(`<h2>${a.id?'Edit':'Add'} appointment</h2><form id="fA">
+<label for="aT">What</label><input id="aT" required value="${esc(a.title)}" placeholder="Dr. Lee, annual physical">
+<div class="two"><div><label for="aD">Date</label><input id="aD" type="date" required value="${esc(a.date||selD)}"></div><div><label for="aH">Time</label><input id="aH" type="time" required value="${esc(a.time||'10:00')}"></div></div>
+<label for="aP">Where</label><input id="aP" value="${esc(a.place)}"><label for="aN">Notes for ${esc(C.name)}</label><textarea id="aN" rows="2">${esc(a.notes)}</textarea>
+<label for="aR">Remind ${esc(C.name)}</label><select id="aR">${[[30,'30 minutes before'],[60,'1 hour before'],[120,'2 hours before'],[720,'The night before (12 hr)'],[1440,'1 day before']].map(([v,l])=>`<option value="${v}" ${+a.remind===v?'selected':''}>${l}</option>`).join('')}</select>
+<div class="acts"><button type="button" data-a="close">Cancel</button><button class="pri">Save</button></div></form>`);
+document.getElementById('fA').onsubmit=e=>{e.preventDefault();const v=id=>document.getElementById(id).value.trim();
+  const o={id:a.id||uid(),title:v('aT'),date:v('aD'),time:v('aH'),place:v('aP'),notes:v('aN'),remind:+v('aR')};
+  if(a.id)C.appts[C.appts.findIndex(x=>x.id===a.id)]=o;else C.appts.push(o);act(`${S.me} ${a.id?'updated':'added'} "${o.title}"`);selD=o.date;closeM();render()}}
+function medForm(m={}){openM(`<h2>${m.id?'Edit':'Add'} medication</h2><form id="fM">
+<div class="two"><div><label for="mN">Name</label><input id="mN" required value="${esc(m.name)}"></div><div><label for="mD">Dose</label><input id="mD" value="${esc(m.dose)}" placeholder="10 mg tablet"></div></div>
+<label for="mP">What it's for</label><input id="mP" value="${esc(m.purpose)}"><label for="mT">Times (comma separated, 24 hr)</label><input id="mT" required value="${esc((m.times||['08:00']).join(', '))}">
+<label for="mI">Instruction ${esc(C.name)} sees</label><input id="mI" value="${esc(m.note)}" placeholder="With breakfast">
+<div class="two"><div><label for="mL">Pills on hand</label><input id="mL" type="number" min="0" value="${m.left??30}"></div><div><label for="mR">Pills per day</label><input id="mR" type="number" min="1" value="${m.perDay??1}"></div></div>
+<div class="acts"><button type="button" data-a="close">Cancel</button><button class="pri">Save</button></div></form>`);
+document.getElementById('fM').onsubmit=e=>{e.preventDefault();const v=id=>document.getElementById(id).value.trim();
+  const times=v('mT').split(',').map(s=>s.trim()).filter(s=>/^\d{1,2}:\d{2}$/.test(s)).map(s=>s.padStart(5,'0'));
+  if(!times.length){document.getElementById('mT').setCustomValidity('Use times like 08:00, 20:00');document.getElementById('mT').reportValidity();return}
+  const o={id:m.id||uid(),name:v('mN'),dose:v('mD'),purpose:v('mP'),times,note:v('mI'),left:+v('mL')||0,perDay:+v('mR')||1};
+  if(m.id)C.meds[C.meds.findIndex(x=>x.id===m.id)]=o;else C.meds.push(o);act(`${S.me} ${m.id?'updated':'added'} ${o.name}`);closeM();render()}}
+function eventForm(e={}){const ty=e.type||(isKid()?'practice':'birthday');openM(`<h2>${e.id?'Edit':'Add'} event</h2><p class="muted">Events show on ${esc(C.name)}'s calendar, with a heads-up a few days before so there's time to prepare.</p><form id="fE">
+<label for="eY">Type</label><select id="eY">${Object.entries(EV).filter(([k,v])=>isKid()||!v.kid).sort((a,b)=>isKid()?(!!b[1].kid-!!a[1].kid):0).map(([k,v])=>`<option value="${k}" ${k===ty?'selected':''}>${v.label}</option>`).join('')}</select>
+<label for="eT">Name</label><input id="eT" required value="${esc(e.title)}" placeholder="Sarah's birthday">
+<div class="two"><div><label for="eD">Date</label><input id="eD" type="date" required value="${esc(e.date||selD)}"></div><div><label for="eH">Time (optional)</label><input id="eH" type="time" value="${esc(e.time)}"></div></div>
+<div class="two"><div><label for="eR">Repeats</label><select id="eR">${Object.entries(REP).map(([k,v])=>`<option value="${k}" ${k===(e.repeat||EV[ty].repeat)?'selected':''}>${v}</option>`).join('')}</select></div>
+<div><label for="eL">Heads-up</label><select id="eL">${[1,2,3,5,7,10,14,21,30].map(n=>`<option value="${n}" ${n===(e.lead||EV[ty].lead)?'selected':''}>${n} day${n>1?'s':''} before</option>`).join('')}</select></div></div>
+<label for="eK">What needs doing before</label><input id="eK" value="${esc(e.task??EV[ty].task)}" placeholder="Mail a card, pack, tidy up">
+<p class="muted" id="eM" style="font-size:14px">${EV[ty].mail?'Birthdays and anniversaries also show a "mail by" date, 4 days ahead, so cards arrive on time.':''}</p>
+<div class="acts"><button type="button" data-a="close">Cancel</button><button class="evb">Save</button></div></form>`);
+const g=id=>document.getElementById(id);
+g('eY').onchange=()=>{const t=EV[g('eY').value];g('eR').value=t.repeat;g('eL').value=t.lead;g('eK').value=t.task;g('eM').textContent=t.mail?'Birthdays and anniversaries also show a "mail by" date, 4 days ahead, so cards arrive on time.':''};
+g('fE').onsubmit=ev=>{ev.preventDefault();const v=id=>g(id).value.trim();
+  const o={id:e.id||uid(),type:v('eY'),title:v('eT'),date:v('eD'),time:v('eH'),repeat:v('eR'),lead:+v('eL'),task:v('eK'),done:e.done||{}};
+  if(e.id)C.events[C.events.findIndex(x=>x.id===e.id)]=o;else C.events.push(o);act(`${S.me} ${e.id?'updated':'added'} "${o.title}"`);selD=o.date>=today?o.date:(nextOcc(o)||o.date);closeM();render()}}
+function choreForm(c={}){const dd=c.days||[];openM(`<h2>${c.id?'Edit':'Add'} chore</h2><form id="fC">
+<label for="chT">Chore</label><input id="chT" required maxlength="60" value="${esc(c.title)}" placeholder="Make your bed">
+<p class="muted" style="font-size:14px;margin:12px 0 6px">Which days? Leave all off for every day.</p>
+<div class="chs">${DOW.map((d,i)=>`<label class="chk"><input type="checkbox" name="chD" value="${i}" ${dd.includes(i)?'checked':''}>${d}</label>`).join('')}</div>
+<div class="acts"><button type="button" data-a="close">Cancel</button><button class="pri">Save</button></div></form>`);
+document.getElementById('fC').onsubmit=e=>{e.preventDefault();const t=document.getElementById('chT').value.trim(),days=[...document.querySelectorAll('#fC [name=chD]:checked')].map(x=>+x.value);
+  const o={id:c.id||uid(),title:t,days};if(c.id)C.chores[C.chores.findIndex(x=>x.id===c.id)]=o;else C.chores.push(o);act(`${S.me} ${c.id?'updated':'added'} the chore "${t}"`);closeM();render()}}
+function lockSetup(){openM(`<h2>Lock this device to ${esc(C.name)}'s screen</h2>
+<p>${esc(C.name)} will only see their own screen on this device. Choose a PIN that only you know; you'll need it to unlock.</p>
+<form id="fL"><div class="two"><div><label for="lP1">PIN (4 to 8 digits)</label><input id="lP1" inputmode="numeric" pattern="[0-9]{4,8}" required autocomplete="off" type="password"></div><div><label for="lP2">PIN again</label><input id="lP2" inputmode="numeric" required autocomplete="off" type="password"></div></div>
+<details style="margin-top:14px"><summary style="cursor:pointer;font-weight:700">Stop them leaving the app too (recommended)</summary>
+<p style="font-size:15px"><b>iPhone or iPad:</b> Settings → Accessibility → Guided Access. Turn it on and set a passcode. Open Porchlight, then triple-click the side button (or Home button) and tap Start. Triple-click again and enter the passcode to end it.</p>
+<p style="font-size:15px"><b>Android:</b> Settings → Security (or Security &amp; privacy → More) → App pinning, and turn it on. Open Porchlight, open your recent apps, tap the app's icon and choose Pin. Menu names vary a little by phone.</p></details>
+<div class="acts"><button type="button" data-a="close">Cancel</button><button class="pri">Lock</button></div></form>`);
+document.getElementById('fL').onsubmit=async e=>{e.preventDefault();const a=document.getElementById('lP1'),b=document.getElementById('lP2');
+  b.setCustomValidity(a.value===b.value?'':"The PINs don't match");if(!b.reportValidity())return;
+  LOCK={cur:C.id,h:await pinHash(a.value)};try{localStorage.setItem('pl-lock',JSON.stringify(LOCK))}catch(err){}closeM();view='p';render();toast('Locked',`This device now shows only ${C.name}'s screen.`)}}
+function unlockForm(){openM(`<h2>Unlock</h2><form id="fU"><label for="uP">Parent PIN</label><input id="uP" inputmode="numeric" type="password" autocomplete="off" required>
+<p class="muted" id="uErr" style="color:var(--coral);min-height:1.4em;margin:6px 0 0"></p><div class="acts"><button type="button" data-a="close">Cancel</button><button class="pri">Unlock</button></div></form>`);
+document.getElementById('fU').onsubmit=async e=>{e.preventDefault();if(await pinHash(document.getElementById('uP').value)!==LOCK.h){document.getElementById('uErr').textContent="That PIN isn't right.";return}
+  LOCK=null;try{localStorage.removeItem('pl-lock')}catch(err){}closeM();view='c';render()}}
+async function pinHash(pin){const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('porchlight-lock:'+pin));return [...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,'0')).join('')}
+function personForm(){openM(`<h2>Add someone</h2><form id="fP">
+<fieldset class="kind"><legend class="muted" style="font-size:14px;margin-bottom:6px">Who is this for?</legend>
+<label class="chk"><input type="radio" name="nK" value="adult" checked>An adult I help care for</label>
+<label class="chk"><input type="radio" name="nK" value="child">My child</label></fieldset>
+<p class="muted" id="nKd" style="font-size:14px;margin:8px 0 0">A parent, spouse, relative, friend or client. They get their own simple screen.</p>
+<div class="two"><div><label for="nN">Name shown on their screen</label><input id="nN" required placeholder="Dad, Aunt Rose, Mr. Lee"></div><div><label for="nF">Full name</label><input id="nF"></div></div>
+<label for="nR">How you're connected (optional)</label><input id="nR" placeholder="Parent, spouse, client, neighbor…">
+<div id="nKp" hidden><label for="nPh">Your phone number</label><input id="nPh" inputmode="tel" autocomplete="tel" placeholder="So they can call or text you from their screen"></div>
+<div class="acts"><button type="button" data-a="close">Cancel</button><button class="pri">Add</button></div></form>`);
+const kd=()=>document.querySelector('#fP [name=nK]:checked').value==='child';
+document.querySelectorAll('#fP [name=nK]').forEach(r=>r.onchange=()=>{const k=kd();
+  document.getElementById('nKd').textContent=k?"Chores, school and activities, quick messages to you, and a locked-down screen with only the people you choose.":'A parent, spouse, relative, friend or client. They get their own simple screen.';
+  document.getElementById('nN').placeholder=k?'Ava, Max':'Dad, Aunt Rose, Mr. Lee';document.getElementById('nR').placeholder=k?'Son, daughter, grandchild…':'Parent, spouse, client, neighbor…';document.getElementById('nKp').hidden=!k});
+document.getElementById('fP').onsubmit=e=>{e.preventDefault();const v=id=>document.getElementById(id).value.trim();const p=blankPerson(v('nN'),v('nF')||v('nN'),v('nR'));
+  if(kd()){kidDefaults(p);p.contacts.push({name:S.me,role:'Parent',phone:v('nPh')})}else
+  p.contacts.push({name:S.me,role:'Caregiver',phone:''});
+  if(LIVE){closeM();LIVE.createPerson(p);return}
+  S.people.push(p);S.cur=p.id;C=p;act(`${S.me} added ${p.name} to Porchlight`);tab='info';closeM();render()}}
+function sendMsg(text,from=S.me){C.msgs.unshift({id:uid(),from,text,ts:Date.now(),ack:false});act(`${from} sent a message to ${C.name}`)}
+
+function toast(head,body){const t=document.createElement('div');t.className='toast';t.innerHTML=`<b>${esc(head)}</b>${esc(body)}`;document.getElementById('toasts').append(t);setTimeout(()=>t.remove(),4200)}
+let gStep='start';
+function rGate(){
+  if(LIVE){LIVE.gate();return}
+  const g=document.getElementById('gate');g.classList.toggle('on',!S.signedIn);if(S.signedIn)return;
+  const logo=`<div class="brand">Porchlight</div>`;
+  const lock=`<div class="lock"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2" fill="var(--ind)"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="var(--ind)" stroke-width="2.5"/></svg><span>Care details are encrypted on your device before they're saved. Porchlight's server can't read them.</span></div>`;
+  let h;
+  if(gStep==='start')h=`${logo}<h1 id="gH"><span class="nb">Care for Someone,</span> <span class="nb">Together</span></h1><p class="lead">Share a calendar, medicines and reminders with everyone who helps.</p>
+   <div class="sso"><button class="apl" data-a="sso" data-p="Apple">Continue with Apple</button><button data-a="sso" data-p="Google">Continue with Google</button><button class="ghost" data-a="sso" data-p="email">Continue with email</button></div>
+   <div class="or">or</div><div class="sso"><button class="ghost" data-a="gJoin">I have an invite code</button></div>${lock}
+   <p class="fine">Prototype: any button signs you in as the sample caregiver, Sarah. The real app uses Apple's and Google's official sign-in buttons.</p>
+   <p class="fine" style="text-align:center"><a href="https://porchlight.timothy-cronin.workers.dev/privacy" style="color:inherit">Privacy policy</a></p>`;
+  else if(gStep==='join')h=`${logo}<h1 id="gH">Join a Care Team</h1><p class="lead">Enter the code from your invite text or email.</p>
+   <label for="gCode">Invite code</label><input id="gCode" placeholder="e.g. MAPLE-4821" autocomplete="off"><div class="sso" style="margin-top:14px"><button class="pri" data-a="gJoinGo">Join</button><button class="ghost" data-a="gBack">Back</button></div>
+   <p class="fine">The invite also carries the team's encryption key, so you can read the shared care details as soon as you join.</p>`;
+  else h=`${logo}<h1 id="gH">Welcome, ${esc(S.me)}</h1><p class="lead">Signed in with ${esc(gStep)}. Who would you like to open?</p>
+   <div class="sso">${S.people.map(p=>`<button data-a="gPick" data-id="${esc(p.id)}">${esc(p.full)}${p.rel?' · '+esc(p.rel):''}</button>`).join('')}<button class="ghost" data-a="gPick" data-id="new">+ Someone new</button></div>
+   <p class="fine">Save your recovery code somewhere safe. It's the only way to unlock your team's data if everyone loses access.</p>`;
+  document.getElementById('gBox').innerHTML=h;
+}
