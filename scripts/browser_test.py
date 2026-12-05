@@ -10,8 +10,16 @@ results = []
 def ok(cond, msg):
     results.append(cond); print(("PASS " if cond else "FAIL ") + msg)
 
-def dev_sign_in(pg, name):
+def dev_sign_in(pg, name, check=False):
     pg.fill("#lDev", name); pg.click("form[data-f=dev] button")
+    try: pg.wait_for_selector("form[data-f=consent], [data-l=new], #parent:visible", timeout=15000)
+    except Exception: pass
+    if pg.is_visible("form[data-f=consent]"):
+        if check:
+            pg.click("form[data-f=consent] .pri"); time.sleep(0.4)
+            ok(pg.is_visible("form[data-f=consent]"), "Consent screen can't be skipped without ticking the box")
+        pg.check("#cHealth"); pg.click("form[data-f=consent] .pri")
+    elif check: ok(False, "Consent screen appears for a new account")
 
 def wait_text(pg, text, timeout=20000):
     try:
@@ -22,14 +30,17 @@ def wait_text(pg, text, timeout=20000):
 with sync_playwright() as p:
     b = p.chromium.launch()
     errors = []
+    outside = []
     def page(name):
         ctx = b.new_context(viewport={"width": 1200, "height": 900})
         pg = ctx.new_page(); pg.on("pageerror", lambda e: errors.append(f"{name}: {e}"))
+        pg.on("request", lambda r: outside.append(r.url) if not r.url.startswith(("http://127.0.0.1", "http://localhost", "data:", "blob:", "file:", "https://accounts.google.com/gsi/")) else None)
         return pg
 
     # --- Sarah sets up her mother ---
     sarah = page("Sarah"); sarah.goto(BASE)
-    sarah.wait_for_selector("#lDev"); dev_sign_in(sarah, "Sarah " + RUN)
+    sarah.wait_for_selector("#lDev")
+    dev_sign_in(sarah, "Sarah " + RUN, check=True)
     sarah.wait_for_selector("[data-l=new]"); sarah.click("[data-l=new]")
     sarah.fill("#nN", "Mom"); sarah.fill("#nF", "Margaret Doyle"); sarah.fill("#nR", "Mother"); sarah.click("#fP .pri")
     sarah.wait_for_selector("#recCode")
@@ -97,6 +108,11 @@ with sync_playwright() as p:
     pp = page("privacy"); pp.goto(BASE + "/privacy")
     ok(wait_text(pp, "Privacy Policy") and wait_text(pp, "Limited Use"), "Privacy policy page loads at /privacy")
     ok(sarah.is_visible("#acctLinks a[href='/privacy']"), "Privacy link is in the app sidebar")
+    ok(pp.is_visible("#health") and wait_text(pp, "My Health My Data"), "Privacy policy has a consumer health data section")
+    pp.wait_for_function("document.fonts.status === 'loaded'")
+    ok(pp.evaluate("[...document.fonts].some(f => f.family.includes('Lexend') && f.status === 'loaded')"), "Fonts load from Porchlight itself")
+    csp = (pp.request.get(BASE + "/privacy").headers.get("content-security-policy") or "")
+    ok("default-src 'self'" in csp and "frame-ancestors 'none'" in csp, "Pages send a policy that blocks outside trackers")
     sarah.click("[data-l=deleteMe]"); sarah.click("[data-l=deleteMeOk]")
     ok(wait_text(sarah, "Care for Someone"), "Deleting the account signs Sarah out")
     james.click("[data-tab=info]"); time.sleep(9); james.reload(); james.wait_for_selector("[data-tab=info]"); james.click("[data-tab=info]")
@@ -165,6 +181,7 @@ with sync_playwright() as p:
     demo.click("[data-a=sso][data-p=Google]"); demo.click("[data-a=gPick] >> nth=0"); demo.click("#vP")
     ok(demo.eval_on_selector_all(".note a.callb", "els => els.length") == 0, "In a desktop browser they stay hidden")
 
+    ok(not outside, "No page contacts any outside server" + ("" if not outside else ": " + ", ".join(sorted(set(u[:80] for u in outside)))))
     ok(not errors, "No script errors" + ("" if not errors else ": " + "; ".join(errors[:3])))
     for n, pg in [("sarah", sarah), ("james", james), ("mom", mom)]:
         pg.screenshot(path=f"/tmp/live_{n}.png", full_page=True)

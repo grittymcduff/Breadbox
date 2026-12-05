@@ -14,7 +14,7 @@ export async function start(PL) {
   const cfg = (await api.raw('GET', '/config')).out;
   document.title = cfg.appName;
   const entries = new Map(); // circleId -> { circle, base, local }
-  let user = null, locked = [], step = 'signin', gateKey = '', note = '', devLink = '';
+  let user = null, consent = null, locked = [], step = 'signin', gateKey = '', note = '', devLink = '';
   let saveTimer = null, saving = false, needRender = false, recipientShown = new Set();
 
   // ---------- links that open the app ----------
@@ -49,7 +49,7 @@ export async function start(PL) {
   }
   async function loadAll() {
     const me = await api.me();
-    user = me.user; locked = [];
+    user = me.user; consent = me.consent; locked = [];
     for (const c of me.circles) {
       if (entries.has(c.id)) continue;
       const key = await keyStore.get(c.id).catch(() => null);
@@ -154,6 +154,16 @@ export async function start(PL) {
       ${devLink ? `<p class="fine">Local testing: <a href="${esc(devLink)}">open the sign-in link</a></p>` : ''}<div class="sso"><button class="ghost" data-l="back">Use a different way</button></div>`;
     if (step === 'name') return `${logo}<h1 id="gH">What Should We Call You?</h1><p class="lead">The care team sees this name next to your updates.</p>${noteHtml()}
       <form data-f="name"><label for="lName">Your name</label><input id="lName" required maxlength="80" autocomplete="name"><div class="sso" style="margin-top:12px"><button class="pri">Continue</button></div></form>`;
+    if (step === 'consent') return `${logo}<h1 id="gH"><span class="nb">Before You Add</span> <span class="nb">Health Information</span></h1>
+      <p class="lead">${esc(cfg.appName)} stores the care details you and your team enter, which can include health information.</p>${noteHtml()}
+      <ul class="cons">
+        <li><b>What:</b> medicines, appointments, conditions, notes, contacts and anything else you type in, about yourself or the person you help.</li>
+        <li><b>Why:</b> only to show it to you and the people you invite, and to send the reminders you set up. Never sold, never used for ads.</li>
+        <li><b>How:</b> it's encrypted on your device before it's saved, so ${esc(cfg.appName)}'s server can't read it.</li>
+        <li><b>Your choice:</b> you can delete your account and its data at any time.</li>
+      </ul>
+      <form data-f="consent"><label class="agree"><input type="checkbox" required id="cHealth"> <span>I agree that ${esc(cfg.appName)} may store the health information I enter, as described in the <a href="/privacy#health" target="_blank" rel="noopener">privacy policy</a>. If I enter information about someone else, I have their permission or am authorized to manage their care.</span></label>
+      <div class="sso" style="margin-top:14px"><button class="pri">Agree and continue</button><button type="button" class="ghost" data-l="signout">No thanks, sign out</button></div></form>`;
     // home: choose who to open, add someone, or unlock on this device
     const people = [...entries.values()].map(e => e.local);
     return `${logo}<h1 id="gH">Welcome, ${esc(user.displayName)}</h1>${noteHtml()}
@@ -175,6 +185,7 @@ export async function start(PL) {
     note = '';
     await loadAll();
     if (!user.displayName) { step = 'name'; return PL.render(); }
+    if (!consent?.health?.current) { step = 'consent'; return PL.render(); }
     if (pendingInvite) await acceptPending();
     // anything locked on this device is unlocked from the welcome screen (sidebar button)
     step = S().people.length ? 'app' : 'home';
@@ -204,6 +215,10 @@ export async function start(PL) {
       if (f.dataset.f === 'name') {
         const n = f.querySelector('input').value.trim();
         await api.raw('PATCH', '/me', { displayName: n }); user.displayName = n; await signedIn(); return;
+      }
+      if (f.dataset.f === 'consent') {
+        await api.raw('PATCH', '/me', { consent: 'health:' + consent.version });
+        consent = { ...consent, health: { version: consent.version, current: true } }; await signedIn(); return;
       }
       if (f.dataset.f === 'unlock') {
         const id = f.dataset.id, key = await keyFromRecoveryCode(f.querySelector('input').value);

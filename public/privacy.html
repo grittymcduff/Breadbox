@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Porchlight privacy policy</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Lexend:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="preload" href="/fonts/atkinson-hyperlegible-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1422);--ink:light-dark(#1a2033,#eef1f8);--mute:light-dark(#5a6278,#a5adc4);--panel:light-dark(#f2f4f9,#182036);--line:light-dark(#dfe3ee,#2a3452);--ind:light-dark(#23408e,#8fa6ea)}
 *{box-sizing:border-box;min-width:0}
@@ -36,6 +36,7 @@ footer{color:var(--mute);font-size:15px;border-top:1px solid var(--line);margin-
 <li>Everything you enter about the person you care for, or your child (medicines, appointments, events, chores, goals, rewards, check-ins, messages, notes, contacts and patient portal links) is encrypted on your device before it's saved. Our server stores it scrambled and can't read it.</li>
 <li>To run your account we keep a small amount of readable information: how you signed in, your email address, the name you chose, and which care teams you belong to.</li>
 <li>No ads, no selling or renting your information, no analytics or tracking.</li>
+<li>We ask for your permission before you store any health information, and you can withdraw it at any time by deleting your account.</li>
 <li>You can leave a care team or delete your account at any time from inside the app.</li>
 </ul>
 </div>
@@ -47,9 +48,21 @@ footer{color:var(--mute);font-size:15px;border-top:1px solid var(--line);margin-
 <p>Each person you care for has their own care team with its own encryption key. The key is created on your device and shared only with people you invite. Invite links carry the key in a part of the link that browsers never send to a server. Care information is encrypted with that key before it leaves your device, so what we store is scrambled data we can't read, search, analyze or hand over in readable form.</p>
 <p>This also means we can't recover care information if every member of a care team loses their key. That's why the app gives the team a recovery code to keep somewhere safe.</p>
 
+<h2 id="health">Consumer health data</h2>
+<p>This section is our consumer health data privacy policy under laws such as Washington's My Health My Data Act, Connecticut's data privacy law and Nevada's consumer health data law.</p>
+<ul>
+<li><b>What we collect:</b> any health information you or your care team choose to enter, such as medicines and doses, appointments, conditions, care notes, providers and patient portal links. We don't collect health data from any other source, and we don't collect precise location.</li>
+<li><b>Why:</b> only to store it for you, show it to the people on your care team, and run the reminders and features you use. We never use it for advertising, profiling or AI training.</li>
+<li><b>How it's protected:</b> it's encrypted on your device before it's saved, so we can't read it. Only your care team holds the key.</li>
+<li><b>Who it's shared with:</b> only the care team members you invite. We don't sell health data or share it with any third party. Cloudflare stores it for us in encrypted form only.</li>
+<li><b>Your consent:</b> before you can add anyone or join a care team, the app asks you to agree to this. We record which version of the wording you agreed to and when. If you enter information about someone else, you confirm that you have their permission or are authorized to manage their care (or that you're their parent or guardian).</li>
+<li><b>Your rights:</b> you can see all of it in the app at any time, change or delete it there, delete your account (which withdraws your consent), or email us to ask what we hold, who it was shared with, or to delete it. We'll answer within 45 days. If we turn down a request, you can appeal by replying to our answer, and we'll respond within 45 days of the appeal. If you're still not satisfied, you can contact your state attorney general.</li>
+</ul>
+
 <h2>Information we store in readable form</h2>
 <ul>
 <li><b>Your account:</b> the service you signed in with (for example Google), the account ID that service gives us, your email address, the name you chose to show your care team, and when you joined.</li>
+<li><b>Your consent:</b> that you agreed to how we store health information, which version of the wording you saw, and when.</li>
 <li><b>Care team membership:</b> which care teams you belong to, your role in each (such as caregiver or view only), the name shown to the team, and when you joined.</li>
 <li><b>Invites:</b> the role offered, when it was created, used and expires, and who used it. The key inside an invite is stored in a form we can't open.</li>
 <li><b>Sign-in links</b> (if email sign-in is offered): a scrambled copy of the link, kept for 15 minutes.</li>
@@ -73,7 +86,7 @@ footer{color:var(--mute);font-size:15px;border-top:1px solid var(--line);margin-
 <h2>Services we rely on</h2>
 <ul>
 <li><b>Cloudflare</b> hosts the app and its database. Like any web host, it handles technical details of each visit, such as IP addresses, to deliver the site and protect it from abuse.</li>
-<li><b>Google</b> provides Google sign-in and the fonts the app uses. When a page loads those, Google receives your IP address and browser details, under Google's own privacy policy.</li>
+<li><b>Google</b> provides Google sign-in. Google's sign-in button is loaded only on the sign-in screen, and Google then receives your IP address and browser details under Google's own privacy policy. Everything else, including the app's fonts, is served by Porchlight itself.</li>
 </ul>
 
 <h2>Who can see what</h2>

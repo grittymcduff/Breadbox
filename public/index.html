@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Porchlight prototype</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Lexend:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="preload" href="/fonts/atkinson-hyperlegible-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
 <style>
 /* VOICE: calm, warm, trustworthy; clinical clarity without coldness
    IDEA: a porch light left on: someone is watching out for you, from near or far
@@ -312,6 +312,8 @@ label{font-weight:700;font-size:14px;display:block;margin:10px 0 4px}
 .sso .tryLink:hover{background:light-dark(#f2f4f9,#1b2440)}
 .sso .apl{background:light-dark(#000,#fff);color:light-dark(#fff,#000);border-color:transparent}
 .or{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:14px;margin:16px 0}.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.cons{margin:0 0 16px;padding-left:20px;line-height:1.5;font-size:15px}.cons li{margin:0 0 6px}
+.gbox .agree{color:var(--ink);display:flex;gap:12px;align-items:flex-start;font:400 15px/1.45 'Atkinson Hyperlegible',system-ui,sans-serif;border:1px solid var(--line);background:light-dark(#f2f4f9,#1b2440);border-radius:12px;padding:12px 14px}.gbox .agree input{width:22px;height:22px;min-height:0;padding:0;border-radius:4px;flex:none;margin:1px 0 0;accent-color:var(--ind)}.gbox .agree a{color:light-dark(var(--ind),#a9b9ff)}
 .fine{font-size:13px;color:var(--mute);margin-top:18px}
 .lock{display:flex;gap:10px;align-items:flex-start;background:light-dark(#f2f4f9,#1b2440);color:var(--ink);border-radius:12px;padding:12px 14px;margin-top:20px;font-size:14px;line-height:1.45}
 .lock svg{flex:none;margin-top:2px}

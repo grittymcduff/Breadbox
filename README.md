@@ -100,3 +100,8 @@ Families with a shared wall display (Skylight and similar) or who live in Google
 - Email sign-in links aren't emailed yet (phase 2). Locally the link is shown on screen.
 - Changes reach other people within about 8 seconds (polling). Instant updates can come later with WebSockets.
 - Rate limiting on sign-in endpoints before public launch.
+
+## Privacy rules for contributors
+
+- **Health-data consent.** Nobody can create or join a care circle, or save care data, until they've agreed to the health-data consent screen. The server records the wording version (`CONSENT_VERSION` in `src/worker.js`) and the time. If you change the wording, bump the version: everyone is asked again on next sign-in.
+- **No trackers, ever.** No analytics, ad pixels, session recorders or third-party embeds. `public/_headers` sets a Content-Security-Policy that only allows Porchlight itself plus Google and Apple sign-in, so the browser blocks anything else. Fonts are self-hosted in `public/fonts` (SIL Open Font License).

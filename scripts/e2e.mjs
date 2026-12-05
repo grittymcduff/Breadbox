@@ -17,6 +17,18 @@ const expectError = async (p, status) => { try { await p; return false; } catch 
 const sarah = await signIn('Sarah'), james = await signIn('James'), linda = await signIn('Linda');
 ok((await sarah.me()).user.displayName === 'Sarah', 'Sarah signs in');
 
+// Nobody can store health information before agreeing to it
+const fresh = await signIn('Fresh ' + Date.now());
+const meFresh = await fresh.me();
+ok(meFresh.consent.health === null && !!meFresh.consent.version, 'New account starts without health-data consent');
+ok(await expectError(fresh.createCircle({ name: 'X', log: {} }), 403), 'Creating a circle without consent is refused');
+ok(await expectError(fresh.raw('PATCH', '/me', { consent: 'health:1999-01-01' }), 400), 'Outdated consent wording is rejected');
+const agree = async a => { const v = (await a.me()).consent.version; await a.raw('PATCH', '/me', { consent: 'health:' + v }); };
+await agree(fresh);
+ok((await fresh.me()).consent.health?.current === true, 'Consent is recorded with its wording version and time');
+await fresh.raw('DELETE', '/me');
+for (const a of [sarah, james, linda]) await agree(a);
+
 const circle = await sarah.createCircle({ name: 'Margaret', meds: [{ name: 'Lisinopril', times: ['08:00'] }], log: {} });
 ok(circle.version === 1, 'Sarah creates a circle and saves the first version');
 

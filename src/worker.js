@@ -14,6 +14,7 @@ const CAN_INVITE = new Set(['owner', 'caregiver']);
 const SESSION_DAYS = 30;
 const MAX_BLOB = 1_500_000; // characters of base64 ciphertext
 const COOKIE = 'pl_session';
+const CONSENT_VERSION = '2026-12-04'; // bump when the consent wording changes
 
 // ---------- small helpers ----------
 class HttpError extends Error { constructor(status, msg) { super(msg); this.status = status; } }
@@ -40,7 +41,7 @@ const str = (v, max, name) => {
 // ---------- first-run setup ----------
 // The database tables and the session-signing key are created automatically
 // the first time the server runs, so deploying needs no manual steps.
-const SCHEMA_VERSION = '1';
+const SCHEMA_VERSION = '2';
 let ready = null;
 function ensureReady(env) {
   ready ??= (async () => {
@@ -150,10 +151,22 @@ async function signInDev(req, env) {
 // ---------- account ----------
 async function getMe(user, env) {
   const { results } = await env.DB.prepare('SELECT circle_id AS id, role, display_name AS displayName FROM members WHERE user_id = ? ORDER BY joined_at, rowid').bind(user.id).all();
-  return json({ user: publicUser(user), circles: results });
+  const c = await env.DB.prepare("SELECT version, agreed_at FROM consents WHERE user_id = ? AND kind = 'health'").bind(user.id).first();
+  return json({ user: publicUser(user), circles: results,
+    consent: { health: c ? { version: c.version, agreedAt: c.agreed_at, current: c.version === CONSENT_VERSION } : null, version: CONSENT_VERSION } });
+}
+// Health data may only be stored after the person has agreed to it.
+async function requireConsent(env, user) {
+  const c = await env.DB.prepare("SELECT 1 FROM consents WHERE user_id = ? AND kind = 'health'").bind(user.id).first();
+  if (!c) throw new HttpError(403, 'Please agree to how Porchlight stores health information first');
 }
 async function patchMe(req, user, env) {
-  const { displayName } = await body(req);
+  const { displayName, consent } = await body(req);
+  if (consent !== undefined) {
+    if (consent !== 'health:' + CONSENT_VERSION) throw new HttpError(400, 'Unknown consent');
+    await env.DB.prepare("INSERT OR REPLACE INTO consents (user_id, kind, version, agreed_at) VALUES (?, 'health', ?, ?)").bind(user.id, CONSENT_VERSION, now()).run();
+    if (displayName === undefined) return json({ ok: true });
+  }
   const n = str(displayName, 80, 'name');
   await env.DB.batch([
     env.DB.prepare('UPDATE users SET display_name = ? WHERE id = ?').bind(n, user.id),
@@ -171,6 +184,7 @@ async function deleteMe(user, env) {
     else stmts.push(env.DB.prepare('DELETE FROM circles WHERE id = ?').bind(circle_id)); // nobody left to look after it
   }
   stmts.push(env.DB.prepare('DELETE FROM members WHERE user_id = ?').bind(user.id));
+  stmts.push(env.DB.prepare('DELETE FROM consents WHERE user_id = ?').bind(user.id));
   stmts.push(env.DB.prepare('DELETE FROM users WHERE id = ?').bind(user.id));
   await env.DB.batch(stmts);
   return json({ deleted: true }, 200, { 'set-cookie': `${COOKIE}=; Path=/; Max-Age=0` });
@@ -187,6 +201,7 @@ function blob(b) {
 }
 async function createCircle(req, user, env) {
   await body(req);
+  await requireConsent(env, user);
   const id = crypto.randomUUID(), t = now();
   await env.DB.batch([
     env.DB.prepare('INSERT INTO circles (id, created_by, created_at) VALUES (?, ?, ?)').bind(id, user.id, t),
@@ -208,6 +223,7 @@ async function saveCircle(req, id, user, env) {
   const role = await membership(env, id, user.id);
   if (!CAN_WRITE.has(role)) throw new HttpError(403, 'View-only members cannot make changes');
   const b = await body(req);
+  await requireConsent(env, user);
   const { iv, ciphertext } = blob(b);
   const base = Number(b.baseVersion);
   if (!Number.isInteger(base)) throw new HttpError(400, 'baseVersion required');
@@ -264,6 +280,7 @@ async function createInvite(req, id, user, env) {
 }
 async function acceptInvite(req, inviteId, user, env) {
   const { displayName } = await body(req);
+  await requireConsent(env, user);
   const inv = await env.DB.prepare('SELECT * FROM invites WHERE id = ?').bind(inviteId).first();
   if (!inv || inv.expires_at < now()) throw new HttpError(404, 'This invite has expired. Ask for a new one.');
   if (inv.used_by && inv.used_by !== user.id) throw new HttpError(410, 'This invite was already used. Ask for a new one.');
