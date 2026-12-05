@@ -36,6 +36,16 @@ export async function decryptJSON(key, { iv, ciphertext }, circleId = '') {
   return JSON.parse(dec.decode(pt));
 }
 
+// Files (document vault): bound to the circle and the document id so a blob can't be swapped for another.
+export async function encryptBytes(key, bytes, circleId, docId) {
+  const iv = rand(12);
+  const ct = await subtle.encrypt({ name: 'AES-GCM', iv, additionalData: enc.encode('cc1doc:' + circleId + ':' + docId) }, key, bytes);
+  return { iv: toB64(iv), ciphertext: toB64(ct) };
+}
+export async function decryptBytes(key, { iv, ciphertext }, circleId, docId) {
+  return new Uint8Array(await subtle.decrypt({ name: 'AES-GCM', iv: fromB64(iv), additionalData: enc.encode('cc1doc:' + circleId + ':' + docId) }, key, fromB64(ciphertext)));
+}
+
 // ---- invites ----
 async function inviteWrapKey(secret) {
   const base = await subtle.importKey('raw', secret, 'HKDF', false, ['deriveKey']);

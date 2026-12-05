@@ -6,7 +6,7 @@ function render(){
   rGate();
   if(!S.people.length)return; // live mode with nobody added yet: the sign-in screen stays up
   if(LOCK&&S.people.some(p=>p.id===LOCK.cur)){S.cur=LOCK.cur;view='p'}
-  C=P();S.cur=C.id;LIVE?.beforeRender(C);
+  C=P();S.cur=C.id;LIVE?.beforeRender(C);ensureShared(C);
   if(LOCK&&LOCK.cur===C.id)view='p';
   const sw=document.querySelector('.top .sw');
   if(LOCK&&LOCK.cur===C.id){sw.style.display='none';sw.dataset.locked='1'}else if(sw.dataset.locked){sw.dataset.locked='';if(!LIVE)sw.style.display=''}
@@ -22,7 +22,7 @@ function render(){
   document.getElementById('vC').setAttribute('aria-pressed',view==='c');document.getElementById('vP').setAttribute('aria-pressed',view==='p');
   document.getElementById('vP').textContent=C.name+"'s view";
   const low=C.meds.filter(m=>daysLeft(m)<=7).length;document.getElementById('refBadge').innerHTML=low?`<span class="pill">${low}</span>`:'';
-  document.querySelectorAll('.nav [data-tab]').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===tab));
+  document.querySelectorAll('.nav [data-tab]').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===tab));navBadges();
   if(view==='c')document.getElementById('cgMain').innerHTML=R[tab]();
   else{const par=document.getElementById('parent');par.style.setProperty('--z',zoom);
     const lk=kid?C.look||{}:{};par.style.colorScheme=lk.mode==='light'||lk.mode==='dark'?lk.mode:'';

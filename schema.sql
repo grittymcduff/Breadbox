@@ -80,3 +80,17 @@ CREATE TABLE IF NOT EXISTS consents (
   agreed_at   INTEGER NOT NULL,
   PRIMARY KEY (user_id, kind)
 );
+
+-- Document vault: photos and PDFs (insurance card, power of attorney...).
+-- Encrypted on the device with the circle's key; the server can't open them.
+-- Titles and file types live in the circle's encrypted data, not here.
+CREATE TABLE IF NOT EXISTS docs (
+  circle_id   TEXT NOT NULL REFERENCES circles(id) ON DELETE CASCADE,
+  id          TEXT NOT NULL,
+  iv          TEXT NOT NULL,
+  ciphertext  TEXT NOT NULL,
+  size        INTEGER NOT NULL,
+  created_by  TEXT NOT NULL,
+  created_at  INTEGER NOT NULL,
+  PRIMARY KEY (circle_id, id)
+);

@@ -1,7 +1,7 @@
 // End-to-end check against a running local server (npm run dev).
 // Two people: Sarah creates a circle for Margaret, invites James, both edit.
 import { createApi } from '../public/js/api.js';
-import { recoveryCode, keyFromRecoveryCode, decryptJSON, parseInviteLink } from '../public/js/vault.js';
+import { recoveryCode, keyFromRecoveryCode, decryptJSON, parseInviteLink, encryptBytes, decryptBytes } from '../public/js/vault.js';
 
 const BASE = process.env.BASE || 'http://127.0.0.1:8787';
 let failures = 0;
@@ -77,6 +77,20 @@ let typo = false; try { await keyFromRecoveryCode(code.slice(0, 10) + swap + cod
 ok(typo, 'A typo in the recovery code is caught');
 
 // Members and ownership
+// Document vault: encrypted on the device, the server stores only ciphertext
+const photo = new TextEncoder().encode('pretend this is a photo of the insurance card: MEMBER ID 12345');
+await sarah.raw('PUT', `/circles/${circle.id}/docs/doc_insurance1`, await encryptBytes(circle.key, photo, circle.id, 'doc_insurance1'));
+const stored = (await james.raw('GET', `/circles/${circle.id}/docs/doc_insurance1`)).out;
+ok(!JSON.stringify(stored).includes('12345') && !JSON.stringify(stored).includes('MEMBER'), 'The server copy of a document is unreadable');
+ok(new TextDecoder().decode(await decryptBytes(jc.key, stored, circle.id, 'doc_insurance1')).includes('MEMBER ID 12345'), 'Another caregiver can open the document');
+let swapped = true; try { await decryptBytes(jc.key, stored, circle.id, 'doc_other0001'); } catch { swapped = false; }
+ok(!swapped, 'A document cannot be passed off under another id');
+ok(await expectError(linda.raw('PUT', `/circles/${circle.id}/docs/doc_linda001`, { iv: 'a', ciphertext: 'b' }), 403), 'A viewer cannot add documents');
+ok(await expectError(sarah.raw('PUT', `/circles/${circle.id}/docs/doc_big00001`, { iv: 'a', ciphertext: 'x'.repeat(1_900_000) }), 400), 'Oversized documents are refused');
+ok(await expectError(sarah.raw('GET', `/circles/${circle.id}/docs/..%2Fetc`), 400), 'Bad document ids are refused');
+await james.raw('DELETE', `/circles/${circle.id}/docs/doc_insurance1`);
+ok(await expectError(sarah.raw('GET', `/circles/${circle.id}/docs/doc_insurance1`), 404), 'A deleted document is gone');
+
 const members = (await sarah.raw('GET', `/circles/${circle.id}`)).out.members;
 ok(members.map(m => m.role).join() === 'owner,caregiver,viewer', 'Member list shows roles');
 const jamesId = members.find(m => m.displayName === 'James').userId;

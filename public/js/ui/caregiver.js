@@ -21,7 +21,7 @@ function upMsgCards(){
 function rOverviewKid(){
   const ch=choresOn(today),dn=ch.filter(c=>choreDone(today,c.id)).length,plans=todayPlans(),unseen=C.msgs.filter(m=>!fromKid(m)&&!m.ack).length;
   const nextEv=C.events.map(e=>({e,n:nextOcc(e,ds(addD(T,1)))})).filter(x=>x.n).sort((a,b)=>a.n.localeCompare(b.n))[0];
-  return `${glance()}<div class="hd"><div><h1>${esc(C.name)} today</h1><p class="sub">${T.toLocaleDateString(LOC(),{weekday:'long',month:'long',day:'numeric'})}</p></div>
+  return `${glance()}${sinceCard()}<div class="hd"><div><h1>${esc(C.name)} today</h1><p class="sub">${T.toLocaleDateString(LOC(),{weekday:'long',month:'long',day:'numeric'})}</p></div>
   <div class="hdacts"><button class="evb" data-a="newEvent">Add event</button><button class="pri" data-a="newChore">Add chore</button></div></div>
   ${upMsgCards()}
   ${dealCards()}
@@ -85,7 +85,7 @@ function rOverview(){
   if(isKid())return rOverviewKid();
   const d=doses(today),tk=d.filter(x=>x.st==='ok').length,miss=d.filter(x=>x.st==='bad');
   const low=C.meds.filter(m=>daysLeft(m)<=7),up=upcoming(),unread=C.msgs.filter(m=>!fromKid(m)&&!m.ack).length;
-  return `${glance()}<div class="hd"><div><h1>${esc(C.name)} today</h1><p class="sub">${T.toLocaleDateString(LOC(),{weekday:'long',month:'long',day:'numeric'})}</p></div>
+  return `${glance()}${sinceCard()}<div class="hd"><div><h1>${esc(C.name)} today</h1><p class="sub">${T.toLocaleDateString(LOC(),{weekday:'long',month:'long',day:'numeric'})}</p></div>
   <div class="hdacts"><button class="evb" data-a="newEvent">Add event</button><button class="pri" data-a="newAppt">Add appointment</button></div></div>
   ${miss.map(x=>`<div class="alert"><b>${esc(x.m.name)} ${fmtT(x.t)} not marked taken.</b> <button class="ghost" data-a="nudge" data-k="${x.k}">Send ${esc(C.name)} a reminder</button></div>`).join('')}
   ${headsUps().map(({e,n,dt})=>`<div class="heads"><span><span class="etag">${esc(EV[e.type]?.label||'Event')}</span><b>${esc(e.title)}</b> is ${inTxt(dt)} (${esc(dayLbl(n))}). ${esc(e.task)}${EV[e.type]?.mail?` <b>Mail by ${esc(dayLbl(mailBy(n)))}.</b>`:''}</span><button class="ghost" data-a="evDone" data-id="${e.id}" data-n="${n}">Mark handled</button></div>`).join('')}
@@ -119,7 +119,7 @@ const remTxt=m=>m>=1440?(m/1440)+' day before':m>=60?(m/60)+' hr before':m+' min
 const evRow=e=>`<div class="msg"><span class="etag">${esc(EV[e.type]?.label||'Event')}</span><b>${esc(e.title)}</b><br><span class="muted">${esc(REP[e.repeat])}${e.time?' · '+fmtT(e.time):' · All day'}</span>${e.task?`<br>${esc(e.task)}`:''}<div class="tags"><span class="tag">Heads-up ${e.lead} days before</span>${EV[e.type]?.mail?`<span class="tag">Shows a mail-by date</span>`:''}</div>
 <div class="acts" style="margin-top:8px"><button data-a="editEvent" data-id="${e.id}">Edit</button><button class="ghost" data-a="delEvent" data-id="${e.id}">Delete</button></div></div>`;
 const apptRow=a=>`<div class="msg"><b>${fmtT(a.time)} · ${esc(a.title)}</b><br><span class="muted">${esc(a.place)}</span>${a.notes?`<br>${esc(a.notes)}`:''}<div class="tags"><span class="tag">Reminder ${remTxt(a.remind)}</span></div>
-<div class="acts" style="margin-top:8px"><button data-a="editAppt" data-id="${a.id}">Edit</button><button data-a="remindNow" data-id="${a.id}">Remind ${esc(C.name)} now</button><button class="ghost" data-a="delAppt" data-id="${a.id}">Delete</button></div></div>`;
+<div class="acts" style="margin-top:8px"><button data-a="editAppt" data-id="${a.id}">Edit</button><button data-a="remindNow" data-id="${a.id}">Remind ${esc(C.name)} now</button><button data-a="shVisit" data-id="${a.id}">Visit summary</button><button class="ghost" data-a="delAppt" data-id="${a.id}">Delete</button></div></div>`;
 function rMeds(){
   return `<div class="hd"><div><h1>Medications</h1><p class="sub">Schedules show on ${esc(C.name)}'s screen as simple "I took it" buttons.</p></div><button class="pri" data-a="newMed">Add medication</button></div>
   ${C.meds.length?'':'<div class="card" style="margin-bottom:18px"><p class="muted" style="margin:0">No medications yet. Add one and it shows up on their screen right away.</p></div>'}<div class="grid">${C.meds.map(m=>{const dl=daysLeft(m),pct=Math.min(100,dl/30*100);return `<div class="card med"><div><h2>${esc(m.name)}</h2><span class="muted">${esc(m.dose)} · ${esc(m.purpose)}</span>
@@ -147,13 +147,13 @@ function rMsgs(){
 }
 function rInfo(){
   const kid=isKid();
-  return `<div class="hd"><div><h1>${kid?'Info':'Care info'} for ${esc(C.full)}</h1><p class="sub">${kid?`School, health and family details in one place, plus who ${esc(C.name)} can call. Saves as you type.`:'Everything the care team or a new helper needs in one place. Saves as you type.'}</p></div></div>
+  return `<div class="hd"><div><h1>${kid?'Info':'Care info'} for ${esc(C.full)}</h1><p class="sub">${kid?`School, health and family details in one place, plus who ${esc(C.name)} can call. Saves as you type.`:'Everything the care team or a new helper needs in one place. Saves as you type.'}</p></div><div class="hdacts"><button data-a="shER">Emergency sheet</button>${kid?'':'<button data-a="shVisit">Doctor visit summary</button>'}</div></div>
   <div class="cols"><div class="card"><div class="two"><div><label for="pN">Name shown on their screen</label><input id="pN" data-pf="name" value="${esc(C.name)}"></div><div><label for="pF">Full name</label><input id="pF" data-pf="full" value="${esc(C.full)}"></div></div>
   <label for="pR">How you're connected (optional)</label><input id="pR" data-pf="rel" value="${esc(C.rel)}" placeholder="${kid?'Son, daughter, grandchild…':'Parent, spouse, client, neighbor…'}">
   ${kid?`<label class="chk" style="margin-top:12px;border-radius:12px"><input type="checkbox" data-a="toggleMeds" ${C.useMeds?'checked':''}>Track medicines for ${esc(C.name)} (shows the Medications tab)</label>`:''}
   ${Object.entries(C.info).map(([k,v])=>`<label for="i-${esc(k)}">${esc(k)}</label><textarea id="i-${esc(k)}" data-info="${esc(k)}" rows="2">${esc(v)}</textarea>`).join('')}
   <div class="acts" style="margin-top:16px"><button class="ghost" data-a="delPerson" style="color:var(--coral)">Remove ${esc(C.name)} from Porchlight</button></div></div>
-  <div><div class="card" style="margin-bottom:18px"><h2>Patient portals</h2><p class="muted" style="margin-top:-6px;font-size:14px">Links to ${esc(C.name)}'s MyChart or other health portals. Each health system usually has its own.</p>
+  <div>${docsCard()}<div class="card" style="margin-bottom:18px"><h2>Patient portals</h2><p class="muted" style="margin-top:-6px;font-size:14px">Links to ${esc(C.name)}'s MyChart or other health portals. Each health system usually has its own.</p>
   <div class="soonb"><span class="soont">Coming soon</span><span><b>MyChart sync.</b> Connect ${esc(C.name)}'s MyChart once and Porchlight will bring in their medicine list and allergies automatically, with their permission.</span></div>
   ${(C.portals??=[]).map(p=>`<div class="ctc"><span><b>${esc(p.name)}</b>${p.note?`<br><span class="muted" style="font-size:14px">${esc(p.note)}</span>`:''}<br><a href="${esc(safeUrl(p.url))}" target="_blank" rel="noopener noreferrer" style="color:var(--indt);font-weight:700;overflow-wrap:anywhere">Open ${esc(hostOf(p.url))} ↗</a></span><button class="ghost" data-a="delPortal" data-id="${esc(p.id)}" style="align-self:start">Remove</button></div>`).join('')||'<p class="muted" style="margin:0 0 6px">None added yet.</p>'}
   <div class="two"><div><label for="ptN">Name</label><input id="ptN" placeholder="Hartford HealthCare MyChart"></div><div><label for="ptU">Web address</label><input id="ptU" inputmode="url" placeholder="https://mychart..."></div></div>

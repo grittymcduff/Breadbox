@@ -13,6 +13,8 @@ const CAN_WRITE = new Set(['owner', 'caregiver', 'aide', 'recipient']);
 const CAN_INVITE = new Set(['owner', 'caregiver']);
 const SESSION_DAYS = 30;
 const MAX_BLOB = 1_500_000; // characters of base64 ciphertext
+const MAX_DOC = 1_850_000;  // one encrypted document (about 1.35 MB before encryption); D1 rows top out at 2 MB
+const MAX_DOCS = 60;       // documents per circle
 const COOKIE = 'pl_session';
 const CONSENT_VERSION = '2026-12-04'; // bump when the consent wording changes
 
@@ -41,7 +43,7 @@ const str = (v, max, name) => {
 // ---------- first-run setup ----------
 // The database tables and the session-signing key are created automatically
 // the first time the server runs, so deploying needs no manual steps.
-const SCHEMA_VERSION = '2';
+const SCHEMA_VERSION = '3';
 let ready = null;
 function ensureReady(env) {
   ready ??= (async () => {
@@ -181,7 +183,7 @@ async function deleteMe(user, env) {
   for (const { circle_id } of owned) {
     const heir = await env.DB.prepare("SELECT user_id FROM members WHERE circle_id = ? AND user_id != ? AND role = 'caregiver' ORDER BY joined_at LIMIT 1").bind(circle_id, user.id).first();
     if (heir) stmts.push(env.DB.prepare("UPDATE members SET role = 'owner' WHERE circle_id = ? AND user_id = ?").bind(circle_id, heir.user_id));
-    else stmts.push(env.DB.prepare('DELETE FROM circles WHERE id = ?').bind(circle_id)); // nobody left to look after it
+    else stmts.push(env.DB.prepare('DELETE FROM docs WHERE circle_id = ?').bind(circle_id), env.DB.prepare('DELETE FROM circles WHERE id = ?').bind(circle_id)); // nobody left to look after it
   }
   stmts.push(env.DB.prepare('DELETE FROM members WHERE user_id = ?').bind(user.id));
   stmts.push(env.DB.prepare('DELETE FROM consents WHERE user_id = ?').bind(user.id));
@@ -236,10 +238,38 @@ async function saveCircle(req, id, user, env) {
   }
   return json({ version: r.version });
 }
+// ---------- document vault ----------
+const docId = d => { if (!/^[A-Za-z0-9_-]{8,40}$/.test(d)) throw new HttpError(400, 'Invalid document id'); return d; };
+async function putDoc(req, id, d, user, env) {
+  const role = await membership(env, id, user.id);
+  if (!CAN_WRITE.has(role)) throw new HttpError(403, 'View-only members cannot make changes');
+  await requireConsent(env, user);
+  const b = await body(req);
+  const iv = str(b.iv, 64, 'iv'), ct = str(b.ciphertext, MAX_DOC, 'document (it may be too large)');
+  const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM docs WHERE circle_id = ? AND id != ?').bind(id, d).first();
+  if (n.n >= MAX_DOCS) throw new HttpError(400, `A care circle can hold up to ${MAX_DOCS} documents`);
+  await env.DB.prepare('INSERT OR REPLACE INTO docs (circle_id, id, iv, ciphertext, size, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
+    .bind(id, d, iv, ct, ct.length, user.id, now()).run();
+  return json({ ok: true, size: ct.length });
+}
+async function getDoc(id, d, user, env) {
+  await membership(env, id, user.id);
+  const r = await env.DB.prepare('SELECT iv, ciphertext FROM docs WHERE circle_id = ? AND id = ?').bind(id, d).first();
+  if (!r) throw new HttpError(404, 'Document not found');
+  return json(r);
+}
+async function delDoc(id, d, user, env) {
+  const role = await membership(env, id, user.id);
+  if (!CAN_WRITE.has(role)) throw new HttpError(403, 'View-only members cannot make changes');
+  await env.DB.prepare('DELETE FROM docs WHERE circle_id = ? AND id = ?').bind(id, d).run();
+  return json({ deleted: true });
+}
+
 async function deleteCircle(id, user, env) {
   if (await membership(env, id, user.id) !== 'owner') throw new HttpError(403, 'Only the owner can delete this circle');
   await env.DB.batch([
     env.DB.prepare('DELETE FROM circle_data WHERE circle_id = ?').bind(id),
+    env.DB.prepare('DELETE FROM docs WHERE circle_id = ?').bind(id),
     env.DB.prepare('DELETE FROM invites WHERE circle_id = ?').bind(id),
     env.DB.prepare('DELETE FROM members WHERE circle_id = ?').bind(id),
     env.DB.prepare('DELETE FROM circles WHERE id = ?').bind(id),
@@ -335,6 +365,7 @@ async function route(req, env) {
     const id = p[1];
     if (at('circles', '*')) return m === 'GET' ? getCircle(id, user, env, url) : m === 'DELETE' ? deleteCircle(id, user, env) : null;
     if (m === 'PUT' && at('circles', '*', 'data')) return saveCircle(req, id, user, env);
+    if (at('circles', '*', 'docs', '*')) { const d = docId(p[3]); return m === 'PUT' ? putDoc(req, id, d, user, env) : m === 'GET' ? getDoc(id, d, user, env) : m === 'DELETE' ? delDoc(id, d, user, env) : null; }
     if (at('circles', '*', 'members', '*')) return m === 'PATCH' ? changeMember(req, id, p[3], user, env) : m === 'DELETE' ? removeMember(id, p[3], user, env) : null;
     if (at('circles', '*', 'invites')) return m === 'POST' ? createInvite(req, id, user, env) : m === 'GET' ? listInvites(id, user, env) : null;
     if (m === 'DELETE' && at('circles', '*', 'invites', '*')) return revokeInvite(id, p[3], user, env);

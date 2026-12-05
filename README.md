@@ -18,6 +18,7 @@ The server (a Cloudflare Worker) stores who belongs to which care circle and enc
 | `public/index.html` | The app shell. Served by the Worker it runs live (sign-in, encrypted sync); opened on its own it runs as a demo on sample data. Sign-in lives at `/signin` |
 | `public/css/app.css` | All app styles, including display settings (text size, high contrast, light/dark) |
 | `public/js/ui/*.js` | The app's screens as plain scripts sharing one scope, loaded in order: `i18n` (language, display settings), `core` (helpers), `family` (Family mode logic and sample data), `state` (state and scheduling), `caregiver`, `child`, `recipient` (screens), `forms` (pop-up forms and dialog focus handling), `app` (render, clicks, startup) |
+| `public/js/ui/together.js` | Team plan (who's covering each day, team to-dos, shared expenses), "Since you last looked", the printable emergency sheet and doctor-visit summary, and the document vault |
 | `public/js/es.js` | Spanish: exact phrases plus patterns for sentences with names, numbers and dates |
 | `/demo` | "See how it works": the full app with sample data, nothing saved (same page, `index.html`) |
 | `public/privacy.html` | Privacy policy, served at `/privacy` |
@@ -116,3 +117,7 @@ Families with a shared wall display (Skylight and similar) or who live in Google
 - **Display settings** (per device): text size (normal, large, larger), contrast (standard, high), and theme. High contrast also follows the system "increase contrast" setting, and Windows high-contrast mode is respected.
 - **Screen readers and keyboards:** skip link, landmarks, named dialogs that keep focus inside and return it on close, labelled controls, `aria-current` on the selected tab and today's date.
 - **Checks:** `scripts/browser_test.py` runs axe-core (WCAG 2.1 A/AA) on the home, app and privacy pages and fails on any violation. Install it with `npm i axe-core --prefix /tmp/fs` (the test looks for it there and skips the scan if it's missing).
+
+## Document vault
+
+Photos are shrunk on the device (longest side 2000 px, JPEG), PDFs can be up to 1.3 MB. Each file is encrypted with the circle's key, bound to the circle and document id, and stored in the `docs` table; titles and file types live in the circle's encrypted data. Limits: about 1.35 MB per document and 60 documents per circle (D1 rows max out at 2 MB). Deleting a circle deletes its documents.

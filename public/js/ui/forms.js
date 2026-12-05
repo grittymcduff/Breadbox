@@ -22,10 +22,11 @@ function apptForm(a={}){openM(`<h2>${a.id?'Edit':'Add'} appointment</h2><form id
 <label for="aT">What</label><input id="aT" required value="${esc(a.title)}" placeholder="Dr. Lee, annual physical">
 <div class="two"><div><label for="aD">Date</label><input id="aD" type="date" required value="${esc(a.date||selD)}"></div><div><label for="aH">Time</label><input id="aH" type="time" required value="${esc(a.time||'10:00')}"></div></div>
 <label for="aP">Where</label><input id="aP" value="${esc(a.place)}"><label for="aN">Notes for ${esc(C.name)}</label><textarea id="aN" rows="2">${esc(a.notes)}</textarea>
+<label for="aQ">Questions to ask the doctor (one per line)</label><textarea id="aQ" rows="2" placeholder="Is the new dose working?">${esc(a.questions)}</textarea>
 <label for="aR">Remind ${esc(C.name)}</label><select id="aR">${[[30,'30 minutes before'],[60,'1 hour before'],[120,'2 hours before'],[720,'The night before (12 hr)'],[1440,'1 day before']].map(([v,l])=>`<option value="${v}" ${+a.remind===v?'selected':''}>${l}</option>`).join('')}</select>
 <div class="acts"><button type="button" data-a="close">Cancel</button><button class="pri">Save</button></div></form>`);
 document.getElementById('fA').onsubmit=e=>{e.preventDefault();const v=id=>document.getElementById(id).value.trim();
-  const o={id:a.id||uid(),title:v('aT'),date:v('aD'),time:v('aH'),place:v('aP'),notes:v('aN'),remind:+v('aR')};
+  const o={id:a.id||uid(),title:v('aT'),date:v('aD'),time:v('aH'),place:v('aP'),notes:v('aN'),questions:v('aQ'),remind:+v('aR')};
   if(a.id)C.appts[C.appts.findIndex(x=>x.id===a.id)]=o;else C.appts.push(o);act(`${S.me} ${a.id?'updated':'added'} "${o.title}"`);selD=o.date;closeM();render()}}
 function medForm(m={}){openM(`<h2>${m.id?'Edit':'Add'} medication</h2><form id="fM">
 <div class="two"><div><label for="mN">Name</label><input id="mN" required value="${esc(m.name)}"></div><div><label for="mD">Dose</label><input id="mD" value="${esc(m.dose)}" placeholder="10 mg tablet"></div></div>

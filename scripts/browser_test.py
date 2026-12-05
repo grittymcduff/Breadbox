@@ -92,6 +92,28 @@ with sync_playwright() as p:
     james.click("[data-tab=overview]"); james.click("[data-tab=info]")
     ok(wait_text(james, "Hartford HealthCare MyChart"), "A MyChart link Sarah adds shows up for James")
 
+
+    # --- document vault, team plan, "since you last looked", sheets ---
+    from PIL import Image as _I
+    _I.new("RGB", (1200, 760), (40, 90, 170)).save("/tmp/pl_card.png")
+    sarah.click("[data-tab=overview]"); sarah.click("[data-tab=info]")
+    sarah.select_option("#dvT", "Insurance card (front)"); sarah.set_input_files("#dvF", "/tmp/pl_card.png"); sarah.click("#dvGo")
+    ok(sarah.wait_for_selector("[data-a=docView]", timeout=15000) is not None, "Sarah adds a photo of the insurance card")
+    sarah.click("[data-tab=team]"); sarah.click("[data-a=tmCover] >> nth=1")
+    sarah.fill("#tkT", "Pick up prescriptions"); sarah.click("#fTask .pri")
+    sarah.fill("#exW", "Copay"); sarah.fill("#exA", "30"); sarah.click("#fExp .pri")
+    ok(wait_text(sarah, "spent this month") and wait_text(sarah, "owes you"), "Sarah claims a day, adds a to-do and splits an expense")
+    time.sleep(9); james.reload(); james.wait_for_selector("[data-tab=overview]")
+    ok(wait_text(james, "Since you last looked") and wait_text(james, "added the document"), "James sees what Sarah changed since he last looked")
+    james.click("[data-tab=info]"); james.click("[data-a=docView] >> nth=0")
+    ok(james.wait_for_selector("img.docimg", timeout=15000) and james.evaluate("document.querySelector('img.docimg').naturalWidth") > 100, "James opens the encrypted document Sarah uploaded")
+    james.keyboard.press("Escape"); james.click("[data-tab=team]")
+    ok(wait_text(james, "Pick up prescriptions") and james.is_visible(".who"), "James sees Sarah's claimed day and to-do")
+    james.click("[data-tab=info]"); james.click("[data-a=shER]")
+    james.wait_for_selector("#shPrev .sheet")
+    ok("Emergency information" in james.text_content("#shPrev") and "Lisinopril" in james.text_content("#shPrev"), "The emergency sheet shows medicines")
+    james.keyboard.press("Escape")
+
     # --- members ---
     sarah.click("[data-tab=info]")
     ok(wait_text(sarah, "Person cared for") and wait_text(sarah, "James"), "Care team lists James and Margaret with roles")

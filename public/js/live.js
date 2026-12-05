@@ -2,7 +2,7 @@
 // Handles sign-in, loads and decrypts each care circle, saves changes
 // (merging with anyone else's), polls for updates, and manages invites.
 import { createApi, Circle } from './api.js';
-import { keyStore, recoveryCode, keyFromRecoveryCode, parseInviteLink } from './vault.js';
+import { keyStore, recoveryCode, keyFromRecoveryCode, parseInviteLink, encryptBytes, decryptBytes } from './vault.js';
 import { merge3, same, clone } from './merge.js';
 
 const POLL_MS = 8000;
@@ -378,7 +378,20 @@ export async function start(PL) {
 
   PL.openPersonForm = () => { document.querySelector('[data-a="newPerson"]')?.click(); };
 
-  const live = { gate: renderGate, beforeRender, teamCard, createPerson, confirmRemove, signOut, changed, _merge: merge3, _entries: entries };
+  // Document vault: files are encrypted here with the circle's key before upload.
+  const docs = {
+    async put(C, id, bytes) {
+      const e = entries.get(C.id); const blob = await encryptBytes(e.circle.key, bytes, C.id, id);
+      await api.raw('PUT', `/circles/${C.id}/docs/${id}`, blob);
+    },
+    async get(C, id) {
+      const e = entries.get(C.id); const out = (await api.raw('GET', `/circles/${C.id}/docs/${id}`)).out;
+      return decryptBytes(e.circle.key, out, C.id, id);
+    },
+    async del(C, id) { await api.raw('DELETE', `/circles/${C.id}/docs/${id}`); },
+    canWrite: C => entries.get(C.id)?.circle.role !== 'viewer',
+  };
+  const live = { docs, gate: renderGate, beforeRender, teamCard, createPerson, confirmRemove, signOut, changed, _merge: merge3, _entries: entries };
 
   // ---------- start ----------
   PL.S = { people: [], cur: null, me: '', team: [], mine: {}, signedIn: false };
