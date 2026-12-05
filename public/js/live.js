@@ -25,7 +25,8 @@ export async function start(PL) {
     catch (e) { note = e.message; }
   }
   const emailToken = location.pathname === '/signin' && location.hash.startsWith('#email-token=') ? location.hash.slice(13) : null;
-  if (location.pathname !== '/' || location.hash) history.replaceState(null, '', '/'); // keep secrets out of the address bar
+  // keep secrets out of the address bar; stay on /signin until signed in so a refresh doesn't land on the home page
+  if (location.pathname !== '/' || location.hash) history.replaceState(null, '', location.pathname === '/' ? '/' : '/signin');
 
   const esc = PL.esc;
   const gBox = document.getElementById('gBox'), gate = document.getElementById('gate');
@@ -182,7 +183,7 @@ export async function start(PL) {
   }
 
   async function signedIn() {
-    note = '';
+    note = ''; if (location.pathname !== '/') history.replaceState(null, '', '/');
     await loadAll();
     if (!user.displayName) { step = 'name'; return PL.render(); }
     if (!consent?.health?.current) { step = 'consent'; return PL.render(); }

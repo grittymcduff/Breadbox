@@ -345,6 +345,9 @@ async function route(req, env) {
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
+    // The front door: visitors see the home page, signed-in people go straight to the app.
+    if (url.pathname === '/' && !(req.headers.get('cookie') || '').includes(COOKIE + '='))
+      return env.ASSETS.fetch(new Request(new URL('/home', url), req));
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
     try {
       await ensureReady(env);

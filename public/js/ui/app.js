@@ -125,7 +125,7 @@ function startTry(){
   TRY=true;S=sample();normalizeDemo();S.signedIn=true;
   document.querySelector('.top .demo')?.remove();
   const bar=document.createElement('div');bar.className='trybar';bar.setAttribute('role','status');
-  bar.innerHTML='<span><b>Demo</b> with sample people and data. Look around and try anything; nothing here is saved.</span><a href="/">Sign in to start</a>';
+  bar.innerHTML='<span><b>Demo</b> with sample people and data. Look around and try anything; nothing here is saved.</span><a href="/signin">Sign in to start</a>';
   document.body.prepend(bar);document.title='Porchlight demo';
   const so=document.querySelector('.signout');if(so)so.textContent='Leave demo';
   render();
