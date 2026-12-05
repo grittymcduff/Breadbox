@@ -22,11 +22,15 @@ h2{font-size:21px;margin:36px 0 8px}
 a{color:var(--ind)}
 li{margin:4px 0}
 footer{color:var(--mute);font-size:15px;border-top:1px solid var(--line);margin-top:40px;padding-top:16px}
+header.bar{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.lang{background:none;border:1px solid rgba(255,255,255,.5);color:#fff;border-radius:10px;min-height:40px;padding:0 12px;font:600 15px Lexend,sans-serif;cursor:pointer}
+.note{background:var(--panel);border-radius:10px;padding:10px 14px;font-size:15px}
+:focus-visible{outline:3px solid #f2a516;outline-offset:3px}
 </style>
 </head>
 <body>
-<header><a href="/"><svg width="28" height="28" viewBox="0 0 30 30" aria-hidden="true"><circle cx="16" cy="17" r="13" fill="#f2a516" opacity=".22"/><path d="M5 4h11v4" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><path d="M12 8h8l2 4H10z" fill="#fff"/><rect x="11.5" y="12" width="9" height="10" rx="1.5" fill="#f2a516"/><path d="M11 22h10l-1.5 3h-7z" fill="#fff"/></svg>Porchlight</a></header>
-<main>
+<header class="bar"><a href="/"><svg width="28" height="28" viewBox="0 0 30 30" aria-hidden="true"><circle cx="16" cy="17" r="13" fill="#f2a516" opacity=".22"/><path d="M5 4h11v4" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><path d="M12 8h8l2 4H10z" fill="#fff"/><rect x="11.5" y="12" width="9" height="10" rx="1.5" fill="#f2a516"/><path d="M11 22h10l-1.5 3h-7z" fill="#fff"/></svg>Porchlight</a><button type="button" class="lang" id="lang" lang="es" data-lang="es">Español</button></header>
+<main id="en" lang="en">
 <h1>Privacy Policy</h1>
 <p class="date">Effective December 4, 2026</p>
 
@@ -74,7 +78,7 @@ footer{color:var(--mute);font-size:15px;border-top:1px solid var(--line);margin-
 <p>If Apple sign-in is added, it will work the same way. Apple may give us a private relay email address instead of your real one.</p>
 
 <h2>Information kept on your device</h2>
-<p>Your browser keeps the encryption keys for your care teams (in its built-in storage) and a sign-in cookie that lasts 30 days. On the screen for the person cared for, the app also remembers the text size they chose. Clearing your browser's data removes the keys from that device. You can unlock again with your team's recovery code or a new invite link.</p>
+<p>Your browser keeps the encryption keys for your care teams (in its built-in storage) and a sign-in cookie that lasts 30 days. It also remembers your display and language settings, and on the screen for the person cared for, the text size they chose. Clearing your browser's data removes the keys from that device. You can unlock again with your team's recovery code or a new invite link.</p>
 
 <h2>What we don't do</h2>
 <ul>
@@ -120,5 +124,112 @@ footer{color:var(--mute);font-size:15px;border-top:1px solid var(--line);margin-
 
 <footer><a href="/">Back to Porchlight</a></footer>
 </main>
+<main id="es" lang="es" hidden>
+<h1>Política de Privacidad</h1>
+<p class="date">Vigente desde el 4 de diciembre de 2026</p>
+<p class="note">Esta traducción se ofrece para su comodidad. Si hay alguna diferencia, rige la <a href="#" data-lang="en">versión en inglés</a>.</p>
+
+<div class="sum">
+<b>En pocas palabras</b>
+<ul>
+<li>Todo lo que escribe sobre la persona que cuida o sobre su hijo (medicinas, citas, eventos, tareas, metas, premios, registros, mensajes, notas, contactos y enlaces a portales de pacientes) se cifra en su dispositivo antes de guardarse. Nuestro servidor lo guarda codificado y no puede leerlo.</li>
+<li>Para que su cuenta funcione guardamos un poco de información legible: cómo inició sesión, su correo electrónico, el nombre que eligió y a qué equipos de cuidado pertenece.</li>
+<li>Sin anuncios, sin vender ni alquilar su información, sin herramientas de análisis ni de rastreo.</li>
+<li>Le pedimos permiso antes de que guarde cualquier información de salud, y puede retirarlo en cualquier momento borrando su cuenta.</li>
+<li>Puede salir de un equipo de cuidado o borrar su cuenta en cualquier momento desde la app.</li>
+</ul>
+</div>
+
+<h2>Quiénes somos</h2>
+<p>Porchlight es una app independiente creada por Tim Cronin para ayudar a las personas a compartir el trabajo de cuidar a alguien. En esta política, "nosotros" significa Porchlight. ¿Preguntas? Escriba a <a href="mailto:timothy.cronin@gmail.com">timothy.cronin@gmail.com</a>.</p>
+
+<h2 id="health-es">Datos de salud del consumidor</h2>
+<p>Esta sección es nuestra política de privacidad de datos de salud del consumidor bajo leyes como la My Health My Data Act de Washington, la ley de privacidad de datos de Connecticut y la ley de datos de salud del consumidor de Nevada.</p>
+<ul>
+<li><b>Qué recopilamos:</b> cualquier información de salud que usted o su equipo de cuidado decidan escribir, como medicinas y dosis, citas, condiciones, notas de cuidado, médicos y enlaces a portales de pacientes. No recopilamos datos de salud de ninguna otra fuente ni la ubicación precisa.</li>
+<li><b>Para qué:</b> solo para guardarla para usted, mostrarla a las personas de su equipo de cuidado y hacer funcionar los recordatorios y las funciones que usa. Nunca la usamos para publicidad, perfiles ni para entrenar inteligencia artificial.</li>
+<li><b>Cómo se protege:</b> se cifra en su dispositivo antes de guardarse, así que no podemos leerla. Solo su equipo de cuidado tiene la clave.</li>
+<li><b>Con quién se comparte:</b> solo con las personas del equipo de cuidado que usted invita. No vendemos datos de salud ni los compartimos con terceros. Cloudflare los guarda para nosotros solo en forma cifrada.</li>
+<li><b>Su consentimiento:</b> antes de que pueda agregar a alguien o unirse a un equipo de cuidado, la app le pide que acepte esto. Registramos qué versión del texto aceptó y cuándo. Si escribe información sobre otra persona, confirma que tiene su permiso o está autorizado para manejar su cuidado (o que es su padre, madre o tutor).</li>
+<li><b>Sus derechos:</b> puede ver toda la información en la app en cualquier momento, cambiarla o borrarla ahí, borrar su cuenta (lo que retira su consentimiento), o escribirnos para preguntar qué tenemos, con quién se compartió, o para pedir que se borre. Respondemos en un plazo de 45 días. Si rechazamos una solicitud, puede apelar respondiendo a nuestra respuesta, y contestaremos en un plazo de 45 días desde la apelación. Si todavía no está conforme, puede comunicarse con el fiscal general de su estado.</li>
+</ul>
+
+<h2>Información de cuidado: cifrada e ilegible para nosotros</h2>
+<p>Cada persona que usted cuida tiene su propio equipo de cuidado con su propia clave de cifrado. La clave se crea en su dispositivo y solo se comparte con las personas que invita. Los enlaces de invitación llevan la clave en una parte del enlace que los navegadores nunca envían a un servidor. La información de cuidado se cifra con esa clave antes de salir de su dispositivo, así que lo que guardamos son datos codificados que no podemos leer, buscar, analizar ni entregar en forma legible.</p>
+<p>Esto también significa que no podemos recuperar la información de cuidado si todos los miembros de un equipo pierden su clave. Por eso la app le da al equipo un código de recuperación para guardar en un lugar seguro.</p>
+
+<h2>Información que guardamos en forma legible</h2>
+<ul>
+<li><b>Su cuenta:</b> el servicio con el que inició sesión (por ejemplo Google), el identificador de cuenta que ese servicio nos da, su correo electrónico, el nombre que eligió mostrar a su equipo de cuidado y cuándo se unió.</li>
+<li><b>Su consentimiento:</b> que aceptó cómo guardamos la información de salud, qué versión del texto vio y cuándo.</li>
+<li><b>Membresía en equipos de cuidado:</b> a qué equipos pertenece, su papel en cada uno (como cuidador o solo ver), el nombre que ve el equipo y cuándo se unió.</li>
+<li><b>Invitaciones:</b> el papel ofrecido, cuándo se creó, se usó y vence, y quién la usó. La clave dentro de una invitación se guarda de forma que no podemos abrirla.</li>
+<li><b>Enlaces para iniciar sesión</b> (si se ofrece el inicio con correo): una copia codificada del enlace, guardada por 15 minutos.</li>
+<li><b>Registros de guardado:</b> cuándo se guardaron por última vez los datos cifrados de un equipo, qué miembro los guardó y su número de versión, para poder combinar los cambios de dos personas.</li>
+</ul>
+
+<h2>Inicio de sesión con Google</h2>
+<p>Si elige "Continuar con Google", Google nos da su identificador de cuenta de Google, su correo electrónico y su nombre. Los usamos solo para iniciar su sesión y mostrar su nombre a su equipo de cuidado. No pedimos acceso a su Gmail, Drive, Calendar, contactos ni a ningún otro dato de Google. El uso y la transferencia de información recibida de las API de Google por parte de Porchlight cumplen con la <a href="https://developers.google.com/terms/api-services-user-data-policy">Política de datos de usuario de los servicios de API de Google</a>, incluidos los requisitos de Uso Limitado.</p>
+<p>Si se agrega el inicio de sesión con Apple, funcionará igual. Apple puede darnos una dirección de correo de reenvío privada en lugar de la real.</p>
+
+<h2>Información guardada en su dispositivo</h2>
+<p>Su navegador guarda las claves de cifrado de sus equipos de cuidado (en su almacenamiento interno) y una cookie de inicio de sesión que dura 30 días. También recuerda sus ajustes de pantalla e idioma, y en la pantalla de la persona cuidada, el tamaño de letra que eligió. Borrar los datos del navegador quita las claves de ese dispositivo. Puede desbloquear otra vez con el código de recuperación del equipo o con un nuevo enlace de invitación.</p>
+
+<h2>Lo que no hacemos</h2>
+<ul>
+<li>No vendemos, alquilamos ni intercambiamos su información.</li>
+<li>No mostramos anuncios ni usamos herramientas de publicidad o de análisis.</li>
+<li>No usamos su información para entrenar modelos de inteligencia artificial.</li>
+</ul>
+
+<h2>Servicios que usamos</h2>
+<ul>
+<li><b>Cloudflare</b> aloja la app y su base de datos. Como cualquier servicio de alojamiento web, maneja detalles técnicos de cada visita, como las direcciones IP, para entregar el sitio y protegerlo de abusos.</li>
+<li><b>Google</b> ofrece el inicio de sesión con Google. El botón de Google se carga solo en la pantalla de inicio de sesión, y entonces Google recibe su dirección IP y datos del navegador según su propia política de privacidad. Todo lo demás, incluidas las fuentes de la app, lo sirve Porchlight directamente.</li>
+</ul>
+
+<h2>Quién puede ver qué</h2>
+<p>Los miembros de un equipo de cuidado pueden ver la información de cuidado de ese equipo y los nombres y papeles de los demás miembros. Nadie fuera del equipo puede verla. Si recibimos una solicitud legal válida, solo podemos entregar la información legible mencionada arriba. No podemos entregar información de cuidado porque no podemos leerla.</p>
+
+<h2>Conservar o borrar su información</h2>
+<ul>
+<li><b>Salir de un equipo de cuidado:</b> Info de cuidado → "Quitar a … de Porchlight". Si usted es el dueño del equipo, esto borra la información de cuidado del equipo para todos.</li>
+<li><b>Borrar su cuenta:</b> en la barra lateral, elija "Borrar mi cuenta". Quitamos su cuenta y sus membresías de inmediato. Los equipos de los que es dueño pasan a otro cuidador del equipo, o se borran si no hay ninguno.</li>
+<li>Los enlaces para iniciar sesión dejan de funcionar a los 15 minutos y se eliminan al usarse o al vencer.</li>
+</ul>
+
+<h2>Niños y modo familia</h2>
+<p>Las cuentas son para adultos. Los niños no se registran ni inician sesión por su cuenta. En el modo familia, un padre, madre o tutor agrega a su hijo y puede preparar la pantalla del niño en un dispositivo que controla, con la sesión de su propia cuenta y bloqueado en esa pantalla con el PIN de los padres.</p>
+<p>Lo que se escribe sobre un niño, y los mensajes rápidos y tareas marcadas que el niño envía desde su pantalla, se cifran igual que toda la información de cuidado, así que no podemos leerlos. No mostramos anuncios a niños ni a nadie, y no recopilamos la ubicación de un niño. Un padre o madre puede borrar la información de su hijo en cualquier momento desde Info → "Quitar a … de Porchlight".</p>
+
+<h2>Seguridad</h2>
+<p>La información de cuidado se cifra en su dispositivo con AES-256, y todo el tráfico usa HTTPS. Ningún sistema es perfectamente seguro, pero nuestro diseño hace que una intrusión de nuestro lado no revele información de cuidado.</p>
+
+<h2>No es un servicio médico</h2>
+<p>Porchlight ayuda a las familias y a quienes ayudan a mantenerse organizados. No da consejos médicos, y los recordatorios pueden fallar (por ejemplo, si un teléfono está apagado), así que no debe ser la única protección para medicinas importantes.</p>
+
+<h2>Funciones futuras</h2>
+<p>Planeamos agregar cosas como recordatorios por mensaje de texto y llamada. Si una función necesita información que hoy no recopilamos, como un número de teléfono legible para enviar textos, actualizaremos esta política antes de lanzarla y explicaremos exactamente qué se necesita y por qué.</p>
+
+<h2>Cambios a esta política</h2>
+<p>Si cambiamos esta política, actualizaremos la fecha de arriba. Para cambios importantes, también le avisaremos en la app.</p>
+
+<h2>Contacto</h2>
+<p>Escriba a <a href="mailto:timothy.cronin@gmail.com">timothy.cronin@gmail.com</a> con cualquier pregunta o solicitud sobre su información.</p>
+
+<footer><a href="/">Volver a Porchlight</a></footer>
+</main>
+<script>
+const btn=document.getElementById('lang');
+function show(l){
+  document.getElementById('en').hidden=l==='es';document.getElementById('es').hidden=l!=='es';
+  document.documentElement.lang=l;document.title=l==='es'?'Política de Privacidad · Porchlight':'Privacy Policy · Porchlight';
+  btn.textContent=l==='es'?'English':'Español';btn.lang=l==='es'?'en':'es';btn.dataset.lang=l==='es'?'en':'es';
+}
+let l='en';try{l=localStorage.getItem('pl-lang')||((navigator.language||'').startsWith('es')?'es':'en')}catch(e){}
+if(location.hash==='#health'&&l==='es')location.hash='#health-es';
+show(l==='es'?'es':'en');
+document.addEventListener('click',e=>{const b=e.target.closest('[data-lang]');if(!b)return;e.preventDefault();const n=b.dataset.lang;try{localStorage.setItem('pl-lang',n)}catch(x){}show(n);scrollTo(0,0)});
+</script>
 </body>
 </html>

@@ -1,6 +1,7 @@
 // Caregiver screens: overview, calendar, medications, messages, alerts, care info.
 // Plain script: shares top-level names with the other files in js/ui, loaded in order by index.html.
 /* ---------- caregiver ---------- */
+const calDayLabel=(d,n,ne)=>d.toLocaleDateString(LOC(),{weekday:'long',month:'long',day:'numeric'})+(n?', '+t(n===1?'1 appointment':'{n} appointments',{n}):'')+(ne?', '+t(ne===1?'1 event':'{n} events',{n:ne}):'');
 function glance(){
   if(S.people.length<2)return '';
   return `<div class="glance" aria-label="Everyone you care for">${S.people.map(p=>{const d=doses(today,p),tk=d.filter(x=>x.st==='ok').length,miss=d.filter(x=>x.st==='bad').length,low=p.meds.filter(m=>daysLeft(m)<=7).length,nx=p.appts.filter(a=>a.date>=today).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time))[0];
@@ -20,7 +21,7 @@ function upMsgCards(){
 function rOverviewKid(){
   const ch=choresOn(today),dn=ch.filter(c=>choreDone(today,c.id)).length,plans=todayPlans(),unseen=C.msgs.filter(m=>!fromKid(m)&&!m.ack).length;
   const nextEv=C.events.map(e=>({e,n:nextOcc(e,ds(addD(T,1)))})).filter(x=>x.n).sort((a,b)=>a.n.localeCompare(b.n))[0];
-  return `${glance()}<div class="hd"><div><h1>${esc(C.name)} today</h1><p class="sub">${T.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}</p></div>
+  return `${glance()}<div class="hd"><div><h1>${esc(C.name)} today</h1><p class="sub">${T.toLocaleDateString(LOC(),{weekday:'long',month:'long',day:'numeric'})}</p></div>
   <div class="hdacts"><button class="evb" data-a="newEvent">Add event</button><button class="pri" data-a="newChore">Add chore</button></div></div>
   ${upMsgCards()}
   ${dealCards()}
@@ -41,7 +42,7 @@ function rChores(){
   const days=[...Array(7)].map((_,i)=>ds(addD(T,i-6)));
   return `<div class="hd"><div><h1>${esc(C.name)}'s chores</h1><p class="sub">${esc(C.name)} checks them off on their own screen. You'll see when each one is done.</p></div><button class="pri" data-a="newChore">Add chore</button></div>
   ${C.chores.length?'':'<div class="card"><p class="muted" style="margin:0">No chores yet. Add a few, like "Make your bed" or "Feed the dog".</p></div>'}
-  <div class="grid">${C.chores.map(c=>{const at=choreDone(today,c.id),on=choresOn(today).some(x=>x.id===c.id);return `<div class="card"><h3 style="font-size:19px">${esc(c.title)}</h3>
+  <div class="grid">${C.chores.map(c=>{const at=choreDone(today,c.id),on=choresOn(today).some(x=>x.id===c.id);return `<div class="card"><h2 style="font-size:19px">${esc(c.title)}</h2>
    <span class="muted">${c.days?.length?c.days.map(d=>DOW[d]).join(', '):'Every day'}</span>
    <div style="margin-top:8px"><span class="st ${!on?'s-up':at?'s-ok':'s-due'}">${!on?'Not today':at?'Done today at '+fmtT(pad(new Date(at).getHours())+':'+pad(new Date(at).getMinutes())):'Not done yet today'}</span></div>
    <div class="chwk" aria-label="Last 7 days">${days.map(d=>{const due=choresOn(d).some(x=>x.id===c.id),dn=choreDone(d,c.id);return `<span title="${esc(dayLbl(d))}" class="${!due?'na':dn?'dn':d===today?'td':'ms'}">${DOW[parseD(d).getDay()][0]}</span>`}).join('')}</div>
@@ -84,7 +85,7 @@ function rOverview(){
   if(isKid())return rOverviewKid();
   const d=doses(today),tk=d.filter(x=>x.st==='ok').length,miss=d.filter(x=>x.st==='bad');
   const low=C.meds.filter(m=>daysLeft(m)<=7),up=upcoming(),unread=C.msgs.filter(m=>!fromKid(m)&&!m.ack).length;
-  return `${glance()}<div class="hd"><div><h1>${esc(C.name)} today</h1><p class="sub">${T.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}</p></div>
+  return `${glance()}<div class="hd"><div><h1>${esc(C.name)} today</h1><p class="sub">${T.toLocaleDateString(LOC(),{weekday:'long',month:'long',day:'numeric'})}</p></div>
   <div class="hdacts"><button class="evb" data-a="newEvent">Add event</button><button class="pri" data-a="newAppt">Add appointment</button></div></div>
   ${miss.map(x=>`<div class="alert"><b>${esc(x.m.name)} ${fmtT(x.t)} not marked taken.</b> <button class="ghost" data-a="nudge" data-k="${x.k}">Send ${esc(C.name)} a reminder</button></div>`).join('')}
   ${headsUps().map(({e,n,dt})=>`<div class="heads"><span><span class="etag">${esc(EV[e.type]?.label||'Event')}</span><b>${esc(e.title)}</b> is ${inTxt(dt)} (${esc(dayLbl(n))}). ${esc(e.task)}${EV[e.type]?.mail?` <b>Mail by ${esc(dayLbl(mailBy(n)))}.</b>`:''}</span><button class="ghost" data-a="evDone" data-id="${e.id}" data-n="${n}">Mark handled</button></div>`).join('')}
@@ -102,16 +103,16 @@ function rOverview(){
 function rCalendar(){
   const y=calM.getFullYear(),mo=calM.getMonth(),first=new Date(y,mo,1),start=addD(first,-first.getDay());
   let cells='';for(let i=0;i<42;i++){const d=addD(start,i),k=ds(d),n=C.appts.filter(a=>a.date===k).length,ne=eventsOn(k).length;
-    cells+=`<button data-a="selDay" data-d="${k}" class="${d.getMonth()!==mo?'out':''} ${k===today?'today':''} ${k===selD?'sel':''}" aria-label="${d.toDateString()}, ${n} appointments, ${ne} events">${d.getDate()}<span>${'<i class="dot ev"></i> '.repeat(Math.min(ne,2))}${'<i class="dot"></i> '.repeat(Math.min(n,3))}</span></button>`}
+    cells+=`<button data-a="selDay" data-d="${k}" class="${d.getMonth()!==mo?'out':''} ${k===today?'today':''} ${k===selD?'sel':''}" aria-label="${calDayLabel(d,n,ne)}" ${k===today?'aria-current="date"':''} aria-pressed="${k===selD}">${d.getDate()}<span>${'<i class="dot ev"></i> '.repeat(Math.min(ne,2))}${'<i class="dot"></i> '.repeat(Math.min(n,3))}</span></button>`}
   const evs=eventsOn(selD);
   const soon=[...upcoming().slice(0,6).map(a=>({k:a.date+a.time,h:`<span class="t">${fmtT(a.time)}</span><span><b>${esc(a.title)}</b><br><span class="muted">${esc(dayLbl(a.date))}</span></span>`})),
     ...C.events.map(e=>({e,n:nextOcc(e)})).filter(x=>x.n&&daysTo(x.n)<=45).map(({e,n})=>({k:n+'00:00',h:`<span class="t">All day</span><span><span class="etag">${esc(EV[e.type]?.label||'Event')}</span><b>${esc(e.title)}</b><br><span class="muted">${esc(dayLbl(n))}</span></span>`}))].sort((a,b)=>a.k.localeCompare(b.k)).slice(0,7);
   const list=C.appts.filter(a=>a.date===selD).sort((a,b)=>a.time.localeCompare(b.time));
   return `<div class="hd"><div><h1>Calendar</h1><p class="sub">Appointments and events appear on ${esc(C.name)}'s screen, with reminders before each one.</p></div><div class="hdacts"><button class="evb" data-a="newEvent">Add event</button><button class="pri" data-a="newAppt">Add appointment</button></div></div>
-  <div class="cols"><div class="card"><div class="mh"><button data-a="mon" data-n="-1" aria-label="Previous month">‹</button><h2>${calM.toLocaleDateString(undefined,{month:'long',year:'numeric'})}</h2><button data-a="mon" data-n="1" aria-label="Next month">›</button></div>
+  <div class="cols"><div class="card"><div class="mh"><button data-a="mon" data-n="-1" aria-label="Previous month">‹</button><h2>${calM.toLocaleDateString(LOC(),{month:'long',year:'numeric'})}</h2><button data-a="mon" data-n="1" aria-label="Next month">›</button></div>
   <div class="cal">${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d=>`<span class="dn">${d}</span>`).join('')}${cells}</div><div class="key"><span><i class="dot ev"></i>Event</span><span><i class="dot"></i>Appointment</span></div></div>
   <div class="card"><h2>${esc(dayLbl(selD))}</h2>${evs.map(evRow).join('')}${list.map(apptRow).join('')}${list.length||evs.length?'':'<p class="muted">Nothing scheduled.</p>'}
-  <div class="hdacts" style="margin-top:10px"><button data-a="newEvent" data-d="${selD}" style="color:var(--ev);font-weight:700">Add event this day</button><button data-a="newAppt" data-d="${selD}" style="color:var(--ind);font-weight:700">Add appointment this day</button></div>
+  <div class="hdacts" style="margin-top:10px"><button data-a="newEvent" data-d="${selD}" style="color:var(--ev);font-weight:700">Add event this day</button><button data-a="newAppt" data-d="${selD}" style="color:var(--indt);font-weight:700">Add appointment this day</button></div>
   <h2 style="margin-top:22px">Coming up</h2>${soon.map(x=>`<div class="row">${x.h}<span></span></div>`).join('')||'<p class="muted">Nothing in the next few weeks.</p>'}</div></div>`;
 }
 const remTxt=m=>m>=1440?(m/1440)+' day before':m>=60?(m/60)+' hr before':m+' min before';
@@ -121,7 +122,7 @@ const apptRow=a=>`<div class="msg"><b>${fmtT(a.time)} · ${esc(a.title)}</b><br>
 <div class="acts" style="margin-top:8px"><button data-a="editAppt" data-id="${a.id}">Edit</button><button data-a="remindNow" data-id="${a.id}">Remind ${esc(C.name)} now</button><button class="ghost" data-a="delAppt" data-id="${a.id}">Delete</button></div></div>`;
 function rMeds(){
   return `<div class="hd"><div><h1>Medications</h1><p class="sub">Schedules show on ${esc(C.name)}'s screen as simple "I took it" buttons.</p></div><button class="pri" data-a="newMed">Add medication</button></div>
-  ${C.meds.length?'':'<div class="card" style="margin-bottom:18px"><p class="muted" style="margin:0">No medications yet. Add one and it shows up on their screen right away.</p></div>'}<div class="grid">${C.meds.map(m=>{const dl=daysLeft(m),pct=Math.min(100,dl/30*100);return `<div class="card med"><div><h3>${esc(m.name)}</h3><span class="muted">${esc(m.dose)} · ${esc(m.purpose)}</span>
+  ${C.meds.length?'':'<div class="card" style="margin-bottom:18px"><p class="muted" style="margin:0">No medications yet. Add one and it shows up on their screen right away.</p></div>'}<div class="grid">${C.meds.map(m=>{const dl=daysLeft(m),pct=Math.min(100,dl/30*100);return `<div class="card med"><div><h2>${esc(m.name)}</h2><span class="muted">${esc(m.dose)} · ${esc(m.purpose)}</span>
   <div class="tags">${m.times.map(t=>`<span class="tag">${fmtT(t)}</span>`).join('')}${m.note?`<span class="tag">${esc(m.note)}</span>`:''}</div>
   <div class="meter ${dl<=7?'low':''}"><i style="width:${pct}%"></i></div><span class="muted" style="font-size:14px">${m.left} left · about ${dl} days</span>
   <div class="acts" style="margin-top:10px"><button data-a="editMed" data-id="${m.id}">Edit</button><button data-a="refill" data-id="${m.id}">Refilled (+30 days)</button><button class="ghost" data-a="delMed" data-id="${m.id}">Remove</button></div></div></div>`}).join('')}</div>
@@ -154,7 +155,7 @@ function rInfo(){
   <div class="acts" style="margin-top:16px"><button class="ghost" data-a="delPerson" style="color:var(--coral)">Remove ${esc(C.name)} from Porchlight</button></div></div>
   <div><div class="card" style="margin-bottom:18px"><h2>Patient portals</h2><p class="muted" style="margin-top:-6px;font-size:14px">Links to ${esc(C.name)}'s MyChart or other health portals. Each health system usually has its own.</p>
   <div class="soonb"><span class="soont">Coming soon</span><span><b>MyChart sync.</b> Connect ${esc(C.name)}'s MyChart once and Porchlight will bring in their medicine list and allergies automatically, with their permission.</span></div>
-  ${(C.portals??=[]).map(p=>`<div class="ctc"><span><b>${esc(p.name)}</b>${p.note?`<br><span class="muted" style="font-size:14px">${esc(p.note)}</span>`:''}<br><a href="${esc(safeUrl(p.url))}" target="_blank" rel="noopener noreferrer" style="color:var(--ind);font-weight:700;overflow-wrap:anywhere">Open ${esc(hostOf(p.url))} ↗</a></span><button class="ghost" data-a="delPortal" data-id="${esc(p.id)}" style="align-self:start">Remove</button></div>`).join('')||'<p class="muted" style="margin:0 0 6px">None added yet.</p>'}
+  ${(C.portals??=[]).map(p=>`<div class="ctc"><span><b>${esc(p.name)}</b>${p.note?`<br><span class="muted" style="font-size:14px">${esc(p.note)}</span>`:''}<br><a href="${esc(safeUrl(p.url))}" target="_blank" rel="noopener noreferrer" style="color:var(--indt);font-weight:700;overflow-wrap:anywhere">Open ${esc(hostOf(p.url))} ↗</a></span><button class="ghost" data-a="delPortal" data-id="${esc(p.id)}" style="align-self:start">Remove</button></div>`).join('')||'<p class="muted" style="margin:0 0 6px">None added yet.</p>'}
   <div class="two"><div><label for="ptN">Name</label><input id="ptN" placeholder="Hartford HealthCare MyChart"></div><div><label for="ptU">Web address</label><input id="ptU" inputmode="url" placeholder="https://mychart..."></div></div>
   <label for="ptO">Note (optional)</label><input id="ptO" placeholder="Who has proxy access, which doctors use it">
   <p class="muted" style="font-size:13px;margin:8px 0 0">Don't save passwords here. Tip: most health systems offer caregiver "proxy access" so you can sign in to MyChart as yourself.</p>
@@ -177,7 +178,8 @@ const safeUrl=u=>{try{const x=new URL(String(u).trim());return /^https?:$/.test(
 const hostOf=u=>{try{return new URL(String(u).trim()).hostname.replace(/^www\./,'')}catch(e){return 'link'}};
 const CHL={push:'App notification',text:'Text message',call:'Phone call',email:'Email'};
 const chk=(path,on,lbl)=>`<label class="chk"><input type="checkbox" data-set="${path}" ${on?'checked':''}>${lbl}</label>`;
-const sel=(path,val,opts)=>`<select data-set="${path}" aria-label="${esc(path)}">${opts.map(([v,l])=>`<option value="${v}" ${String(v)===String(val)?'selected':''}>${l}</option>`).join('')}</select>`;
+const SEL_LBL={'p.retry':'Remind again after','p.retryBy':'Remind again by','p.second':'Second reminder after','p.secondBy':'Second reminder by','p.esc':'Alert the team after'},
+sel=(path,val,opts)=>`<select data-set="${path}" aria-label="${esc(SEL_LBL[path]||path)}">${opts.map(([v,l])=>`<option value="${v}" ${String(v)===String(val)?'selected':''}>${l}</option>`).join('')}</select>`;
 const mins=[[15,'15 min'],[30,'30 min'],[45,'45 min'],[60,'1 hour'],[90,'1.5 hours'],[120,'2 hours']];
 function chainFor(x){
   const a=C.alerts,m=C.meds.slice().sort((p,q)=>p.times[0].localeCompare(q.times[0]))[0],t=m?m.times[0]:'08:00',[h,mi]=t.split(':').map(Number);
@@ -208,7 +210,7 @@ function rAlerts(){
    <div class="arow"><b>Missed medicine alerts</b><div class="chs">${chk('m.missed.push',me.missed.push,'App notification')}${chk('m.missed.text',me.missed.text,'Text message')}${chk('m.missed.email',me.missed.email,'Email')}</div></div>
    <div class="arow"><b>Event heads-ups (cards, trips, visits)</b><div class="chs">${chk('m.heads.push',me.heads.push,'App notification')}${chk('m.heads.email',me.heads.email,'Email')}</div></div>
    <div class="arow"><b>When ${esc(C.name)} reads a message</b><div class="chs">${chk('m.msgSeen.push',me.msgSeen.push,'App notification')}</div></div>
-   <div class="arow"><b>Daily summary email</b><div class="inl">${chk('m.summary.on',me.summary.on,'Send it')} at <input type="time" data-set="m.summary.time" value="${esc(me.summary.time)}" style="width:auto"></div></div>
+   <div class="arow"><b>Daily summary email</b><div class="inl">${chk('m.summary.on',me.summary.on,'Send it')} at <input type="time" aria-label="Summary time" data-set="m.summary.time" value="${esc(me.summary.time)}" style="width:auto"></div></div>
    <div class="arow"${me.missed.text?'':' hidden'}><b>Your mobile number</b><input data-set="m.phone" inputmode="tel" value="${esc(me.phone)}" placeholder="For text alerts"></div>
   </div></div></div>`;
 }

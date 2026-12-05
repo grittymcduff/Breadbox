@@ -2,8 +2,22 @@
 // Plain script: shares top-level names with the other files in js/ui, loaded in order by index.html.
 /* ---------- modal forms ---------- */
 const mod=document.getElementById('modal'),mBox=document.getElementById('mBox');
-function openM(html){mBox.innerHTML=html;mod.classList.add('on');mBox.querySelector('input')?.focus()}
-const closeM=()=>mod.classList.remove('on');
+// Dialogs: remember what had focus, name the dialog by its heading, keep Tab inside, and return focus on close.
+let mReturn=null;
+function openM(html){
+  if(!mod.classList.contains('on'))mReturn=document.activeElement;
+  mBox.innerHTML=html;mod.classList.add('on');
+  const h=mBox.querySelector('h2');if(h){h.id='mH';h.tabIndex=-1}
+  (mBox.querySelector('input:not([type=hidden]),select,textarea')||h||mBox).focus();
+}
+const closeM=()=>{if(!mod.classList.contains('on'))return;mod.classList.remove('on');if(mReturn?.isConnected)mReturn.focus();mReturn=null};
+mod.addEventListener('keydown',e=>{
+  if(e.key!=='Tab')return;
+  const f=[...mBox.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select,textarea,[tabindex="0"]')].filter(x=>x.offsetParent);
+  if(!f.length)return;const a=f[0],z=f[f.length-1];
+  if(e.shiftKey&&(document.activeElement===a||!mBox.contains(document.activeElement))){e.preventDefault();z.focus()}
+  else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}
+});
 function apptForm(a={}){openM(`<h2>${a.id?'Edit':'Add'} appointment</h2><form id="fA">
 <label for="aT">What</label><input id="aT" required value="${esc(a.title)}" placeholder="Dr. Lee, annual physical">
 <div class="two"><div><label for="aD">Date</label><input id="aD" type="date" required value="${esc(a.date||selD)}"></div><div><label for="aH">Time</label><input id="aH" type="time" required value="${esc(a.time||'10:00')}"></div></div>
@@ -86,7 +100,7 @@ function rGate(){
   if(LIVE){LIVE.gate();return}
   const g=document.getElementById('gate');g.classList.toggle('on',!S.signedIn);if(S.signedIn)return;
   const logo=`<div class="brand">Porchlight</div>`;
-  const lock=`<div class="lock"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2" fill="var(--ind)"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="var(--ind)" stroke-width="2.5"/></svg><span>Care details are encrypted on your device before they're saved. Porchlight's server can't read them.</span></div>`;
+  const lock=`<div class="lock"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2" fill="var(--indt)"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="var(--ind)" stroke-width="2.5"/></svg><span>Care details are encrypted on your device before they're saved. Porchlight's server can't read them.</span></div>`;
   let h;
   if(gStep==='start')h=`${logo}<h1 id="gH"><span class="nb">Care for Someone,</span> <span class="nb">Together</span></h1><p class="lead">Share a calendar, medicines and reminders with everyone who helps.</p>
    <div class="sso"><button class="apl" data-a="sso" data-p="Apple">Continue with Apple</button><button data-a="sso" data-p="Google">Continue with Google</button><button class="ghost" data-a="sso" data-p="email">Continue with email</button></div>
@@ -100,4 +114,17 @@ function rGate(){
    <div class="sso">${S.people.map(p=>`<button data-a="gPick" data-id="${esc(p.id)}">${esc(p.full)}${p.rel?' · '+esc(p.rel):''}</button>`).join('')}<button class="ghost" data-a="gPick" data-id="new">+ Someone new</button></div>
    <p class="fine">Save your recovery code somewhere safe. It's the only way to unlock your team's data if everyone loses access.</p>`;
   document.getElementById('gBox').innerHTML=h;
+}
+
+// Display & language for this device.
+function displayForm(){
+  const d=dispGet(),r=(name,val,label,cur,attr='')=>`<label><input type="radio" name="${name}" value="${val}" ${cur===val?'checked':''} ${attr}><span>${label}</span></label>`;
+  openM(`<h2>Display &amp; language</h2><form class="disp" id="fDisp">
+  <fieldset><legend>Text size</legend><div class="seg">${r('text','md','Normal',d.text||'md')}${r('text','lg','Large',d.text)}${r('text','xl','Larger',d.text)}</div></fieldset>
+  <fieldset><legend>Contrast</legend><div class="seg">${r('contrast','std','Standard',d.contrast||'std')}${r('contrast','more','High',d.contrast)}</div></fieldset>
+  <fieldset><legend>Theme</legend><div class="seg">${r('theme','auto','Match device',d.theme||'auto')}${r('theme','light','Light',d.theme)}${r('theme','dark','Dark',d.theme)}</div></fieldset>
+  <fieldset data-noi18n><legend>${LANG==='es'?'Idioma':'Language'}</legend><div class="seg">${r('lang','en','English',LANG,'lang="en"')}${r('lang','es','Español',LANG,'lang="es"')}</div></fieldset>
+  <p class="muted" style="margin:0">These settings are saved on this device only.</p>
+  <div class="acts"><button type="button" class="pri" data-a="close">Done</button></div></form>`);
+  document.getElementById('fDisp').onchange=e=>{const i=e.target;if(i.name==='lang')return setLang(i.value);dispSet(i.name,i.value)};
 }

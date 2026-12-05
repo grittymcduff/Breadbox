@@ -38,7 +38,7 @@ with sync_playwright() as p:
         return pg
 
     # --- Sarah sets up her mother ---
-    sarah = page("Sarah"); sarah.goto(BASE)
+    sarah = page("Sarah"); sarah.goto(BASE + "/signin")
     sarah.wait_for_selector("#lDev")
     dev_sign_in(sarah, "Sarah " + RUN, check=True)
     sarah.wait_for_selector("[data-l=new]"); sarah.click("[data-l=new]")
@@ -97,7 +97,7 @@ with sync_playwright() as p:
     ok(wait_text(sarah, "Person cared for") and wait_text(sarah, "James"), "Care team lists James and Margaret with roles")
 
     # --- new device: data is locked until the recovery code is entered ---
-    laptop = page("Sarah laptop"); laptop.goto(BASE); laptop.wait_for_selector("#lDev"); dev_sign_in(laptop, "Sarah " + RUN)
+    laptop = page("Sarah laptop"); laptop.goto(BASE + "/signin"); laptop.wait_for_selector("#lDev"); dev_sign_in(laptop, "Sarah " + RUN)
     ok(wait_text(laptop, "locked on this device"), "On a new device Sarah's circle starts locked")
     laptop.fill("[data-f=unlock] input", code.lower()); laptop.click("[data-f=unlock] button")
     ok(wait_text(laptop, "Unlocked"), "The recovery code unlocks it")
@@ -114,7 +114,7 @@ with sync_playwright() as p:
     csp = (pp.request.get(BASE + "/privacy").headers.get("content-security-policy") or "")
     ok("default-src 'self'" in csp and "frame-ancestors 'none'" in csp, "Pages send a policy that blocks outside trackers")
     sarah.click("[data-l=deleteMe]"); sarah.click("[data-l=deleteMeOk]")
-    ok(wait_text(sarah, "Care for Someone"), "Deleting the account signs Sarah out")
+    ok(wait_text(sarah, "Care for someone") and sarah.is_visible("a[href='/demo']"), "Deleting the account signs Sarah out and returns to the home page")
     james.click("[data-tab=info]"); time.sleep(9); james.reload(); james.wait_for_selector("[data-tab=info]"); james.click("[data-tab=info]")
     ok(wait_text(james, "Your role: Owner"), "Mom's care team passes to James as owner")
 
@@ -126,7 +126,7 @@ with sync_playwright() as p:
     # --- "See how it works" demo ---
     tryp = page("try"); api_writes = []
     tryp.on("request", lambda r: api_writes.append(r.url) if "/api/" in r.url and r.method != "GET" else None)
-    tryp.goto(BASE); tryp.wait_for_selector("a.tryLink"); tryp.click("a.tryLink")
+    tryp.goto(BASE + "/signin"); tryp.wait_for_selector("a.tryLink"); tryp.click("a.tryLink")
     ok(wait_text(tryp, "nothing here is saved") and "/demo" in tryp.url, "\"See how it works\" opens the demo with a clear banner")
     tryp.click("[data-tab=meds]"); tryp.click(".hd [data-a=newMed]"); tryp.fill("#mN", "Demo pill"); tryp.fill("#mT", "09:00"); tryp.click("#fM .pri")
     ok(wait_text(tryp, "Demo pill"), "You can try changes in the demo")
@@ -181,6 +181,38 @@ with sync_playwright() as p:
     demo.click("[data-a=sso][data-p=Google]"); demo.click("[data-a=gPick] >> nth=0"); demo.click("#vP")
     ok(demo.eval_on_selector_all(".note a.callb", "els => els.length") == 0, "In a desktop browser they stay hidden")
 
+
+    # --- home page, accessibility and Spanish ---
+    hp = page("home"); hp.goto(BASE + "/")
+    ok(wait_text(hp, "Care for someone") and hp.is_visible("a[href='/demo']"), "Visitors get the home page at / with See how it works")
+    ok(james.evaluate("fetch('/').then(r=>r.text()).then(t=>t.includes('id=\"cgMain\"'))"), "Signed-in people get the app at /")
+    hp.click("#lang"); ok(wait_text(hp, "Cuidar a alguien") and hp.evaluate("document.documentElement.lang") == "es", "Home page switches to Spanish")
+    hp.click("#lang")
+    a11y = page("a11y"); a11y.goto(BASE + "/demo"); a11y.wait_for_selector("[data-a=newAppt]")
+    a11y.focus("[data-a=newAppt]"); a11y.keyboard.press("Enter"); a11y.wait_for_selector("#modal.on")
+    ok(a11y.evaluate("document.activeElement.id") == "aT" and a11y.evaluate("document.getElementById('modal').getAttribute('aria-labelledby')") == "mH", "Dialogs are named by their heading and focus the first field")
+    for _ in range(12): a11y.keyboard.press("Tab")
+    ok(a11y.evaluate("document.getElementById('mBox').contains(document.activeElement)"), "Tab stays inside an open dialog")
+    a11y.keyboard.press("Escape")
+    ok(a11y.evaluate("document.activeElement.dataset.a") == "newAppt", "Escape closes the dialog and returns focus to the button")
+    a11y.click("[data-a=display]"); a11y.check("input[name=text][value=xl]"); a11y.check("input[name=contrast][value=more]")
+    ok(a11y.evaluate("document.documentElement.dataset.text") == "xl" and a11y.evaluate("document.documentElement.dataset.contrast") == "more", "Display settings change text size and contrast")
+    a11y.reload(); a11y.wait_for_selector("[data-a=newAppt]")
+    ok(a11y.evaluate("document.documentElement.dataset.text") == "xl", "Display settings are remembered on this device")
+    a11y.click("[data-a=display]"); a11y.check("input[name=text][value=md]"); a11y.check("input[name=contrast][value=std]")
+    with a11y.expect_navigation(): a11y.click("input[name=lang][value=es]")
+    a11y.wait_for_selector("[data-a=newAppt]")
+    ok(wait_text(a11y, "Agregar cita") and wait_text(a11y, "Resumen"), "The app switches to Spanish")
+    a11y.evaluate("PL.view='p';PL.render()")
+    ok(wait_text(a11y, "Buenos") or wait_text(a11y, "Buenas"), "The simple screen greets them in Spanish")
+    a11y.evaluate("localStorage.setItem('pl-lang','en')")
+    axe = open("/tmp/fs/node_modules/axe-core/axe.min.js").read() if __import__("os").path.exists("/tmp/fs/node_modules/axe-core/axe.min.js") else None
+    if axe:
+        bad = []
+        for url in [BASE + "/", BASE + "/demo", BASE + "/privacy"]:
+            ax = b.new_context(bypass_csp=True).new_page(); ax.goto(url); ax.wait_for_timeout(1200); ax.add_script_tag(content=axe)
+            bad += ax.evaluate("async()=>(await axe.run(document,{runOnly:['wcag2a','wcag2aa','wcag21a','wcag21aa']})).violations.map(v=>v.id)")
+        ok(not bad, "No WCAG A/AA problems found by axe on home, app and privacy pages" + ("" if not bad else ": " + ", ".join(sorted(set(bad)))))
     ok(not outside, "No page contacts any outside server" + ("" if not outside else ": " + ", ".join(sorted(set(u[:80] for u in outside)))))
     ok(not errors, "No script errors" + ("" if not errors else ": " + "; ".join(errors[:3])))
     for n, pg in [("sarah", sarah), ("james", james), ("mom", mom)]:

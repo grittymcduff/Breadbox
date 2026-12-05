@@ -2,6 +2,7 @@
 // Plain script: shares top-level names with the other files in js/ui, loaded in order by index.html.
 /* ---------- render + events ---------- */
 function render(){
+  const sk=document.getElementById('skipL');if(sk)sk.href=view==='p'?'#parent':'#cgMain';
   rGate();
   if(!S.people.length)return; // live mode with nobody added yet: the sign-in screen stays up
   if(LOCK&&S.people.some(p=>p.id===LOCK.cur)){S.cur=LOCK.cur;view='p'}
@@ -105,7 +106,7 @@ document.addEventListener('click',e=>{
     newGoal:()=>goalForm(),editGoal:()=>goalForm(C.goals.find(x=>x.id===id)),
     delGoal:()=>{C.goals=C.goals.filter(x=>x.id!==id);render()},
     payReward:()=>{(C.paid??={})[b.dataset.k]=Date.now();act(`${S.me} gave a reward`);toast('Marked as given','Nice!');render()},
-    lockSetup:()=>lockSetup(),unlock:()=>unlockForm(),
+    lockSetup:()=>lockSetup(),display:()=>displayForm(),unlock:()=>unlockForm(),
     pickP:()=>{S.cur=id;selD=today;render()},
     newPerson:()=>personForm(),
     delPerson:()=>{if(LIVE)return LIVE.confirmRemove(C);if(S.people.length<2){openM(`<h2>Can't remove</h2><p>Porchlight needs at least one person. Add someone else first.</p><div class="acts"><button class="pri" data-a="close">OK</button></div>`);return}

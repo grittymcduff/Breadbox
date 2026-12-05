@@ -14,7 +14,11 @@ The server (a Cloudflare Worker) stores who belongs to which care circle and enc
 | `schema.sql` | Database tables (Cloudflare D1) |
 | `public/js/vault.js` | On-device encryption: circle keys, invite links, recovery codes, key storage |
 | `public/js/api.js` | Client that keeps a circle's decrypted data in sync and merges simultaneous edits |
-| `public/index.html` | The app. Served by the Worker it runs live (sign-in, encrypted sync); opened on its own it runs as a demo on sample data |
+| `public/home.html` | Home page for visitors at `/` (people with a session cookie get the app instead; see `src/worker.js`) |
+| `public/index.html` | The app shell. Served by the Worker it runs live (sign-in, encrypted sync); opened on its own it runs as a demo on sample data. Sign-in lives at `/signin` |
+| `public/css/app.css` | All app styles, including display settings (text size, high contrast, light/dark) |
+| `public/js/ui/*.js` | The app's screens as plain scripts sharing one scope, loaded in order: `i18n` (language, display settings), `core` (helpers), `family` (Family mode logic and sample data), `state` (state and scheduling), `caregiver`, `child`, `recipient` (screens), `forms` (pop-up forms and dialog focus handling), `app` (render, clicks, startup) |
+| `public/js/es.js` | Spanish: exact phrases plus patterns for sentences with names, numbers and dates |
 | `/demo` | "See how it works": the full app with sample data, nothing saved (same page, `index.html`) |
 | `public/privacy.html` | Privacy policy, served at `/privacy` |
 | `public/js/live.js` | Live mode: sign-in screens, loading and unlocking circles, saving, polling for changes, invites, team |
@@ -105,3 +109,10 @@ Families with a shared wall display (Skylight and similar) or who live in Google
 
 - **Health-data consent.** Nobody can create or join a care circle, or save care data, until they've agreed to the health-data consent screen. The server records the wording version (`CONSENT_VERSION` in `src/worker.js`) and the time. If you change the wording, bump the version: everyone is asked again on next sign-in.
 - **No trackers, ever.** No analytics, ad pixels, session recorders or third-party embeds. `public/_headers` sets a Content-Security-Policy that only allows Porchlight itself plus Google and Apple sign-in, so the browser blocks anything else. Fonts are self-hosted in `public/fonts` (SIL Open Font License).
+
+## Language and accessibility
+
+- **Spanish.** Templates are written in English. With Spanish chosen (Display & language in the sidebar, the link under the sign-in card, or a Spanish browser), `js/ui/i18n.js` translates interface text as it's drawn, using `js/es.js`. Typed data is left alone unless it exactly matches an interface phrase. To add a string, add it to `exact` (or a pattern if it contains a name or number). Caregiver and kid screens use "tú"; the simple screen for the person being cared for uses "usted". The privacy policy has its own Spanish version; English governs.
+- **Display settings** (per device): text size (normal, large, larger), contrast (standard, high), and theme. High contrast also follows the system "increase contrast" setting, and Windows high-contrast mode is respected.
+- **Screen readers and keyboards:** skip link, landmarks, named dialogs that keep focus inside and return it on close, labelled controls, `aria-current` on the selected tab and today's date.
+- **Checks:** `scripts/browser_test.py` runs axe-core (WCAG 2.1 A/AA) on the home, app and privacy pages and fails on any violation. Install it with `npm i axe-core --prefix /tmp/fs` (the test looks for it there and skips the scan if it's missing).

@@ -4,13 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Porchlight prototype</title>
-<link rel="preload" href="/fonts/atkinson-hyperlegible-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="preload" href="fonts/atkinson-hyperlegible-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="fonts/fonts.css">
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
 
 <header class="top">
+  <a class="skip" id="skipL" href="#cgMain">Skip to main content</a>
   <div class="brand"><svg class="lant" width="34" height="42" viewBox="0 0 120 150" overflow="visible" aria-hidden="true">
 <defs>
 <radialGradient id="glowH" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffd26b" stop-opacity=".75"/><stop offset=".45" stop-color="#f2a516" stop-opacity=".28"/><stop offset="1" stop-color="#f2a516" stop-opacity="0"/></radialGradient>
@@ -54,13 +55,14 @@
     <button data-tab="msgs">Messages</button>
     <button data-tab="alerts">Alerts</button>
     <button data-tab="info">Care info</button>
+    <button class="ghost disp" data-a="display">Display &amp; language</button>
     <button class="ghost signout" data-a="signOut">Sign out</button>
   </nav>
-  <main class="cgm" id="cgMain"></main>
+  <main class="cgm" id="cgMain" tabindex="-1"></main>
 </section>
 
 
-<section id="parent"><div class="pw" id="pMain"></div></section>
+<main id="parent" tabindex="-1"><div class="pw" id="pMain"></div></main>
 
 <div class="gate" id="gate" role="dialog" aria-modal="true" aria-labelledby="gH"><div class="hero" aria-hidden="true"><svg class="lant" width="150" height="188" viewBox="0 0 120 150" overflow="visible" aria-hidden="true">
 <defs>
@@ -86,8 +88,10 @@
 <circle cx="72" cy="122" r="3.2" fill="#3d4670"/>
 </svg><i class="ff gf f1"></i><i class="ff gf f2"></i><i class="ff gf f3"></i><i class="ff gf f4"></i><i class="ff gf f5"></i></div><div class="gbox" id="gBox"></div></div>
 <div class="toasts" id="toasts" aria-live="polite"></div>
-<div class="modal" id="modal" role="dialog" aria-modal="true"><div class="box" id="mBox"></div></div>
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mH"><div class="box" id="mBox"></div></div>
 
+<script src="js/es.js"></script>
+<script src="js/ui/i18n.js"></script>
 <script src="js/ui/core.js"></script>
 <script src="js/ui/family.js"></script>
 <script src="js/ui/state.js"></script>

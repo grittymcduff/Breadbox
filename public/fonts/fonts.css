@@ -1,15 +1,15 @@
 /* Fonts are served from Porchlight itself so pages never contact a third party. */
-@font-face{font-family:'Atkinson Hyperlegible';font-style:normal;font-weight:400;font-display:swap;src:url(/fonts/atkinson-hyperlegible-latin-400-normal.woff2) format('woff2');}
-@font-face{font-family:'Atkinson Hyperlegible';font-style:normal;font-weight:400;font-display:swap;src:url(/fonts/atkinson-hyperlegible-latin-ext-400-normal.woff2) format('woff2');}
-@font-face{font-family:'Atkinson Hyperlegible';font-style:italic;font-weight:400;font-display:swap;src:url(/fonts/atkinson-hyperlegible-latin-400-italic.woff2) format('woff2');}
-@font-face{font-family:'Atkinson Hyperlegible';font-style:italic;font-weight:400;font-display:swap;src:url(/fonts/atkinson-hyperlegible-latin-ext-400-italic.woff2) format('woff2');}
-@font-face{font-family:'Atkinson Hyperlegible';font-style:normal;font-weight:700;font-display:swap;src:url(/fonts/atkinson-hyperlegible-latin-700-normal.woff2) format('woff2');}
-@font-face{font-family:'Atkinson Hyperlegible';font-style:normal;font-weight:700;font-display:swap;src:url(/fonts/atkinson-hyperlegible-latin-ext-700-normal.woff2) format('woff2');}
-@font-face{font-family:'Atkinson Hyperlegible';font-style:italic;font-weight:700;font-display:swap;src:url(/fonts/atkinson-hyperlegible-latin-700-italic.woff2) format('woff2');}
-@font-face{font-family:'Atkinson Hyperlegible';font-style:italic;font-weight:700;font-display:swap;src:url(/fonts/atkinson-hyperlegible-latin-ext-700-italic.woff2) format('woff2');}
-@font-face{font-family:'Lexend';font-style:normal;font-weight:500;font-display:swap;src:url(/fonts/lexend-latin-500-normal.woff2) format('woff2');}
-@font-face{font-family:'Lexend';font-style:normal;font-weight:500;font-display:swap;src:url(/fonts/lexend-latin-ext-500-normal.woff2) format('woff2');}
-@font-face{font-family:'Lexend';font-style:normal;font-weight:600;font-display:swap;src:url(/fonts/lexend-latin-600-normal.woff2) format('woff2');}
-@font-face{font-family:'Lexend';font-style:normal;font-weight:600;font-display:swap;src:url(/fonts/lexend-latin-ext-600-normal.woff2) format('woff2');}
-@font-face{font-family:'Lexend';font-style:normal;font-weight:700;font-display:swap;src:url(/fonts/lexend-latin-700-normal.woff2) format('woff2');}
-@font-face{font-family:'Lexend';font-style:normal;font-weight:700;font-display:swap;src:url(/fonts/lexend-latin-ext-700-normal.woff2) format('woff2');}
+@font-face{font-family:'Atkinson Hyperlegible';font-style:normal;font-weight:400;font-display:swap;src:url(atkinson-hyperlegible-latin-400-normal.woff2) format('woff2');}
+@font-face{font-family:'Atkinson Hyperlegible';font-style:normal;font-weight:400;font-display:swap;src:url(atkinson-hyperlegible-latin-ext-400-normal.woff2) format('woff2');}
+@font-face{font-family:'Atkinson Hyperlegible';font-style:italic;font-weight:400;font-display:swap;src:url(atkinson-hyperlegible-latin-400-italic.woff2) format('woff2');}
+@font-face{font-family:'Atkinson Hyperlegible';font-style:italic;font-weight:400;font-display:swap;src:url(atkinson-hyperlegible-latin-ext-400-italic.woff2) format('woff2');}
+@font-face{font-family:'Atkinson Hyperlegible';font-style:normal;font-weight:700;font-display:swap;src:url(atkinson-hyperlegible-latin-700-normal.woff2) format('woff2');}
+@font-face{font-family:'Atkinson Hyperlegible';font-style:normal;font-weight:700;font-display:swap;src:url(atkinson-hyperlegible-latin-ext-700-normal.woff2) format('woff2');}
+@font-face{font-family:'Atkinson Hyperlegible';font-style:italic;font-weight:700;font-display:swap;src:url(atkinson-hyperlegible-latin-700-italic.woff2) format('woff2');}
+@font-face{font-family:'Atkinson Hyperlegible';font-style:italic;font-weight:700;font-display:swap;src:url(atkinson-hyperlegible-latin-ext-700-italic.woff2) format('woff2');}
+@font-face{font-family:'Lexend';font-style:normal;font-weight:500;font-display:swap;src:url(lexend-latin-500-normal.woff2) format('woff2');}
+@font-face{font-family:'Lexend';font-style:normal;font-weight:500;font-display:swap;src:url(lexend-latin-ext-500-normal.woff2) format('woff2');}
+@font-face{font-family:'Lexend';font-style:normal;font-weight:600;font-display:swap;src:url(lexend-latin-600-normal.woff2) format('woff2');}
+@font-face{font-family:'Lexend';font-style:normal;font-weight:600;font-display:swap;src:url(lexend-latin-ext-600-normal.woff2) format('woff2');}
+@font-face{font-family:'Lexend';font-style:normal;font-weight:700;font-display:swap;src:url(lexend-latin-700-normal.woff2) format('woff2');}
+@font-face{font-family:'Lexend';font-style:normal;font-weight:700;font-display:swap;src:url(lexend-latin-ext-700-normal.woff2) format('woff2');}

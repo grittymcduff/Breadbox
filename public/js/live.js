@@ -138,7 +138,7 @@ export async function start(PL) {
 
   // ---------- sign-in screen ----------
   const logo = `<div class="brand">${esc(cfg.appName)}</div>`;
-  const lockNote = `<div class="lock"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2" fill="var(--ind)"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="var(--ind)" stroke-width="2.5"/></svg><span>Care details are encrypted on your device before they're saved. ${esc(cfg.appName)}'s server can't read them.</span></div>`;
+  const lockNote = `<div class="lock"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2" fill="var(--indt)"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="var(--ind)" stroke-width="2.5"/></svg><span>Care details are encrypted on your device before they're saved. ${esc(cfg.appName)}'s server can't read them.</span></div>`;
   const noteHtml = () => note ? `<p class="fine" style="color:var(--coral);font-size:15px" role="alert">${esc(note)}</p>` : '';
 
   function gateHtml() {
@@ -178,7 +178,7 @@ export async function start(PL) {
     if (!show) { gateKey = ''; return; }
     const key = step + '|' + note + '|' + entries.size + '|' + locked.length + '|' + devLink;
     if (key === gateKey) return; // don't wipe what someone is typing
-    gateKey = key; gBox.innerHTML = gateHtml() + `<p class="fine" style="text-align:center;margin-top:20px"><a href="/privacy" style="color:inherit">Privacy policy</a></p>`;
+    gateKey = key; gBox.innerHTML = gateHtml() + `<p class="fine" style="text-align:center;margin-top:20px"><a href="/privacy" style="color:inherit">Privacy policy</a> · <button type="button" class="linkb" data-l="lang" data-noi18n lang="${LANG === 'es' ? 'en' : 'es'}">${LANG === 'es' ? 'English' : 'Español'}</button></p>`;
     if (step === 'signin' && cfg.googleClientId) mountGoogle();
   }
 
@@ -234,6 +234,7 @@ export async function start(PL) {
   gBox.addEventListener('click', async ev => {
     const b = ev.target.closest('[data-l]'); if (!b) return;
     const a = b.dataset.l;
+    if (a === 'lang') return setLang(LANG === 'es' ? 'en' : 'es');
     if (a === 'back') { step = 'signin'; devLink = ''; }
     if (a === 'signout') return signOut();
     if (a === 'new') { PL.openPersonForm(); return; }

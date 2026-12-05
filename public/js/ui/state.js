@@ -48,5 +48,5 @@ const mailBy=k=>ds(addD(parseD(k),-4));
 function headsUps(p=C){return p.events.map(e=>{const n=nextOcc(e);if(!n)return null;const dt=daysTo(n);return dt>0&&dt<=e.lead&&!e.done?.[n]?{e,n,dt}:null}).filter(Boolean).sort((a,b)=>a.dt-b.dt)}
 const inTxt=dt=>dt===1?'tomorrow':'in '+dt+' days';
 const eventsOn=(k,p=C)=>p.events.filter(e=>occOn(e,k));
-const dayLbl=s=>s===today?'Today':s===ds(addD(T,1))?'Tomorrow':parseD(s).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+const dayLbl=s=>s===today?'Today':s===ds(addD(T,1))?'Tomorrow':parseD(s).toLocaleDateString(LOC(),{weekday:'short',month:'short',day:'numeric'});
 

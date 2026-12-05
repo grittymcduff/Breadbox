@@ -10,7 +10,7 @@ function rKid(){
   const st=streakInfo(),th=KTHEMES[C.theme]||KTHEMES.ocean;
   const goals=(C.goals||[]).map(g=>({g,pr:goalProgress(g)}));
   const ach=ACH.map(a=>({a,on:!!C.achEarned?.[a.id],v:a.v(C)})),earned=ach.filter(x=>x.on),next=ach.filter(x=>!x.on).sort((x,y)=>y.v/y.a.n-x.v/x.a.n).slice(0,3);
-  return `<div class="kroot" style="--ka:${th[1]}"><div class="phead"><div class="khi">${avatar(C.look?.avatar,64)}<div><h1>Hi, ${esc(C.name)}!</h1><div style="font-size:1.1em">${now.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}</div></div></div>
+  return `<div class="kroot" style="--ka:${th[1]}"><div class="phead"><div class="khi">${avatar(C.look?.avatar,64)}<div><h1>Hi, ${esc(C.name)}!</h1><div style="font-size:1.1em">${now.toLocaleDateString(LOC(),{weekday:'long',month:'long',day:'numeric'})}</div></div></div>
   <div style="text-align:end"><div class="clock">${fmtT(pad(h)+':'+pad(now.getMinutes()))}</div>${st.cur?`<div class="streak">${FLAME}<b>${st.cur}</b> day streak</div>`:''}</div></div>
   <div class="pcard kcheck">${st.today?`<div class="kdone">${FLAME}<div><b>Checked in today!</b><br>${st.cur}-day streak. Come back tomorrow to keep it going.</div></div>`
     :`<button class="big kgo" data-a="checkIn">${FLAME}Check in for today</button><p class="muted" style="margin:8px 0 0;text-align:center;font-size:.85em">${st.cur?`Keep your ${st.cur}-day streak going!`:'Start a streak by checking in every day.'}</p>`}</div>

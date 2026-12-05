@@ -5,8 +5,8 @@ const ds=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
 const parseD=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fmtT=t=>{const[h,m]=t.split(':').map(Number);return (h%12||12)+':'+pad(m)+(h<12?' am':' pm')};
-const fmtStamp=ts=>{const d=new Date(ts);return d.toLocaleDateString(undefined,{month:'short',day:'numeric'})+', '+fmtT(pad(d.getHours())+':'+pad(d.getMinutes()))};
+const fmtT=t=>{const[h,m]=t.split(':').map(Number);return (h%12||12)+':'+pad(m)+(LANG==='es'?(h<12?' a. m.':' p. m.'):(h<12?' am':' pm'))};
+const fmtStamp=ts=>{const d=new Date(ts);return d.toLocaleDateString(LOC(),{month:'short',day:'numeric'})+', '+fmtT(pad(d.getHours())+':'+pad(d.getMinutes()))};
 const uid=()=>Math.random().toString(36).slice(2,9);
 const T=new Date(),today=ds(T);
 
