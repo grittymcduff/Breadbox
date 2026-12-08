@@ -489,11 +489,13 @@ export async function start(PL) {
         },
       });
       const el = document.getElementById('gGoogle');
+      el?.setAttribute('data-noi18n', ''); // Google's own button: translated by Google (locale below)
       if (el)
         google.accounts.id.renderButton(el, {
           theme: 'outline',
           size: 'large',
           text: 'continue_with',
+          locale: LANG === 'es' ? 'es' : 'en', // Google draws this button itself, in this language
           shape: 'rectangular',
           width: 320,
         });
