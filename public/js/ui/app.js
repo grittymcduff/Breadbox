@@ -73,7 +73,7 @@ document.addEventListener('click',e=>{
     delPortal:()=>{C.portals=(C.portals||[]).filter(p=>p.id!==id);render()},
     addC:()=>{const v=i=>document.getElementById(i).value.trim();if(v('cN')){C.contacts.push({name:v('cN'),role:v('cR'),phone:v('cP')});render()}},
     delC:()=>{C.contacts.splice(+b.dataset.i,1);render()},
-    take:()=>{const k=b.dataset.k,[mid]=k.split('@'),m=C.meds.find(x=>x.id===mid);(C.log[today]??={})[k]=Date.now();m.left=Math.max(0,m.left-1);act(`${C.name} took ${m.name}`);render()},
+    take:()=>{const k=b.dataset.k,[mid]=k.split('@'),m=C.meds.find(x=>x.id===mid);(C.log[today]??={})[k]=Date.now();((C.logBy??={})[today]??={})[k]=C.name;m.left=Math.max(0,m.left-1);act(`${C.name} took ${m.name}`);render()},
     untake:()=>{const k=b.dataset.k,m=C.meds.find(x=>x.id===k.split('@')[0]);delete C.log[today][k];m.left++;act(`${C.name} undid ${m.name}`);render()},
     ack:()=>{C.msgs.find(x=>x.id===id).ack=true;act(`${C.name} read a message`);render()},
     signOut:()=>{if(LIVE)return LIVE.signOut();if(TRY){location.href='/';return}S.signedIn=false;gStep='start';render()},

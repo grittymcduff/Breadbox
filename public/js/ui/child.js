@@ -4,7 +4,10 @@
 const ICON_CALL='<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6.6 10.8a15.2 15.2 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25c1.1.37 2.3.57 3.6.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.3.2 2.5.57 3.6a1 1 0 0 1-.25 1z"/></svg>';
 const ICON_TEXT='<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H8l-4 4V6a2 2 0 0 1 2-2z"/></svg>';
 const QUICK_REPLIES=['OK!','On my way',"Can't right now",'Please call me'];
-function lockLine(){return LOCK?`<p style="text-align:center;margin:8px 0 0"><button class="ghost lockb" data-a="unlock">Parent: unlock</button></p>`:`<p style="text-align:center;margin:8px 0 0"><button class="ghost lockb" data-a="lockSetup">Lock this screen</button></p>`}
+// When locked, say who set the PIN so the person knows who to ask (with a call button on phones).
+function lockLine(){const kid=isKid(C),by=LOCK?.by,ph=by&&IS_PHONE?phoneFor(by):'';
+  return LOCK?`<div class="lockwho"><p style="margin:0">${by?t('{who} locked this screen.',{who:`<b>${esc(by)}</b>`})+' '+t('Ask {who} to unlock it.',{who:esc(by)}):t('A caregiver locked this screen.')}</p>
+  <p style="margin:8px 0 0">${ph?`<a class="btn" href="tel:${esc(telNum(ph))}">${esc(t('Call {who}',{who:by}))}</a> `:''}<button class="ghost lockb" data-a="unlock">${kid?'Parent: unlock':'Caregiver: unlock'}</button></p></div>`:`<p style="text-align:center;margin:8px 0 0"><button class="ghost lockb" data-a="lockSetup">Lock this screen</button></p>`}
 function rKid(){
   const now=new Date(),h=now.getHours(),pend=C.msgs.filter(m=>!fromKid(m)&&!m.ack),ch=choresOn(today),plans=todayPlans(),ppl=C.contacts.filter(c=>telNum(c.phone));
   const st=streakInfo(),th=KTHEMES[C.theme]||KTHEMES.ocean;

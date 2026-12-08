@@ -204,6 +204,26 @@ with sync_playwright() as p:
     ok(demo.eval_on_selector_all(".note a.callb", "els => els.length") == 0, "In a desktop browser they stay hidden")
 
 
+
+    # --- feedback round: dose correction, undo, per-event claims, lock owner, colors ---
+    fb = page("feedback"); fb.goto(BASE + "/demo"); fb.wait_for_selector("[data-tab=meds]")
+    fb.click("[data-tab=meds]"); fb.click("td button.stb >> nth=0"); fb.click("[data-a=medSet][data-v='1']")
+    ok(fb.evaluate("Object.values(PL.C.logBy||{}).some(d=>Object.values(d).includes('Sarah'))") and fb.is_visible(".key"), "A caregiver can mark a dose taken, and it records who did")
+    n0 = fb.evaluate("PL.C.meds.length"); fb.click("[data-a=delMed] >> nth=0"); fb.click("[data-a=delMedOk]")
+    ok(fb.evaluate("PL.C.meds.length") == n0 - 1 and fb.is_visible("#undoBar"), "Removing a medicine asks first, then offers Undo")
+    fb.click("[data-a=undoNow]"); ok(fb.evaluate("PL.C.meds.length") == n0, "Undo puts the medicine back")
+    fb.click("[data-tab=team]"); fb.click(".covi [data-a=tmClaimItem] >> nth=0")
+    ok(fb.evaluate("Object.values(PL.C.claims).some(v=>v.includes('Sarah'))"), "Each event in a day can be claimed on its own")
+    fb.click(".covi [data-a=tmUnclaimItem] >> nth=0"); fb.fill("#ucN", "Work trip"); fb.click("#ucGo")
+    ok("Work trip" in fb.evaluate("PL.C.activity[0].text"), "Stepping back asks for a note and tells the team")
+    fb.click("[data-tab=overview]"); ok(fb.is_visible("#clH"), "The overview shows who's on what")
+    fb.click("[data-a=display]"); fb.check("input[name=cvd][value=on]")
+    ok(fb.evaluate("document.documentElement.dataset.cvd") == "on", "Color-blind friendly colors can be turned on")
+    fb.check("input[name=cvd][value=std]"); fb.keyboard.press("Escape")
+    fb.evaluate("localStorage.setItem('pl-lock',JSON.stringify({cur:'p1',h:'x',by:'Sarah'}))"); fb.reload(); fb.wait_for_selector(".lockwho")
+    ok("Sarah" in fb.text_content(".lockwho"), "The lock screen says who set the PIN")
+    fb.evaluate("localStorage.removeItem('pl-lock')")
+
     # --- home page, accessibility and Spanish ---
     hp = page("home"); hp.goto(BASE + "/")
     ok(wait_text(hp, "Care for someone") and hp.is_visible("a[href='/demo']"), "Visitors get the home page at / with See how it works")

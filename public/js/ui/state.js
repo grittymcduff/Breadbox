@@ -24,12 +24,13 @@ function doses(date,p=C){
   const out=[],lg=p.log[date]||{},now=new Date();
   p.meds.forEach(m=>m.times.forEach(t=>{
     const k=m.id+'@'+t,[h,mi]=t.split(':').map(Number),due=parseD(date);due.setHours(h,mi);
-    let st='up';if(lg[k])st='ok';else if(now-due>3600e3)st='bad';else if(now>=due-1800e3)st='due';
-    out.push({m,t,k,st,at:lg[k]});
+    let st='up';if(lg[k]===0)st='skip';else if(lg[k])st='ok';else if(now-due>3600e3)st='bad';else if(now>=due-1800e3)st='due';
+    out.push({m,t,k,st,at:lg[k]||null,by:p.logBy?.[date]?.[k]});
   }));
   return out.sort((a,b)=>a.t.localeCompare(b.t));
 }
-const stLbl={ok:'Taken',bad:'Missed',due:'Due now',up:'Later'};
+const stLbl={ok:'Taken',bad:'Missed',due:'Due now',up:'Later',skip:'Not taken'};
+const stIcon={ok:'✓',bad:'✕',skip:'✕',due:'!',up:'·'};
 const daysLeft=m=>Math.floor(m.left/m.perDay);
 const upcoming=()=>C.appts.filter(a=>a.date>=today).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
 function occOn(e,d){

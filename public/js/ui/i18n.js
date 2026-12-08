@@ -72,6 +72,7 @@ function dispApply(d=dispGet()){
   d.text&&d.text!=='md'?r.dataset.text=d.text:delete r.dataset.text;
   d.contrast?r.dataset.contrast=d.contrast:delete r.dataset.contrast;
   d.theme&&d.theme!=='auto'?r.dataset.theme=d.theme:delete r.dataset.theme;
+  d.cvd==='on'?r.dataset.cvd='on':delete r.dataset.cvd;
 }
 function dispSet(k,v){const d=dispGet();d[k]=v;try{localStorage.setItem(DISP_KEY,JSON.stringify(d))}catch(e){}dispApply(d)}
 dispApply();

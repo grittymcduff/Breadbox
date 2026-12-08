@@ -6,7 +6,7 @@
 /* ---------- shared data ---------- */
 const INFO_ORDER=['Date of birth','Allergies','Conditions','Doctors','Insurance','Preferred hospital','Notes'];
 function ensureShared(p){
-  p.tasks??=[];p.cover??={};p.expenses??=[];p.docs??=[];p.activity??=[];
+  p.tasks??=[];p.cover??={};p.claims??={};p.expenses??=[];p.docs??=[];p.activity??=[];
   const info=p.info||{},o={};
   for(const k of INFO_ORDER)if(k in info||k==='Date of birth'||k==='Preferred hospital')o[k]=info[k]??'';
   for(const k in info)if(!(k in o))o[k]=info[k];
@@ -14,7 +14,7 @@ function ensureShared(p){
   if(!LIVE&&p.id==='p1'&&!p.docsSampled){p.docsSampled=true;p.docs.push(
     {id:'sample-ins',title:'Insurance card (front)',mime:'image/png',size:0,by:'Sarah',ts:Date.now()-864e5*20,sample:true},
     {id:'sample-ad',title:'Advance directive / living will',mime:'image/png',size:0,by:'Linda',ts:Date.now()-864e5*45,sample:true})}
-  if(!LIVE&&p.id==='p1'&&!p.teamSampled){p.teamSampled=true;p.info['Date of birth']||=t('March 14, 1944');p.info['Preferred hospital']||='Bristol Hospital, 41 Brewster Rd';const dr=p.appts.find(a=>/Patel/.test(a.title));if(dr&&!dr.questions)dr.questions=t('Should the blood pressure dose change?')+'\n'+t('Are the new eye drops safe with her other medicines?');
+  if(!LIVE&&p.id==='p1'&&!p.teamSampled){p.teamSampled=true;p.info['Date of birth']||=t('March 14, 1944');p.info['Preferred hospital']||='Bristol Hospital, 41 Brewster Rd';const dr=p.appts.find(a=>/Patel/.test(a.title));if(dr){(p.claims??={})[`a:${dr.id}@${dr.date}`]=['James']}if(dr&&!dr.questions)dr.questions=t('Should the blood pressure dose change?')+'\n'+t('Are the new eye drops safe with her other medicines?');
     p.cover[ds(addD(T,1))]=['James'];p.cover[ds(addD(T,3))]=['Linda'];
     p.tasks.push({id:uid(),title:'Pick up Metformin refill at CVS',due:ds(addD(T,2)),by:'Sarah',ts:Date.now()-36e5*20},
       {id:uid(),title:'Call Medicare about the new plan',due:'',by:'Linda',claimedBy:'Linda',ts:Date.now()-36e5*50},
@@ -42,7 +42,7 @@ function sinceItems(){const b=sinceBase();return b==null?[]:C.activity.filter(a=
 function teamFlags(){
   const f=[],soon=ds(addD(T,3));
   C.tasks.filter(t=>!t.done&&!t.claimedBy&&t.due&&t.due<=soon).forEach(x=>f.push(t('"{title}" is due {day} and nobody has it yet',{title:x.title,day:dayIn(x.due)})));
-  if(Object.keys(C.cover).length)[0,1,2].map(i=>ds(addD(T,i))).filter(k=>!(C.cover[k]||[]).length&&(C.appts.some(a=>a.date===k)||eventsOn(k).length)).forEach(k=>f.push(t('Nobody is covering {day} yet',{day:dayIn(k)})));
+  if(Object.keys(C.cover).length||Object.keys(C.claims||{}).length)[0,1,2].map(i=>ds(addD(T,i))).filter(k=>!dayCovered(k)&&dayItems(k).length).forEach(k=>f.push(t('Nobody is covering {day} yet',{day:dayIn(k)})));
   balances().filter(x=>x.from===S.me).forEach(x=>f.push(oweTxt(x,s=>s)));
   return f;
 }
@@ -78,9 +78,12 @@ function rTeam(){
   return `<div class="hd"><div><h1>Team plan</h1><p class="sub">Share the load: who's covering each day, who's doing what, and what's been spent.</p></div></div>
   <div class="cols"><div>
   <section class="card" aria-labelledby="covH" style="margin-bottom:18px"><h2 id="covH">Who's covering this week</h2><p class="muted" style="margin-top:-6px;font-size:14px">Claim a day so everyone knows it's handled: a visit, a drive, a meal or just a check-in call.</p>
-   ${days.map(k=>{const c=C.cover[k]||[],mine=c.includes(S.me),on=onDay(k);return `<div class="cov"><div><b>${esc(dayLbl(k))}</b>${on.length?`<br><span class="muted" style="font-size:14px">${on.map(x=>esc(t(x))).join(' · ')}</span>`:''}</div>
+   ${days.map(k=>{const c=C.cover[k]||[],mine=c.includes(S.me),items=dayItems(k);return `<div class="covday"><div class="cov"><div><b>${esc(dayLbl(k))}</b><br><span class="muted" style="font-size:14px">${items.length?t('The whole day'):t('Nothing scheduled')}</span></div>
     <div class="covw">${c.length?c.map(n=>`<span class="who">${esc(n===S.me?t('You'):n)}</span>`).join(''):`<span class="muted">Nobody yet</span>`}</div>
-    <button class="${mine?'ghost':''}" data-a="${mine?'tmUncover':'tmCover'}" data-d="${k}">${mine?'Not me after all':"I'll take it"}</button></div>`}).join('')}
+    <button class="${mine?'ghost':''}" data-a="${mine?'tmUncover':'tmCover'}" data-d="${k}" aria-label="${esc((mine?t('Not me after all'):t("I'll take it"))+': '+dayLbl(k))}">${mine?'Not me after all':"I'll take it"}</button></div>
+    ${items.map(it=>{const cl=claimers(it.key),me=cl.includes(S.me);return `<div class="cov covi"><div><span class="t">${it.time?fmtT(it.time):t('All day')}</span> ${esc(t(it.title))}</div>
+     <div class="covw">${cl.length?cl.map(n=>`<span class="who">${esc(n===S.me?t('You'):n)}</span>`).join(''):`<span class="muted">Nobody yet</span>`}</div>
+     <button class="${me?'ghost':''} sm" data-a="${me?'tmUnclaimItem':'tmClaimItem'}" data-c="${esc(it.key)}" data-l="${esc(it.title)}" aria-label="${esc((me?t('Not me after all'):t("I'll take it"))+': '+t(it.title))}">${me?'Not me after all':"I'll take it"}</button></div>`}).join('')}</div>`}).join('')}
   </section>
   <section class="card" aria-labelledby="tkH"><h2 id="tkH">Team to-do</h2><p class="muted" style="margin-top:-6px;font-size:14px">Errands and calls anyone can pick up. Claim one so nobody doubles up.</p>
    ${open.map(x=>`<div class="task"><div><b>${esc(x.title)}</b><br><span class="muted" style="font-size:14px">${x.due?`${t('Due')} ${esc(dayLbl(x.due))} · `:''}${x.claimedBy?(x.claimedBy===S.me?t("You're on it"):`${esc(x.claimedBy)} ${t("is on it")}`):t('Nobody yet')}</span></div>
@@ -101,6 +104,35 @@ function rTeam(){
   </section></div>`;
 }
 const findTask=id=>C.tasks.find(x=>x.id===id);
+// Team to-dos with a date also show on the caregiver calendar (drawn from the task itself, so they never drift apart).
+const tasksOn=k=>(C.tasks||[]).filter(x=>!x.done&&x.due===k);
+const taskRow=x=>`<div class="msg"><span class="etag tdt">${t('Team to-do')}</span><b>${esc(x.title)}</b><br><span class="muted">${x.claimedBy?(x.claimedBy===S.me?t("You're on it"):esc(x.claimedBy)+' '+t('is on it')):t('Nobody yet')}</span><div class="acts" style="margin-top:8px">${x.claimedBy?'':`<button data-a="tmClaim" data-id="${x.id}">${t("I'll do it")}</button>`}<button class="ghost" data-a="openTeam">${t('Open Team plan')}</button></div></div>`;
+// What's happening on a day, each claimable on its own: appointments and events, with times.
+function dayItems(k){
+  return [...C.appts.filter(a=>a.date===k).map(a=>({key:`a:${a.id}@${k}`,time:a.time,title:a.title})),
+    ...eventsOn(k).map(e=>({key:`e:${e.id}@${k}`,time:e.time||'',title:e.title}))].sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'));
+}
+const claimers=key=>(C.claims||{})[key]||[];
+const dayCovered=k=>(C.cover[k]||[]).length>0||(dayItems(k).length>0&&dayItems(k).every(i=>claimers(i.key).length));
+// Asks for an optional note when someone backs out, so the team knows why.
+function unclaimForm(what,go){
+  openM(`<h2>${esc(t('Step back from {x}?',{x:what}))}</h2><p>The team will see that it needs someone.</p><label for="ucN">Note to the team (optional)</label><textarea id="ucN" rows="2" maxlength="200" placeholder="Something came up at work. Can anyone swap with me?"></textarea>
+  <div class="acts"><button type="button" data-a="close">Cancel</button><button class="pri" id="ucGo">Let the team know</button></div>`);
+  document.getElementById('ucGo').onclick=()=>{const n=document.getElementById('ucN').value.trim();closeM();go(n)};
+}
+const withNote=(s,n)=>n?`${s}: "${n}"`:s;
+// The Overview card: who has claimed what over the next week.
+function claimsCard(){
+  const rows=[];
+  for(let i=0;i<7;i++){const k=ds(addD(T,i));
+    (C.cover[k]||[]).forEach(n=>rows.push({k,time:'',what:t('The whole day'),who:n}));
+    dayItems(k).forEach(it=>claimers(it.key).forEach(n=>rows.push({k,time:it.time,what:it.title,who:n})));}
+  C.tasks.filter(x=>!x.done&&x.claimedBy).forEach(x=>rows.push({k:x.due||'',time:'',what:x.title,who:x.claimedBy,task:true}));
+  if(!rows.length)return '';
+  rows.sort((a,b)=>(b.who===S.me)-(a.who===S.me)||(a.k||'9').localeCompare(b.k||'9')||(a.time||'').localeCompare(b.time||''));
+  return `<section class="card" aria-labelledby="clH" style="margin-bottom:18px"><div class="sinceh"><h2 id="clH">Who's on what</h2><button class="ghost" data-a="openTeam">Open Team plan</button></div>
+  <ul class="feed">${rows.slice(0,8).map(r=>`<li><span><span class="who">${esc(r.who===S.me?t('You'):r.who)}</span> ${esc(t(r.what))}</span><time>${r.k?esc(dayLbl(r.k)):t('No date')}${r.time?' · '+fmtT(r.time):''}</time></li>`).join('')}</ul></section>`;
+}
 // "Today"/"Tomorrow" read better in lower case inside a sentence.
 const dayIn=k=>k===today?t('today'):k===ds(addD(T,1))?t('tomorrow'):dayLbl(k);
 // Activity entries are stored in English (everyone on the team may read a different language).
@@ -226,24 +258,75 @@ document.addEventListener('submit',async e=>{
 });
 
 /* ---------- clicks ---------- */
+/* ---------- remove with undo ---------- */
+// Removing something takes effect right away but can be undone for 10 seconds.
+// Anything that has to be purged elsewhere (like an uploaded document) waits until the window closes.
+let undoState=null;
+function finishUndo(){if(!undoState)return;clearTimeout(undoState.timer);const s=undoState;undoState=null;s.after?.();const bar=document.getElementById('undoBar');if(bar)bar.hidden=true}
+function removeWithUndo(arrName,match,label,after){
+  const pid=C.id,arr=C[arrName]||[],i=arr.findIndex(match);if(i<0)return;
+  const item=arr.splice(i,1)[0];render();
+  finishUndo();
+  let bar=document.getElementById('undoBar');if(!bar){bar=document.createElement('div');bar.id='undoBar';bar.className='undobar';bar.setAttribute('role','status');document.body.append(bar)}
+  bar.innerHTML=`<span>${esc(t('Removed "{x}"',{x:t(label)}))}</span><button type="button" data-a="undoNow">${t('Undo')}</button>`;bar.hidden=false;
+  undoState={after,timer:setTimeout(finishUndo,10000),undo:()=>{
+    const p=S.people.find(p=>p.id===pid);if(p){p[arrName]??=[];if(!p[arrName].includes(item))p[arrName].splice(Math.min(i,p[arrName].length),0,item)}
+    clearTimeout(undoState.timer);undoState=null;bar.hidden=true;render();toast(t('Restored'),t(label))}};
+}
+addEventListener('pagehide',finishUndo);
+
+/* ---------- caregivers correct doses ---------- */
+function medMarkForm(d,k){
+  const [mid,tm]=k.split('@'),m=C.meds.find(x=>x.id===mid);if(!m)return;
+  const x=doses(d).find(y=>y.k===k)||{st:'up'};
+  openM(`<h2>${esc(m.name)}, ${fmtT(tm)}</h2><p>${esc(parseD(d).toLocaleDateString(LOC(),{weekday:'long',month:'long',day:'numeric'}))} · ${esc(m.dose)}</p>
+  <p><span class="st s-${x.st}"><span aria-hidden="true">${stIcon[x.st]}</span> ${stLbl[x.st]}</span>${x.at||x.st==='skip'?` <span class="muted">${t('Marked by {who}',{who:esc(x.by||C.name)})}${x.at?` · ${fmtStamp(x.at)}`:''}</span>`:''}</p>
+  <div class="acts"><button type="button" data-a="close">Cancel</button>${x.st==='ok'||x.st==='skip'?`<button data-a="medSet" data-d="${d}" data-k="${k}" data-v="clear">Clear</button>`:''}<button data-a="medSet" data-d="${d}" data-k="${k}" data-v="0">Not taken</button><button class="pri" data-a="medSet" data-d="${d}" data-k="${k}" data-v="1">Taken</button></div>`);
+}
+function medSet(d,k,v){
+  const m=C.meds.find(x=>x.id===k.split('@')[0]);if(!m)return;
+  const lg=(C.log[d]??={}),by=((C.logBy??={})[d]??={}),was=!!lg[k];
+  if(v==='clear'){delete lg[k];delete by[k]}else if(v==='1'){lg[k]=lg[k]||Date.now();by[k]=S.me}else{lg[k]=0;by[k]=S.me}
+  const now=!!lg[k];if(was&&!now)m.left++;if(!was&&now)m.left=Math.max(0,m.left-1);
+  const when=`${fmtT(k.split('@')[1])}${d===today?'':' on '+dayEn(d)}`;
+  act(v==='clear'?`${S.me} cleared ${m.name} (${when})`:`${S.me} marked ${m.name} (${when}) as ${v==='1'?'taken':'not taken'}`);
+  closeM();render();
+}
+
 const TX={
+  undoNow:()=>undoState?.undo(),
+  delMed:b=>{const m=C.meds.find(x=>x.id===b.dataset.id);if(!m)return;openM(`<h2>${t('Remove {x}?',{x:esc(m.name)})}</h2><p>It will disappear from ${esc(C.name)}'s screen and reminders. You can undo for a few seconds afterwards.</p><div class="acts"><button type="button" data-a="close">Keep it</button><button class="pri danger" data-a="delMedOk" data-id="${m.id}">Remove</button></div>`)},
+  delMedOk:b=>{const m=C.meds.find(x=>x.id===b.dataset.id);if(!m)return closeM();closeM();removeWithUndo('meds',x=>x.id===m.id,m.name,()=>act(`${S.me} removed the medicine ${m.name}`))},
+  delEventOk:b=>{const x=C.events.find(y=>y.id===b.dataset.id);if(!x)return closeM();closeM();removeWithUndo('events',y=>y.id===x.id,x.title,()=>act(`${S.me} deleted "${x.title}"`))},
+  delApptOk:b=>{const x=C.appts.find(y=>y.id===b.dataset.id);if(!x)return closeM();closeM();removeWithUndo('appts',y=>y.id===x.id,x.title,()=>act(`${S.me} deleted "${x.title}"`))},
+  delPortal:b=>{const x=(C.portals||[]).find(y=>y.id===b.dataset.id);if(x)removeWithUndo('portals',y=>y.id===x.id,x.name||'Patient portal')},
+  delChore:b=>{const x=C.chores.find(y=>y.id===b.dataset.id);if(x)removeWithUndo('chores',y=>y.id===x.id,x.title)},
+  delGoal:b=>{const x=C.goals.find(y=>y.id===b.dataset.id);if(x)removeWithUndo('goals',y=>y.id===x.id,x.title)},
+  delC:b=>{const x=C.contacts[+b.dataset.i];if(x)removeWithUndo('contacts',y=>y===x,x.name||'Contact')},
+  delCanned:b=>{const x=C.canned[+b.dataset.i];if(x!=null)removeWithUndo('canned',(y,i)=>i===+b.dataset.i,typeof x==='string'?x:x.text||'Message')},
+  medMark:b=>medMarkForm(b.dataset.d,b.dataset.k),medSet:b=>medSet(b.dataset.d,b.dataset.k,b.dataset.v),
   seenOk:()=>{seenBase[S.me+'|'+C.id]=Date.now();render()},
   openTeam:()=>{tab='team';render();scrollTo(0,0)},
   tmCover:b=>{const k=b.dataset.d;(C.cover[k]??=[]).includes(S.me)||C.cover[k].push(S.me);act(`${S.me} is covering ${dayEn(k)}`);render()},
-  tmUncover:b=>{const k=b.dataset.d;C.cover[k]=(C.cover[k]||[]).filter(n=>n!==S.me);if(!C.cover[k].length)delete C.cover[k];act(`${S.me} can't cover ${dayEn(k)} after all`);render()},
+  tmUncover:b=>{const k=b.dataset.d;unclaimForm(dayLbl(k),n=>{C.cover[k]=(C.cover[k]||[]).filter(x=>x!==S.me);if(!C.cover[k].length)delete C.cover[k];act(withNote(`${S.me} can't cover ${dayEn(k)} after all`,n));render()})},
+  tmClaimItem:b=>{const key=b.dataset.c,cl=((C.claims??={})[key]??=[]);if(!cl.includes(S.me))cl.push(S.me);act(`${S.me} is taking "${b.dataset.l}"`);render()},
+  tmUnclaimItem:b=>{const key=b.dataset.c,l=b.dataset.l;unclaimForm(t(l),n=>{C.claims[key]=claimers(key).filter(x=>x!==S.me);if(!C.claims[key].length)delete C.claims[key];act(withNote(`${S.me} let go of "${l}"`,n));render()})},
   tmClaim:b=>{const x=findTask(b.dataset.id);if(!x)return;x.claimedBy=S.me;act(`${S.me} is taking "${x.title}"`);render()},
-  tmUnclaim:b=>{const x=findTask(b.dataset.id);if(!x)return;delete x.claimedBy;act(`${S.me} let go of "${x.title}"`);render()},
+  tmUnclaim:b=>{const x=findTask(b.dataset.id);if(!x)return;unclaimForm(t(x.title),n=>{delete x.claimedBy;act(withNote(`${S.me} let go of "${x.title}"`,n));render()})},
   tmDone:b=>{const x=findTask(b.dataset.id);if(!x)return;x.done=Date.now();x.doneBy=S.me;act(`${S.me} finished "${x.title}"`);toast(t('Done'),x.title);render()},
-  tmDelTask:b=>{C.tasks=C.tasks.filter(x=>x.id!==b.dataset.id);render()},
-  tmDelExp:b=>{C.expenses=C.expenses.filter(x=>x.id!==b.dataset.id);render()},
+  tmDelTask:b=>{const x=findTask(b.dataset.id);if(x)removeWithUndo('tasks',y=>y.id===x.id,x.title)},
+  tmDelExp:b=>{const x=C.expenses.find(y=>y.id===b.dataset.id);if(x)removeWithUndo('expenses',y=>y.id===x.id,x.what||'payment')},
   tmSettle:b=>{const c=+b.dataset.c;C.expenses.push({id:uid(),settle:true,from:b.dataset.f,to:b.dataset.t,cents:c,date:today,split:[],by:S.me});act(`${b.dataset.f} paid ${b.dataset.t} back ${money(c)}`);render()},
   shER:()=>openSheet('er'),shVisit:b=>openSheet('visit',b.dataset.id),
   shPrint:b=>{const a=b.dataset.id&&C.appts.find(x=>x.id===b.dataset.id);printSheet(b.dataset.k==='er'?emergencyHTML():visitHTML(a||null))},
   docView:b=>{const d=C.docs.find(x=>x.id===b.dataset.id);if(d)viewDoc(d)},
   docDel:b=>{const d=C.docs.find(x=>x.id===b.dataset.id);if(!d)return;openM(`<h2>Remove "${esc(d.title)}"?</h2><p>This deletes it for the whole care team and can't be undone.</p><div class="acts"><button type="button" data-a="close">Keep it</button><button class="pri danger" data-a="docDelOk" data-id="${esc(d.id)}">Delete for everyone</button></div>`)},
   docDelOk:async b=>{const d=C.docs.find(x=>x.id===b.dataset.id);if(!d)return closeM();
-    try{if(LIVE&&!d.sample)await LIVE.docs.del(C,d.id);DEMO_DOCS.delete(d.id);C.docs=C.docs.filter(x=>x.id!==d.id);act(`${S.me} removed the document "${d.title}"`);closeM();render()}
-    catch(e){toast(t('Not deleted'),t(e.message||''))}},
+    const circle=C;closeM();
+    removeWithUndo('docs',x=>x.id===d.id,d.title,async()=>{ // the encrypted file is deleted only after the undo window
+      try{if(LIVE&&!d.sample)await LIVE.docs.del(circle,d.id);DEMO_DOCS.delete(d.id);act(`${S.me} removed the document "${d.title}"`)}
+      catch(e){toast(t('Not deleted'),t(e.message||''))}})},
 };
-document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&TX[b.dataset.a]){e.preventDefault();TX[b.dataset.a](b)}});
+// Capture phase so these take over from the older handlers in app.js with the same names.
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&TX[b.dataset.a]){e.preventDefault();e.stopImmediatePropagation();TX[b.dataset.a](b)}},true);
 R.team=rTeam;

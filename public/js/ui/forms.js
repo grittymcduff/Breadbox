@@ -61,7 +61,7 @@ function choreForm(c={}){const dd=c.days||[];openM(`<h2>${c.id?'Edit':'Add'} cho
 document.getElementById('fC').onsubmit=e=>{e.preventDefault();const t=document.getElementById('chT').value.trim(),days=[...document.querySelectorAll('#fC [name=chD]:checked')].map(x=>+x.value);
   const o={id:c.id||uid(),title:t,days};if(c.id)C.chores[C.chores.findIndex(x=>x.id===c.id)]=o;else C.chores.push(o);act(`${S.me} ${c.id?'updated':'added'} the chore "${t}"`);closeM();render()}}
 function lockSetup(){openM(`<h2>Lock this device to ${esc(C.name)}'s screen</h2>
-<p>${esc(C.name)} will only see their own screen on this device. Choose a PIN that only you know; you'll need it to unlock.</p>
+<p>${esc(C.name)} will only see their own screen on this device. Choose a PIN that only you know; you'll need it to unlock. The lock screen will say you set it, so ${esc(C.name)} knows who to ask.</p>
 <form id="fL"><div class="two"><div><label for="lP1">PIN (4 to 8 digits)</label><input id="lP1" inputmode="numeric" pattern="[0-9]{4,8}" required autocomplete="off" type="password"></div><div><label for="lP2">PIN again</label><input id="lP2" inputmode="numeric" required autocomplete="off" type="password"></div></div>
 <details style="margin-top:14px"><summary style="cursor:pointer;font-weight:700">Stop them leaving the app too (recommended)</summary>
 <p style="font-size:15px"><b>iPhone or iPad:</b> Settings → Accessibility → Guided Access. Turn it on and set a passcode. Open Porchlight, then triple-click the side button (or Home button) and tap Start. Triple-click again and enter the passcode to end it.</p>
@@ -69,16 +69,16 @@ function lockSetup(){openM(`<h2>Lock this device to ${esc(C.name)}'s screen</h2>
 <div class="acts"><button type="button" data-a="close">Cancel</button><button class="pri">Lock</button></div></form>`);
 document.getElementById('fL').onsubmit=async e=>{e.preventDefault();const a=document.getElementById('lP1'),b=document.getElementById('lP2');
   b.setCustomValidity(a.value===b.value?'':"The PINs don't match");if(!b.reportValidity())return;
-  LOCK={cur:C.id,h:await pinHash(a.value)};try{localStorage.setItem('pl-lock',JSON.stringify(LOCK))}catch(err){}closeM();view='p';render();toast('Locked',`This device now shows only ${C.name}'s screen.`)}}
-function unlockForm(){openM(`<h2>Unlock</h2><form id="fU"><label for="uP">Parent PIN</label><input id="uP" inputmode="numeric" type="password" autocomplete="off" required>
+  LOCK={cur:C.id,h:await pinHash(a.value),by:S.me,at:Date.now()};try{localStorage.setItem('pl-lock',JSON.stringify(LOCK))}catch(err){}closeM();view='p';render();toast('Locked',`This device now shows only ${C.name}'s screen.`)}}
+function unlockForm(){openM(`<h2>Unlock</h2><form id="fU"><label for="uP">${isKid(C)?'Parent PIN':'Caregiver PIN'}</label><input id="uP" inputmode="numeric" type="password" autocomplete="off" required>
 <p class="muted" id="uErr" style="color:var(--coral);min-height:1.4em;margin:6px 0 0"></p><div class="acts"><button type="button" data-a="close">Cancel</button><button class="pri">Unlock</button></div></form>`);
 document.getElementById('fU').onsubmit=async e=>{e.preventDefault();if(await pinHash(document.getElementById('uP').value)!==LOCK.h){document.getElementById('uErr').textContent="That PIN isn't right.";return}
   LOCK=null;try{localStorage.removeItem('pl-lock')}catch(err){}closeM();view='c';render()}}
 async function pinHash(pin){const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('porchlight-lock:'+pin));return [...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,'0')).join('')}
 function personForm(){openM(`<h2>Add someone</h2><form id="fP">
 <fieldset class="kind"><legend class="muted" style="font-size:14px;margin-bottom:6px">Who is this for?</legend>
-<label class="chk"><input type="radio" name="nK" value="adult" checked>An adult I help care for</label>
-<label class="chk"><input type="radio" name="nK" value="child">My child</label></fieldset>
+<label class="chk"><input type="radio" name="nK" value="adult" checked>Adult care</label>
+<label class="chk"><input type="radio" name="nK" value="child">Child care</label></fieldset>
 <p class="muted" id="nKd" style="font-size:14px;margin:8px 0 0">A parent, spouse, relative, friend or client. They get their own simple screen.</p>
 <div class="two"><div><label for="nN">Name shown on their screen</label><input id="nN" required placeholder="Dad, Aunt Rose, Mr. Lee"></div><div><label for="nF">Full name</label><input id="nF"></div></div>
 <label for="nR">How you're connected (optional)</label><input id="nR" placeholder="Parent, spouse, client, neighbor…">
@@ -123,6 +123,7 @@ function displayForm(){
   openM(`<h2>Display &amp; language</h2><form class="disp" id="fDisp">
   <fieldset><legend>Text size</legend><div class="seg">${r('text','md','Normal',d.text||'md')}${r('text','lg','Large',d.text)}${r('text','xl','Larger',d.text)}</div></fieldset>
   <fieldset><legend>Contrast</legend><div class="seg">${r('contrast','std','Standard',d.contrast||'std')}${r('contrast','more','High',d.contrast)}</div></fieldset>
+  <fieldset><legend>Colors</legend><div class="seg">${r('cvd','std','Standard',d.cvd||'std')}${r('cvd','on','Color-blind friendly',d.cvd)}</div><p class="muted" style="font-size:14px;margin:6px 0 0">Uses blue and orange instead of green and red, and adds shapes so nothing relies on color alone.</p></fieldset>
   <fieldset><legend>Theme</legend><div class="seg">${r('theme','auto','Match device',d.theme||'auto')}${r('theme','light','Light',d.theme)}${r('theme','dark','Dark',d.theme)}</div></fieldset>
   <fieldset data-noi18n><legend>${LANG==='es'?'Idioma':'Language'}</legend><div class="seg">${r('lang','en','English',LANG,'lang="en"')}${r('lang','es','Español',LANG,'lang="es"')}</div></fieldset>
   <p class="muted" style="margin:0">These settings are saved on this device only.</p>
