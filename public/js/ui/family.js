@@ -3,13 +3,16 @@
 // ---- themes, check-ins, goals, achievements (Family mode) ----
 const KTHEMES = {
   ocean: ['Ocean', '#1f6fb5'],
-  lagoon: ['Lagoon', '#0f7f8c'],
+  lagoon: ['Lagoon', '#0c7280'],
   forest: ['Forest', '#2e7d4f'],
-  sunshine: ['Sunshine', '#b7791f'],
-  sunset: ['Sunset', '#d0542b'],
+  sunshine: ['Sunshine', '#946200'],
+  sunset: ['Sunset', '#b8461f'],
   rose: ['Rose', '#c23b6a'],
   berry: ['Berry', '#8a3fa0'],
   night: ['Night sky', '#3b4aa8'],
+  coral: ['Coral', '#c2452d'],
+  grape: ['Grape', '#6a3fb5'],
+  mint: ['Mint', '#1d7a62'],
 };
 // 12 original cartoon avatars, drawn in a 64x64 box
 const E = (x, y, r = 3.4) =>
@@ -81,6 +84,14 @@ const avatar = (id, sz = 56) => {
   return a
     ? `<svg class="av" width="${sz}" height="${sz}" viewBox="0 0 64 64" role="img" aria-label="${a[0]}"><circle cx="32" cy="32" r="32" fill="${a[1]}"/>${a[2]}</svg>`
     : '';
+};
+// Big themes for the kids' screen: each one changes fonts, colors, shapes and background
+// (styles under "Kids' big themes" in app.css). [name, one line, preview background, preview accent, preview text]
+const KSKINS = {
+  pixel: ['Pixel Arcade', 'A retro handheld gadget', '#0d1b3d', '#7be07b', '#ffb59e'],
+  pink: ['Dream Pink', 'Hot pink and sparkles', '#ffe3f1', '#c8177a', '#a8105f'],
+  space: ['Outer Space', 'Stars and neon', '#0b0920', '#7ef0ff', '#c9b8ff'],
+  jungle: ['Jungle', 'Leaves and sunshine', '#e3f0cf', '#2f6d1f', '#2f5d1f'],
 };
 const KBG = {
   none: ['Plain', ''],

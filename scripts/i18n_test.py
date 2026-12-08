@@ -76,7 +76,14 @@ def crawl(p, hour):
                     else: pg.evaluate(f"() => TX['{a}'] && TX['{a}']()")
                 except Exception: continue
                 if pg.is_visible("#mBox"): grab(f"{name} · {a} form"); close_modal()
-        pg.click("#vP"); pg.wait_for_timeout(400); grab(f"{name} · their view"); pg.click("#vC"); pg.wait_for_timeout(300)
+        pg.click("#vP"); pg.wait_for_timeout(400); grab(f"{name} · their view")
+        if pg.query_selector("#parent .kcustb"):  # a child: the Customize sheet and each big theme
+            pg.click("#parent .kcustb"); grab(f"{name} · customize"); close_modal()
+            for sk in pg.evaluate("() => Object.keys(KSKINS)"):
+                pg.evaluate(f"() => {{ (C.look ??= {{}}).skin = '{sk}'; render(); }}"); grab(f"{name} · theme {sk}")
+                pg.evaluate("() => custForm()"); grab(f"{name} · customize ({sk})"); close_modal()
+            pg.evaluate("() => { C.look.skin = ''; render(); }")
+        pg.click("#vC"); pg.wait_for_timeout(300)
         for lv in ("simple", "advanced"):  # the other two layouts, on both sides
             pg.evaluate(f"() => {{ dispSet('layout', '{lv}'); C.homeLevel = '{lv}'; tab = 'overview'; view = 'c'; render(); }}")
             grab(f"{name} · {lv} overview")

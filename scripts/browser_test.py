@@ -203,8 +203,12 @@ with sync_playwright() as p:
     # goals, check-ins, achievements, themes
     fam.click("#vP"); before = fam.inner_text(".streak"); fam.click("[data-a=checkIn]")
     ok(wait_text(fam, "Checked in today") and fam.inner_text(".streak") != before, "Checking in grows the child's streak")
-    fam.click("[data-a=kTheme][data-t=berry]")
-    ok(fam.eval_on_selector(".kroot", "e => e.style.getPropertyValue('--ka')") == "#8a3fa0", "The child can pick their own colors")
+    fam.click(".kcustb"); fam.click("[data-a=kTheme][data-t=berry]")
+    ok(fam.eval_on_selector(".kroot", "e => e.style.getPropertyValue('--ka')") == "#8a3fa0" and fam.is_visible("#mBox .kcust"), "The child can pick their own colors (the Customize sheet stays open)")
+    fam.click("[data-a=kSkin][data-v=pixel]")
+    ok(fam.eval_on_selector("#parent", "e => e.classList.contains('skin-pixel')") and fam.eval_on_selector("html", "e => e.dataset.skin") == "pixel", "A big theme changes the whole look")
+    fam.click("[data-a=kSkin][data-v='']"); fam.click("#mBox [data-a=close]")
+    ok(not fam.eval_on_selector("#parent", "e => e.className.includes('skin-')"), "Classic brings the usual look back")
     ok(fam.locator(".badge:not(.off)").count() >= 1 and fam.locator(".kbar").count() >= 1, "The child sees goal progress and earned achievements")
     fam.click("#vC"); fam.click("[data-tab=goals]"); fam.fill("[data-ach=first_chore]", "$1 allowance"); fam.press("[data-ach=first_chore]", "Tab")
     ok(wait_text(fam, "$1 allowance"), "A reward linked to an earned achievement shows up to give")
@@ -223,7 +227,7 @@ with sync_playwright() as p:
     fam.click("#vC"); fam.click("[data-tab=overview]")
     ok(wait_text(fam, "Extra 30 min tablet") and fam.locator("#cgMain [data-a=dealAccept]").count() == 1, "A goal the child suggests reaches the parent to review")
     # personalization
-    fam.click("#vP"); fam.click("[data-a=kLook][data-k=avatar][data-v=dino]"); fam.click("[data-a=kLook][data-k=mode][data-v=dark]"); fam.click("[data-a=kLook][data-k=bg][data-v=mint]")
+    fam.click("#vP"); fam.click(".kcustb"); fam.click("[data-a=kLook][data-k=avatar][data-v=dino]"); fam.click("[data-a=kLook][data-k=mode][data-v=dark]"); fam.click("[data-a=kLook][data-k=bg][data-v=mint]"); fam.click("#mBox [data-a=close]")
     ok(fam.eval_on_selector("#parent", "e => getComputedStyle(e).colorScheme") == "dark" and fam.locator(".khi svg[aria-label=Dino]").count() == 1, "The child can choose an avatar, background and dark mode")
 
     fam.click("#vP"); fam.click("[data-a=lockSetup]"); fam.fill("#lP1", "2468"); fam.fill("#lP2", "2468"); fam.click("#fL .pri"); fam.reload(); fam.wait_for_timeout(1500)

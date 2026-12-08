@@ -1,6 +1,18 @@
 // Rendering, click handling, and startup (live, demo, or the /demo walkthrough).
 // Plain script: shares top-level names with the other files in js/ui, loaded in order by index.html.
 /* ---------- render + events ---------- */
+// Keep the Customize sheet open and up to date after a change, with focus on the same choice.
+function custRefresh(b) {
+  if (!document.querySelector('#mBox .kcust')) return;
+  const sel = ['a', 'k', 't', 'v']
+    .map(x => (b.dataset[x] !== undefined ? `[data-${x}="${b.dataset[x]}"]` : ''))
+    .join('');
+  const top = document.querySelector('#mBox .mbody, #mBox')?.scrollTop;
+  custForm();
+  const box = document.querySelector('#mBox .mbody, #mBox');
+  if (box && top) box.scrollTop = top;
+  document.querySelector('#mBox ' + sel)?.focus();
+}
 function render() {
   if (!S && !LIVE) return; // still starting: nothing to show until the demo or the signed-in app is ready
   const sk = document.getElementById('skipL');
@@ -51,8 +63,10 @@ function render() {
   document.getElementById('refBadge').innerHTML = low ? `<span class="pill">${low}</span>` : '';
   document.querySelectorAll('.nav [data-tab]').forEach(b => b.setAttribute('aria-current', b.dataset.tab === tab));
   navBadges();
-  if (view === 'c') document.getElementById('cgMain').innerHTML = R[tab]();
-  else {
+  if (view === 'c') {
+    document.getElementById('cgMain').innerHTML = R[tab]();
+    delete document.documentElement.dataset.skin;
+  } else {
     const par = document.getElementById('parent');
     par.style.setProperty('--z', zoom);
     const lk = kid ? C.look || {} : {};
@@ -61,6 +75,11 @@ function render() {
     par.classList.toggle('kidbg', !!bgc);
     par.classList.toggle('kidview', kid);
     if (bgc) par.style.setProperty('--kbg', bgc);
+    // big theme: a class on the kids' screen and on <html> (so the page header changes too)
+    const skin = kid && KSKINS[lk.skin] ? lk.skin : '';
+    Object.keys(KSKINS).forEach(k => par.classList.toggle('skin-' + k, skin === k));
+    skin ? (document.documentElement.dataset.skin = skin) : delete document.documentElement.dataset.skin;
+    if (skin) par.style.colorScheme = '';
     document.getElementById('pMain').innerHTML = kid ? rKid() : rParent();
   }
   save();
@@ -409,11 +428,19 @@ document.addEventListener('click', e => {
     kTheme: () => {
       C.theme = b.dataset.t;
       render();
+      custRefresh(b);
     },
     kLook: () => {
       (C.look ??= {})[b.dataset.k] = b.dataset.v;
       render();
+      custRefresh(b);
     },
+    kSkin: () => {
+      (C.look ??= {}).skin = b.dataset.v;
+      render();
+      custRefresh(b);
+    },
+    kCustom: () => custForm(),
     kidDeal: () => dealForm(id ? (C.goals || []).find(x => x.id === id) : null),
     dealYes: () => {
       const p = C.proposals.find(x => x.id === id);

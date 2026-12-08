@@ -33,7 +33,7 @@ function rKid() {
       .sort((x, y) => y.v / y.a.n - x.v / x.a.n)
       .slice(0, 3);
   return `<div class="kroot" style="--ka:${th[1]}"><div class="phead"><div class="khi">${avatar(C.look?.avatar, 64)}<div><h1>Hi, ${esc(C.name)}!</h1><div style="font-size:1.1em">${now.toLocaleDateString(LOC(), { weekday: 'long', month: 'long', day: 'numeric' })}</div></div></div>
-  <div style="text-align:end"><div class="clock">${fmtT(pad(h) + ':' + pad(now.getMinutes()))}</div>${st.cur ? `<div class="streak">${FLAME}<b>${st.cur}</b> day streak</div>` : ''}</div></div>
+  <div style="text-align:end"><button class="kcustb" data-a="kCustom" aria-haspopup="dialog"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.7-1.6 1.6-1.6H16a5 5 0 0 0 5-5c0-4-4-7.4-9-7.4z"></path><circle cx="7.5" cy="11" r="1.2" fill="currentColor"></circle><circle cx="10.5" cy="7.5" r="1.2" fill="currentColor"></circle><circle cx="15" cy="7.5" r="1.2" fill="currentColor"></circle></svg>Customize</button><div class="clock">${fmtT(pad(h) + ':' + pad(now.getMinutes()))}</div>${st.cur ? `<div class="streak">${FLAME}<b>${st.cur}</b> day streak</div>` : ''}</div></div>
   <div class="pcard kcheck">${
     st.today
       ? `<div class="kdone">${FLAME}<div><b>Checked in today!</b><br>${st.cur}-day streak. Come back tomorrow to keep it going.</div></div>`
@@ -71,36 +71,6 @@ function rKid() {
     <div class="badges">${[...earned, ...next].map(({ a, on, v }) => `<div class="badge${on ? '' : ' off'}">${medal(a.k, on)}<b>${esc(a.t)}</b><span>${on ? esc(a.d) : `${Math.min(v, a.n)} of ${a.n}`}</span>${on && C.achRewards?.[a.id] ? `<em>${esc(C.achRewards[a.id])}</em>` : ''}</div>`).join('')}</div></div>
   <div class="pcard"><h2>Today</h2>${plans.length ? plans.map(x => `<div class="sch"><span class="t">${x.t ? fmtT(x.t) : 'All day'}</span><span><b>${esc(x.title)}</b><br><span class="muted">${esc(x.sub || '')}</span></span></div>`).join('') : '<p class="muted">Nothing planned today.</p>'}</div>
   <div${ppl.length ? '' : ' hidden'}><h2 style="font-size:1.25em;margin-bottom:12px">Call or text</h2><div class="calls">${ppl.map(c => `<div class="kidc"><b>${esc(c.name)}</b><span>${esc(c.role)}</span>${IS_PHONE ? `<div class="kidcb"><a class="callb" href="tel:${esc(telNum(c.phone))}">${ICON_CALL}Call</a><a class="callb" href="sms:${esc(telNum(c.phone))}">${ICON_TEXT}Text</a></div>` : `<span style="display:block;white-space:nowrap;color:var(--ink);font-weight:700">${esc(c.phone)}</span>`}</div>`).join('')}</div></div>
-  <div class="pcard"><h2>Make it mine</h2>
-    <h3 class="kh3">Avatar</h3><div class="kavs" role="radiogroup" aria-label="Avatar">${Object.keys(AVATARS)
-      .map(
-        k =>
-          `<button role="radio" aria-checked="${C.look?.avatar === k}" data-a="kLook" data-k="avatar" data-v="${k}" title="${AVATARS[k][0]}">${avatar(k, 52)}</button>`,
-      )
-      .join('')}</div>
-    <h3 class="kh3">Color</h3><div class="kthemes" role="radiogroup" aria-label="Color theme">${Object.entries(KTHEMES)
-      .map(
-        ([k, [n, c]]) =>
-          `<button role="radio" aria-checked="${C.theme === k}" aria-label="${n}" title="${n}" data-a="kTheme" data-t="${k}" style="--c:${c}"></button>`,
-      )
-      .join('')}</div>
-    <h3 class="kh3">Background</h3><div class="kthemes" role="radiogroup" aria-label="Background">${Object.entries(KBG)
-      .map(
-        ([k, [n, c]]) =>
-          `<button role="radio" aria-checked="${(C.look?.bg || 'none') === k}" aria-label="${n}" title="${n}" data-a="kLook" data-k="bg" data-v="${k}" style="--c:${c || 'var(--bg)'}" class="${k === 'none' ? 'plain' : ''}"></button>`,
-      )
-      .join('')}</div>
-    <h3 class="kh3">Light or dark</h3><div class="kseg" role="radiogroup" aria-label="Light or dark">${[
-      ['auto', 'Match device'],
-      ['light', 'Light'],
-      ['dark', 'Dark'],
-    ]
-      .map(
-        ([k, l]) =>
-          `<button role="radio" aria-checked="${(C.look?.mode || 'auto') === k}" data-a="kLook" data-k="mode" data-v="${k}">${l}</button>`,
-      )
-      .join('')}</div>
-  </div>
   ${lockLine()}</div>`;
 }
 function kidDeals() {
@@ -194,4 +164,65 @@ function sendUp(text, re) {
   C.msgs.unshift({ id: uid(), from: C.name, text, ts: Date.now(), ack: false, dir: 'up', ...(re ? { re } : {}) });
   act(`${C.name}: ${text}`);
   LIVE?.push?.notify(C, 'team', { title: C.name, body: text, tag: 'kid:' + Date.now() });
+}
+
+// The Customize sheet: big themes change the whole look; colors keep the usual layout.
+function custForm() {
+  const lk = C.look || {},
+    skin = KSKINS[lk.skin] ? lk.skin : '';
+  const radio = (cur, k, attrs, inner, cls = '') =>
+    `<button role="radio" aria-checked="${cur === k}" class="${cls}" ${attrs}>${inner}</button>`;
+  openM(`<div class="kcust"><h2>Customize</h2>
+  <h3 class="kh3">Big themes</h3><div class="kskins" role="radiogroup" aria-label="Big themes">
+    ${radio(skin, '', 'data-a="kSkin" data-v=""', `<span class="ksw" aria-hidden="true" style="--b:var(--bg);--a:var(--ka,#1f6fb5);--t:var(--ink)"><i></i><b>Aa</b></span><span><b>Classic</b><small>Your colors below</small></span>`)}
+    ${Object.entries(KSKINS)
+      .map(([k, [n, d, bg, ac, tx]]) =>
+        radio(
+          skin,
+          k,
+          `data-a="kSkin" data-v="${k}"`,
+          `<span class="ksw ksw-${k}" aria-hidden="true" style="--b:${bg};--a:${ac};--t:${tx}"><i></i><b>Aa</b></span><span><b>${esc(t(n))}</b><small>${esc(t(d))}</small></span>`,
+        ),
+      )
+      .join('')}</div>
+  ${
+    skin
+      ? `<p class="muted" style="margin:14px 0 0">${esc(t('{theme} has its own colors. Pick Classic to choose colors and a background.', { theme: t(KSKINS[skin][0]) }))}</p>`
+      : `<h3 class="kh3">Color</h3><div class="kthemes" role="radiogroup" aria-label="Color theme">${Object.entries(
+          KTHEMES,
+        )
+          .map(([k, [n, cl]]) =>
+            radio(
+              C.theme || 'ocean',
+              k,
+              `aria-label="${esc(t(n))}" title="${esc(t(n))}" data-a="kTheme" data-t="${k}" style="--c:${cl}"`,
+              '',
+            ),
+          )
+          .join('')}</div>
+  <h3 class="kh3">Background</h3><div class="kthemes" role="radiogroup" aria-label="Background">${Object.entries(KBG)
+    .map(([k, [n, cl]]) =>
+      radio(
+        lk.bg || 'none',
+        k,
+        `aria-label="${esc(t(n))}" title="${esc(t(n))}" data-a="kLook" data-k="bg" data-v="${k}" style="--c:${cl || 'var(--bg)'}"`,
+        '',
+        k === 'none' ? 'plain' : '',
+      ),
+    )
+    .join('')}</div>
+  <h3 class="kh3">Light or dark</h3><div class="kseg" role="radiogroup" aria-label="Light or dark">${[
+    ['auto', 'Match device'],
+    ['light', 'Light'],
+    ['dark', 'Dark'],
+  ]
+    .map(([k, l]) => radio(lk.mode || 'auto', k, `data-a="kLook" data-k="mode" data-v="${k}"`, l))
+    .join('')}</div>`
+  }
+  <h3 class="kh3">Avatar</h3><div class="kavs" role="radiogroup" aria-label="Avatar">${Object.keys(AVATARS)
+    .map(k =>
+      radio(lk.avatar, k, `data-a="kLook" data-k="avatar" data-v="${k}" title="${AVATARS[k][0]}"`, avatar(k, 52)),
+    )
+    .join('')}</div>
+  <div class="acts"><button class="pri" data-a="close">Done</button></div></div>`);
 }
