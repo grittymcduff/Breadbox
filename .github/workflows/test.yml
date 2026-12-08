@@ -11,8 +11,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
@@ -27,13 +27,13 @@ jobs:
           cat wrangler.log; exit 1
       - name: Server and merge tests
         run: npm test
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
       - name: Browser tests
         run: |
           npm i axe-core --prefix /tmp/fs
-          pip install playwright
+          pip install playwright pillow
           python -m playwright install --with-deps chromium
           python scripts/browser_test.py
           python scripts/i18n_test.py
@@ -46,8 +46,8 @@ jobs:
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
