@@ -206,6 +206,7 @@ function rOverview() {
   const d = doses(today),
     tk = d.filter(x => x.st === 'ok').length,
     miss = d.filter(x => x.st === 'bad');
+  if (layout() === 'simple') return rOverviewSimple(d, miss);
   const low = C.meds.filter(m => daysLeft(m) <= 7),
     up = upcoming(),
     unread = C.msgs.filter(m => !fromKid(m) && !m.ack).length;
@@ -229,9 +230,60 @@ function rOverview() {
   <div class="cols"><div class="card"><h2>Today's medicines</h2>${d.length ? '' : `<p class="muted">No medications yet.</p><button data-a="newMed">Add a medication</button>`}
    ${d.map(x => `<div class="row"><span class="t">${fmtT(x.t)}</span><span><b>${esc(x.m.name)}</b> <span class="muted">${esc(x.m.dose)}</span>${x.at || x.st === 'skip' ? `<br><span class="muted" style="font-size:var(--fs-sm)">${t('Marked by {who}', { who: esc(x.by || C.name) })}${x.at ? ` · ${fmtStamp(x.at)}` : ''}</span>` : ''}</span><button class="st s-${x.st} stb" data-a="medMark" data-d="${today}" data-k="${x.k}" aria-label="${esc(t('{med} at {time}: {status}. Change', { med: x.m.name, time: fmtT(x.t), status: t(stLbl[x.st]) }))}"><span aria-hidden="true">${stIcon[x.st]}</span> ${stLbl[x.st]}</button></div>`).join('')}
   </div><div class="card"><h2>Recent activity</h2>${C.activity.length ? '' : '<p class="muted">Nothing yet.</p>'}<ul class="feed">${C.activity
-    .slice(0, 8)
+    .slice(0, actCount())
     .map(a => `<li>${esc(a.text)}<time>${fmtStamp(a.ts)}</time></li>`)
-    .join('')}</ul></div></div>`;
+    .join('')}</ul></div></div>${layout() === 'advanced' ? doseWeek() : ''}`;
+}
+// Simple layout: only what needs doing today, in one list, plus the single most
+// pressing thing the team needs help with.
+function rOverviewSimple(d, miss) {
+  const items = [
+    ...d.map(x => ({ time: x.t, x })),
+    ...C.appts.filter(a => a.date === today).map(a => ({ time: a.time, a })),
+  ].sort((p, q) => p.time.localeCompare(q.time));
+  const ask = teamFlags()[0];
+  return `<div class="hd"><div><h1>${esc(C.name)} today</h1><p class="sub">${T.toLocaleDateString(LOC(), { weekday: 'long', month: 'long', day: 'numeric' })}</p></div></div>
+  ${nextCard(d)}${requestsCard()}
+  ${miss.map(x => `<div class="alert"><b>${esc(x.m.name)} ${fmtT(x.t)} not marked taken.</b> <button class="ghost" data-a="nudge" data-k="${x.k}">Send ${esc(C.name)} a reminder</button></div>`).join('')}
+  <section class="card" aria-labelledby="tdH" style="margin-bottom:18px"><h2 id="tdH">Today</h2>${items.length ? '' : `<p class="muted">${esc(t('Nothing planned today.'))}</p>`}
+  ${items
+    .map(({ time, x, a }) =>
+      x
+        ? `<div class="row"><span class="t">${fmtT(time)}</span><span><b>${esc(x.m.name)}</b> <span class="muted">${esc(x.m.dose)}</span></span><button class="st s-${x.st} stb" data-a="medMark" data-d="${today}" data-k="${x.k}" aria-label="${esc(t('{med} at {time}: {status}. Change', { med: x.m.name, time: fmtT(x.t), status: t(stLbl[x.st]) }))}"><span aria-hidden="true">${stIcon[x.st]}</span> ${stLbl[x.st]}</button></div>`
+        : `<div class="row"><span class="t">${fmtT(time)}</span><span><b>${esc(a.title)}</b>${a.place ? ` <span class="muted">${esc(a.place)}</span>` : ''}</span><span></span></div>`,
+    )
+    .join('')}</section>
+  ${ask ? `<section class="card since" aria-labelledby="nhH"><h2 id="nhH">Needs a hand</h2><p style="margin:0 0 10px">${esc(ask)}</p><button class="ghost" data-a="openTeam">Open Team plan</button></section>` : ''}`;
+}
+// Advanced layout: the last 7 days of every dose, so patterns stand out.
+function doseWeek() {
+  const days = [...Array(7)].map((_, i) => ds(addD(T, i - 6)));
+  const rows = new Map();
+  days.forEach(k =>
+    doses(k).forEach(x => {
+      const id = x.m.id + '@' + x.t;
+      if (!rows.has(id)) rows.set(id, { m: x.m, t: x.t, by: {} });
+      rows.get(id).by[k] = x;
+    }),
+  );
+  if (!rows.size) return '';
+  const dn = k => parseD(k).toLocaleDateString(LOC(), { weekday: 'narrow' });
+  return `<section class="card doseweek" aria-labelledby="dwH" style="margin-top:18px"><h2 id="dwH">${esc(t('The last 7 days'))}</h2><div class="scroll"><table>
+  <thead><tr><th scope="col">${esc(t('Medicine'))}</th>${days.map(k => `<th scope="col" title="${esc(dayLbl(k))}">${esc(dn(k))}</th>`).join('')}</tr></thead>
+  <tbody>${[...rows.values()]
+    .sort((p, q) => p.t.localeCompare(q.t))
+    .map(
+      r =>
+        `<tr><th scope="row">${esc(r.m.name)} <span class="muted">${fmtT(r.t)}</span></th>${days
+          .map(k => {
+            const x = r.by[k];
+            return x
+              ? `<td><button class="dw s-${x.st}" data-a="medMark" data-d="${k}" data-k="${x.k}" aria-label="${esc(t('{med} at {time}: {status}. Change', { med: r.m.name, time: dayLbl(k) + ' ' + fmtT(r.t), status: t(stLbl[x.st]) }))}">${stIcon[x.st]}</button></td>`
+              : '<td></td>';
+          })
+          .join('')}</tr>`,
+    )
+    .join('')}</tbody></table></div></section>`;
 }
 // The next medicine still to come today, first on the Overview so the most likely
 // action is one tap away.

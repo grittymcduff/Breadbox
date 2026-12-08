@@ -302,6 +302,12 @@ function requestsCard() {
     .join('')}</section>`;
 }
 Object.assign(TX, {
+  // Caregivers choose how much the person cared for sees (see homeLevelBar in recipient.js)
+  homeLevel: b => {
+    C.homeLevel = b.dataset.v;
+    act(`${S.me} set ${C.name}'s screen to ${b.dataset.v}`);
+    render();
+  },
   rAdd: () => rAddForm(),
   rAddKind: b => rAddForm(b.dataset.k),
   rMove: b => rMoveForm(b.dataset.id),

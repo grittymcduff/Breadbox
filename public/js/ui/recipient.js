@@ -9,7 +9,11 @@ function rParent() {
   const nx = upcoming().find(a => parseD(a.date).setHours(...a.time.split(':').map(Number)) > now);
   const h = now.getHours(),
     greet = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
-  return `<div class="phead"><div><h1>${greet}, ${esc(C.name)}</h1><div style="font-size:1.1em">${now.toLocaleDateString(LOC(), { weekday: 'long', month: 'long', day: 'numeric' })}</div></div>
+  const lv = homeLevel(),
+    simple = lv === 'simple',
+    adv = lv === 'advanced';
+  const nd = d.find(x => x.st === 'due' || x.st === 'bad') || d.find(x => x.st === 'up');
+  return `${homeLevelBar()}<div class="phead"><div><h1>${greet}, ${esc(C.name)}</h1><div style="font-size:1.1em">${now.toLocaleDateString(LOC(), { weekday: 'long', month: 'long', day: 'numeric' })}</div></div>
   <div style="text-align:end"><div class="clock">${fmtT(pad(h) + ':' + pad(now.getMinutes()))}</div><div class="size" role="group" aria-label="Text size">${[
     [1, 'A'],
     [1.2, 'A+'],
@@ -24,28 +28,81 @@ function rParent() {
     <div class="nacts">${ph ? `<a class="big callb" href="tel:${esc(ph)}"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6.6 10.8a15.2 15.2 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25c1.1.37 2.3.57 3.6.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.3.2 2.5.57 3.6a1 1 0 0 1-.25 1z"/></svg>Call ${esc(m.from)}</a><a class="big callb" href="sms:${esc(ph)}"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H8l-4 4V6a2 2 0 0 1 2-2z"/></svg>Text ${esc(m.from)}</a>` : ''}<button class="big pri" data-a="ack" data-id="${m.id}">Got it</button></div></div>`;
     })
     .join('')}
+  ${simple ? simpleNext(nd, nx) : ''}
   ${(() => {
+    if (simple) return '';
     const tev = eventsOn(today),
       hu = headsUps();
     if (!tev.length && !hu.length) return '';
     return `<div class="soon"><h2>Coming up soon</h2>${tev.map(e => `<div class="it"><span class="today-ev">Today: ${esc(e.title)}</span></div>`).join('')}
     ${hu.map(({ e, n, dt }) => `<div class="it"><b>${esc(e.title)}</b><span class="when muted">${esc(dayLbl(n))}, ${inTxt(dt)}</span><p>${esc(e.task)}${EV[e.type]?.mail ? ` <b>Mail by ${esc(dayLbl(mailBy(n)))}.</b>` : ''}</p><button class="big evb" data-a="evDone" data-id="${e.id}" data-n="${n}">Done</button></div>`).join('')}</div>`;
   })()}
-  ${nx ? `<div class="next"><small>Next appointment</small><h2>${esc(nx.title)}</h2><div>${esc(dayLbl(nx.date))} at ${fmtT(nx.time)}</div><div style="opacity:.9">${esc(nx.place)}</div>${nx.notes ? `<div style="margin-top:.5em;font-weight:700">${esc(nx.notes)}</div>` : ''}</div>` : ''}
-  <div class="pcard"${d.length ? '' : ' hidden'}><h2>Your medicines today</h2>${d
+  ${!simple && nx ? `<div class="next"><small>Next appointment</small><h2>${esc(nx.title)}</h2><div>${esc(dayLbl(nx.date))} at ${fmtT(nx.time)}</div><div style="opacity:.9">${esc(nx.place)}</div>${nx.notes ? `<div style="margin-top:.5em;font-weight:700">${esc(nx.notes)}</div>` : ''}</div>` : ''}
+  <div class="pcard"${d.length && !simple ? '' : ' hidden'}><h2>Your medicines today</h2>${d
     .map(
       x => `<div class="dose"><div><b>${esc(x.m.name)}</b><span class="when">${fmtT(x.t)} · ${esc(x.m.note || x.m.dose)}</span></div>
   ${x.st === 'ok' ? `<div class="done">✓ Taken at ${fmtT(pad(new Date(x.at).getHours()) + ':' + pad(new Date(x.at).getMinutes()))}<br><button class="ghost" data-a="untake" data-k="${x.k}">Undo</button></div>` : `<button class="big took" data-a="take" data-k="${x.k}">I took it</button>`}</div>`,
     )
     .join('')}</div>
-  <div class="pcard"><h2>Today's plans</h2>${sched.length ? sched.map(a => `<div class="sch"><span class="t">${fmtT(a.time)}</span><span><b>${esc(a.title)}</b><br><span class="muted">${esc(a.place)}</span></span></div>`).join('') : '<p class="muted">Nothing planned. Enjoy your day.</p>'}</div>
+  ${simple ? '' : `<div class="pcard"><h2>Today's plans</h2>${sched.length ? sched.map(a => `<div class="sch"><span class="t">${fmtT(a.time)}</span><span><b>${esc(a.title)}</b><br><span class="muted">${esc(a.place)}</span></span></div>`).join('') : '<p class="muted">Nothing planned. Enjoy your day.</p>'}</div>`}
+  ${adv ? tomorrowCard() + lowMedsCard() : ''}
   <div${C.contacts.some(c => c.phone) ? '' : ' hidden'}><h2 style="font-size:1.25em;margin-bottom:12px">Call someone</h2><div class="calls">${C.contacts
     .filter(c => c.phone)
-    .slice(0, 4)
+    .slice(0, simple ? 2 : 4)
     .map(
       c =>
         `<a href="tel:${esc(c.phone.replace(/[^\d+]/g, ''))}"><b>${esc(c.name)}</b><span>${esc(c.role)}</span><span style="display:block;white-space:nowrap;color:var(--ink);font-weight:700">${esc(c.phone)}</span></a>`,
     )
     .join('')}</div></div>
-  ${recipientPlans()}${lockLine()}`;
+  ${simple ? '' : recipientPlans()}${lockLine()}`;
 }
+
+/* ---------- how much the person cared for sees: Simple, Standard, Advanced ---------- */
+// A caregiver picks it for the whole team (saved with their care info, so it reaches
+// Margaret's own device). On her device, a layout chosen in Display wins.
+const LEVELS = ['simple', 'standard', 'advanced'];
+const onTheirDevice = () => (LOCK && LOCK.cur === C.id) || LIVE?.role?.(C) === 'recipient';
+function homeLevel() {
+  const own = dispGet().layout;
+  if (onTheirDevice() && LEVELS.includes(own)) return own;
+  return LEVELS.includes(C.homeLevel) ? C.homeLevel : 'standard';
+}
+// Shown above the preview of their screen, only to caregivers.
+function homeLevelBar() {
+  if (onTheirDevice()) return '';
+  const cur = LEVELS.includes(C.homeLevel) ? C.homeLevel : 'standard',
+    lbl = { simple: 'Simple', standard: 'Standard', advanced: 'Advanced' };
+  return `<div class="levelbar"><span>${esc(t("{name}'s screen", { name: C.name }))}</span><div class="seg" role="group" aria-label="${esc(t('How much {name} sees', { name: C.name }))}">${LEVELS.map(v => `<button data-a="homeLevel" data-v="${v}" aria-pressed="${cur === v}" class="${cur === v ? 'on' : ''}">${lbl[v]}</button>`).join('')}</div></div>`;
+}
+// Simple: just the one next thing, big.
+function simpleNext(nd, nx) {
+  const later = C.appts
+    .filter(a => a.date === today && (!nd || a.time > nd.t))
+    .sort((a, b) => a.time.localeCompare(b.time))[0];
+  if (nd)
+    return `<div class="pcard nextone"><small>${esc(t('Next'))} · ${fmtT(nd.t)}</small><h2>${esc(nd.m.name)}</h2><div class="when">${esc(nd.m.note || nd.m.dose)}</div>
+    <button class="big took" data-a="take" data-k="${nd.k}">I took it</button>${later ? `<p class="muted" style="margin:12px 0 0">${esc(t('Then at {time}: {what}', { time: fmtT(later.time), what: later.title }))}</p>` : ''}</div>`;
+  if (nx)
+    return `<div class="next"><small>Next appointment</small><h2>${esc(nx.title)}</h2><div>${esc(dayLbl(nx.date))} at ${fmtT(nx.time)}</div><div style="opacity:.9">${esc(nx.place)}</div></div>`;
+  return `<div class="pcard"><p style="margin:0">${esc(t('All done for today.'))}</p></div>`;
+}
+// Advanced: tomorrow at a glance, and medicines running low.
+function tomorrowCard() {
+  const k = ds(addD(T, 1)),
+    md = doses(k),
+    ap = C.appts.filter(a => a.date === k);
+  const byTime = {};
+  md.forEach(x => (byTime[x.t] ??= []).push(x.m.name));
+  const rows = [
+    ...Object.entries(byTime).map(([tm, names]) => ({ tm, txt: names.join(', ') })),
+    ...ap.map(a => ({ tm: a.time, txt: a.title + (a.place ? ' · ' + a.place : ''), a })),
+  ].sort((p, q) => p.tm.localeCompare(q.tm));
+  if (!rows.length) return '';
+  return `<div class="pcard"><h2>${esc(t('Tomorrow'))}</h2>${rows.map(r => `<div class="sch"><span class="t">${fmtT(r.tm)}</span><span><b>${esc(r.txt)}</b>${r.a ? `<br><button data-a="rMove" data-id="${r.a.id}">${esc(t('Ask to change'))}</button>` : ''}</span></div>`).join('')}</div>`;
+}
+function lowMedsCard() {
+  const low = C.meds.filter(m => daysLeft(m) <= 7);
+  if (!low.length) return '';
+  return `<div class="pcard"><h2>${esc(t('Running low'))}</h2>${low.map(m => `<p style="margin:0 0 6px">${esc(t('{med}: about {n} days left. Your family can see this too.', { med: m.name, n: daysLeft(m) }))}</p>`).join('')}</div>`;
+}
+// (The homeLevel button is handled in more.js, which loads after the TX table exists.)

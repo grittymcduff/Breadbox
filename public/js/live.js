@@ -609,6 +609,7 @@ export async function start(PL) {
     docs,
     push,
     can: (C, s) => entries.get(C.id)?.circle.can(s) ?? true,
+    role: C => entries.get(C.id)?.circle.role,
     gate: renderGate,
     beforeRender,
     teamCard,

@@ -77,6 +77,11 @@ def crawl(p, hour):
                 except Exception: continue
                 if pg.is_visible("#mBox"): grab(f"{name} · {a} form"); close_modal()
         pg.click("#vP"); pg.wait_for_timeout(400); grab(f"{name} · their view"); pg.click("#vC"); pg.wait_for_timeout(300)
+        for lv in ("simple", "advanced"):  # the other two layouts, on both sides
+            pg.evaluate(f"() => {{ dispSet('layout', '{lv}'); C.homeLevel = '{lv}'; tab = 'overview'; view = 'c'; render(); }}")
+            grab(f"{name} · {lv} overview")
+            pg.evaluate("() => { view = 'p'; render(); }"); grab(f"{name} · {lv} their view")
+            pg.evaluate("() => { dispSet('layout', 'standard'); C.homeLevel = 'standard'; view = 'c'; render(); }")
     for path in ["/signin"]:  # the home page has its own Spanish (data-t in home.html)
         pg.goto(BASE + path); pg.wait_for_timeout(1000); grab(path)
     b.close()

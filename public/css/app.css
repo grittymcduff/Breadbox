@@ -2658,3 +2658,79 @@ td button.stb {
     display: none !important;
   }
 }
+
+/* How much the person cared for sees (caregiver's preview of their screen) */
+.levelbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-3);
+  align-items: center;
+  justify-content: space-between;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  padding: var(--sp-2) var(--sp-3);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+}
+.levelbar .seg {
+  gap: 4px;
+}
+.levelbar .seg button {
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  font-weight: 700;
+  font-size: var(--fs-sm);
+  background: var(--bg);
+}
+.levelbar .seg button.on {
+  background: var(--ind);
+  color: #fff;
+  border-color: var(--ind);
+}
+#parent .levelbar {
+  font-size: var(--fs-sm);
+  margin-bottom: var(--sp-3);
+}
+.pcard.nextone h2 {
+  font-size: 1.6em;
+  margin: 4px 0;
+}
+.pcard.nextone .big {
+  width: 100%;
+  margin-top: var(--sp-3);
+}
+/* Advanced: the last 7 days of doses */
+.doseweek table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: var(--fs-sm);
+}
+.doseweek th,
+.doseweek td {
+  padding: 4px;
+  text-align: center;
+  border-bottom: 1px solid var(--line);
+}
+.doseweek tbody th {
+  text-align: start;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.doseweek .dw {
+  min-height: 36px;
+  min-width: 36px;
+  padding: 0;
+  border-radius: var(--r-sm);
+  font-weight: 700;
+}
+.doseweek .dw.s-ok {
+  background: var(--okbg);
+  color: var(--ok);
+}
+.doseweek .dw.s-bad,
+.doseweek .dw.s-skip {
+  background: var(--badbg);
+  color: var(--coral);
+}
