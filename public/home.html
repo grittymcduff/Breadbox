@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#16224d">
+<link rel="icon" href="/img/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/img/icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Porchlight">
@@ -30,7 +31,7 @@ a{color:var(--ind)}
 .sky{position:relative;overflow:hidden;color:#eef1f8;background:radial-gradient(70% 90% at 78% 10%,#2b3f86 0%,rgba(43,63,134,0) 70%),linear-gradient(180deg,#0d1430 0%,#16224d 60%,#1d2c63 100%)}
 .sky a{color:#fff}
 .bar{display:flex;align-items:center;gap:14px;padding-block:18px;position:relative;z-index:2}
-.logo{display:flex;align-items:center;gap:10px;font:700 22px Lexend,sans-serif;color:#fff;text-decoration:none;margin-right:auto}
+.sky a.logo,.logo{display:flex;align-items:center;gap:10px;font:700 24px Fraunces,Georgia,serif;color:#f2c46d;text-decoration:none;margin-right:auto}
 .bar nav{display:flex;gap:20px}
 .bar nav a{text-decoration:none;font-weight:700;font-size:16px;opacity:.88}
 .bar nav a:hover{opacity:1;text-decoration:underline}
@@ -111,7 +112,7 @@ footer nav{display:flex;flex-wrap:wrap;gap:18px;margin-left:auto}
 <div class="sky">
   <i class="ff f1"></i><i class="ff f2"></i><i class="ff f3"></i><i class="ff f4"></i><i class="ff f5"></i>
   <header class="wrap bar">
-    <a class="logo" href="/" aria-label="Porchlight home"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="16" cy="17" r="13" fill="#f2a516" opacity=".22"/><path d="M5 4h11v4" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><path d="M12 8h8l2 4H10z" fill="#fff"/><rect x="11.5" y="12" width="9" height="10" rx="1.5" fill="#f2a516"/><path d="M11 22h10l-1.5 3h-7z" fill="#fff"/></svg>Porchlight</a>
+    <a class="logo" href="/" aria-label="Porchlight home"><img src="/img/lantern.svg" width="24" height="30" alt="">Porchlight</a>
     <nav aria-label="Page sections"><a href="#features" data-t="navFeatures">What it does</a><a href="#private" data-t="navPrivate">Privacy</a><a href="#family" data-t="navFamily">For families with kids</a></nav>
     <button class="lang" id="lang" type="button" lang="es">Español</button>
     <a class="btn line sm signin" href="/signin" data-t="signIn">Sign in</a>
