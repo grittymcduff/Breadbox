@@ -16,9 +16,10 @@ The server (a Cloudflare Worker) stores who belongs to which care circle and enc
 | `public/js/api.js` | Client that keeps a circle's decrypted data in sync and merges simultaneous edits |
 | `public/home.html` | Home page for visitors at `/` (people with a session cookie get the app instead; see `src/worker.js`) |
 | `public/index.html` | The app shell. Served by the Worker it runs live (sign-in, encrypted sync); opened on its own it runs as a demo on sample data. Sign-in lives at `/signin` |
-| `public/css/app.css` | All app styles, including display settings (text size, high contrast, light/dark). The design tokens at the top (type sizes, corners, spacing, brand colors, fonts) set the look; `npm run check` fails if a style uses a raw size instead of a token |
+| `public/css/app.css` | All app styles (the porch look: night navy and lantern gold in dark mode, warm paper in light mode; the lantern is lit with fireflies at night and off by day, with a random visitor: butterflies, dandelion seeds, sun glints, a bird or nothing), including display settings (text size, high contrast, light/dark). The design tokens at the top (type sizes, corners, spacing, brand colors, fonts) set the look; `npm run check` fails if a style uses a raw size instead of a token |
 | `public/js/ui/*.js` | The app's screens as plain scripts sharing one scope, loaded in order: `i18n` (language, display settings), `core` (helpers), `family` (Family mode logic and sample data), `state` (state and scheduling), `caregiver`, `child`, `recipient` (screens), `forms` (pop-up forms and dialog focus handling), `app` (render, clicks, startup) |
 | `public/js/ui/together.js` | Team plan (who's covering each day, team to-dos, shared expenses), "Since you last looked", the printable emergency sheet and doctor-visit summary, and the document vault |
+| `public/fonts/` | Self-hosted fonts: Fraunces (headings), Atkinson Hyperlegible (body), Lexend (home page) |
 | `public/js/es.js` | Spanish: exact phrases plus patterns for sentences with names, numbers and dates |
 | `/demo` | "See how it works": the full app with sample data, nothing saved (same page, `index.html`) |
 | `public/privacy.html` | Privacy policy, served at `/privacy` |

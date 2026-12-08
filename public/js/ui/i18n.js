@@ -131,7 +131,17 @@ function dispApply(d = dispGet()) {
   d.contrast ? (r.dataset.contrast = d.contrast) : delete r.dataset.contrast;
   d.theme && d.theme !== 'auto' ? (r.dataset.theme = d.theme) : delete r.dataset.theme;
   d.cvd === 'on' ? (r.dataset.cvd = 'on') : delete r.dataset.cvd;
+  skyApply(d);
 }
+// Day or night on the porch follows light or dark mode (see "Day and night" in app.css).
+const VISITORS = ['butterflies', 'seeds', 'glints', 'bird', 'none'];
+document.documentElement.dataset.visit = VISITORS[Math.floor(Math.random() * VISITORS.length)];
+const darkMQ = matchMedia('(prefers-color-scheme: dark)');
+function skyApply(d = dispGet()) {
+  const dark = d.theme === 'dark' || (d.theme !== 'light' && darkMQ.matches);
+  document.documentElement.dataset.sky = dark ? 'night' : 'day';
+}
+darkMQ.addEventListener?.('change', () => skyApply());
 function dispSet(k, v) {
   const d = dispGet();
   d[k] = v;

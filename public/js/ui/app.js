@@ -59,6 +59,7 @@ function render() {
     par.style.colorScheme = lk.mode === 'light' || lk.mode === 'dark' ? lk.mode : '';
     const bgc = KBG[lk.bg]?.[1];
     par.classList.toggle('kidbg', !!bgc);
+    par.classList.toggle('kidview', kid);
     if (bgc) par.style.setProperty('--kbg', bgc);
     document.getElementById('pMain').innerHTML = kid ? rKid() : rParent();
   }
