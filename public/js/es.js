@@ -518,7 +518,7 @@ window.ES_DICT = {
     'Coming up': 'Próximamente',
     'Nothing in the next few weeks.': 'Nada en las próximas semanas.',
     Next: 'Próximo',
-  'Nothing planned today.': 'Nada planeado para hoy.',
+    'Nothing planned today.': 'Nada planeado para hoy.',
     'Edit appointment': 'Editar cita',
     What: 'Qué',
     Date: 'Fecha',
