@@ -2,7 +2,7 @@
 // Handles sign-in, loads and decrypts each care circle, saves changes
 // (merging with anyone else's), polls for updates, and manages invites.
 import { createApi, Circle, DEFAULT_SECTIONS } from './api.js';
-import { keyStore, parseInviteLink, decryptBytes, importKey, newDeviceKeys, deviceCode, newFileKey, encryptFile, decryptFile, newRecoveryKeys } from './vault.js';
+import { encryptPush, fromB64, keyStore, parseInviteLink, decryptBytes, importKey, newDeviceKeys, deviceCode, newFileKey, encryptFile, decryptFile, newRecoveryKeys } from './vault.js';
 import { merge3, same, clone } from './merge.js';
 
 const POLL_MS = 8000;
@@ -98,7 +98,9 @@ export async function start(PL) {
   function changed() {
     clearTimeout(saveTimer);
     saveTimer = setTimeout(flush, 700);
+    clearTimeout(remTimer); remTimer = setTimeout(() => { const C = PL.C; if (C) syncReminders(C).catch(() => {}); }, 6000);
   }
+  let remTimer = null;
   async function flush() {
     if (saving) { changed(); return; }
     saving = true;
@@ -489,7 +491,74 @@ export async function start(PL) {
   }
   setInterval(() => { if (++devCheck % 3 === 0) checkDevices(); }, POLL_MS);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) checkDevices(); });
-  const live = { docs, can: (C, s) => entries.get(C.id)?.circle.can(s) ?? true, gate: renderGate, beforeRender, teamCard, createPerson, confirmRemove, signOut, changed, _merge: merge3, _entries: entries };
+  // ---------- push notifications ----------
+  // Each notification is encrypted here for each browser's own keys; the server only forwards it.
+  const targetsCache = new Map(), HELPERS = ['owner', 'caregiver', 'aide'];
+  async function targetsFor(C) {
+    const c = targetsCache.get(C.id); if (c && Date.now() - c.at < (c.list.length ? 120000 : 10000)) return c.list; // check again soon if nobody had notifications on
+    const list = (await api.raw('GET', `/circles/${C.id}/push-targets`)).out.targets;
+    targetsCache.set(C.id, { at: Date.now(), list }); return list;
+  }
+  const pickTargets = (list, to) => list.filter(x => to === 'recipient' ? x.role === 'recipient' : x.userId !== user.id && HELPERS.includes(x.role));
+  async function notify(C, to, payload) {
+    const e = entries.get(C.id); if (!e || e.circle.role === 'viewer') return;
+    const ts = pickTargets(await targetsFor(C), to); if (!ts.length) return;
+    const items = [];
+    for (const x of ts) items.push({ subId: x.subId, body: await encryptPush(x.p256dh, x.auth, { url: '/', ...payload }) });
+    await api.raw('POST', `/circles/${C.id}/push`, { items });
+  }
+  // Reminders for the next day and a half, encrypted now and sent by the server at the right time.
+  // Any team member's device that can write keeps them up to date; each one replaces the whole set.
+  async function syncReminders(C) {
+    const e = entries.get(C.id); if (!e || e.circle.role === 'viewer' || !e.circle.can('core')) return;
+    const ts = await targetsFor(C); if (!ts.length) return;
+    const P = e.local, al = P.alerts || {}, now = Date.now(), until = now + 36 * 3600e3, items = [];
+    const rec = pickTargets(ts, 'recipient'), team = ts.filter(x => HELPERS.includes(x.role));
+    const add = (list, at, tag, payload) => { if (at > now && at < until) for (const x of list) items.push({ x, at, tag, payload: { ...payload, tag } }); };
+    for (let d = 0; d < 2; d++) {
+      const date = PL.ds(PL.addD(new Date(), d));
+      for (const x of PL.doses(date, P)) {
+        if (x.st === 'ok' || x.st === 'skip') continue;
+        const [h, m] = x.t.split(':').map(Number), due = PL.parseD(date); due.setHours(h, m);
+        if (al.med?.push !== false) add(rec, +due, `r:${date}:${x.k}`, { title: `Time for your ${x.m.name}`, body: [x.m.dose, x.m.note].filter(Boolean).join(' · ') });
+        add(team, +due + (al.retry || 60) * 60e3, `miss:${date}:${x.k}`, { title: `${P.name}: ${x.m.name} not taken yet`, body: `The ${PL.fmtT(x.t)} dose isn't marked taken. Open Porchlight to check in or mark it.` });
+      }
+    }
+    if (al.appt?.push !== false) for (const a of P.appts || []) {
+      if (!a.time) continue;
+      const at = PL.parseD(a.date); const [h, m] = a.time.split(':').map(Number); at.setHours(h, m);
+      add(rec, +at - (a.remind || 60) * 60e3, `a:${a.id}`, { title: `Coming up: ${a.title}`, body: `${PL.fmtT(a.time)}${a.place ? ' · ' + a.place : ''}` });
+    }
+    const out = [];
+    for (const it of items) out.push({ subId: it.x.subId, fireAt: Math.floor(it.at / 1000), tag: it.tag, body: await encryptPush(it.x.p256dh, it.x.auth, { url: '/', ...it.payload }) });
+    await api.raw('POST', `/circles/${C.id}/push`, { items: out, cancel: ['r:', 'miss:', 'a:'] });
+  }
+  setInterval(() => { for (const e of entries.values()) syncReminders(e.local).catch(() => {}); }, 15 * 60e3);
+  const PUSH_KEY = 'pl-push';
+  const push = {
+    supported: () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window,
+    on: () => { try { return !!localStorage.getItem(PUSH_KEY) && Notification.permission === 'granted'; } catch { return false; } },
+    blocked: () => 'Notification' in window && Notification.permission === 'denied',
+    async enable() {
+      if (!push.supported()) throw new Error(t("This browser can't get notifications. On an iPhone or iPad, add Porchlight to your Home Screen first, then open it from there."));
+      if ((await Notification.requestPermission()) !== 'granted') throw new Error(t('Notifications are turned off for Porchlight in this browser’s settings.'));
+      const reg = await navigator.serviceWorker.register('/sw.js'); await navigator.serviceWorker.ready;
+      const sub = await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: fromB64(cfg.vapidPublic) });
+      const j = sub.toJSON(), r = (await api.raw('POST', '/push/subscribe', { endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, label: deviceLabel() })).out;
+      localStorage.setItem(PUSH_KEY, r.id); targetsCache.clear();
+      for (const e of entries.values()) syncReminders(e.local).catch(() => {});
+    },
+    async disable() {
+      const id = localStorage.getItem(PUSH_KEY); localStorage.removeItem(PUSH_KEY);
+      const reg = await navigator.serviceWorker.getRegistration(); const sub = await reg?.pushManager.getSubscription(); await sub?.unsubscribe();
+      if (id) await api.raw('DELETE', `/push/subscribe/${id}`).catch(() => {});
+      targetsCache.clear();
+    },
+    notify: (C, to, payload) => notify(C, to, payload).catch(() => {}),
+    syncReminders: C => syncReminders(C).catch(() => {}),
+  };
+
+  const live = { docs, push, can: (C, s) => entries.get(C.id)?.circle.can(s) ?? true, gate: renderGate, beforeRender, teamCard, createPerson, confirmRemove, signOut, changed, _merge: merge3, _entries: entries };
 
   // ---------- start ----------
   PL.S = { people: [], cur: null, me: '', team: [], mine: {}, signedIn: false };

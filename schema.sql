@@ -122,3 +122,25 @@ CREATE TABLE IF NOT EXISTS epochs (
   created_at  INTEGER NOT NULL,
   PRIMARY KEY (circle_id, section, epoch)
 );
+
+-- Push notifications. The app encrypts each notification for each device itself,
+-- so the server only stores and forwards ciphertext it can't read.
+CREATE TABLE IF NOT EXISTS push_subs (
+  id          TEXT PRIMARY KEY,
+  user_id     TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  endpoint    TEXT NOT NULL UNIQUE,      -- the browser's push service address
+  p256dh      TEXT NOT NULL,             -- that browser's public key, used by the app to encrypt
+  auth        TEXT NOT NULL,
+  label       TEXT,
+  created_at  INTEGER NOT NULL
+);
+-- Reminders scheduled ahead of time (already encrypted), sent by the cron trigger.
+CREATE TABLE IF NOT EXISTS push_queue (
+  circle_id   TEXT NOT NULL REFERENCES circles(id) ON DELETE CASCADE,
+  sub_id      TEXT NOT NULL,
+  tag         TEXT NOT NULL,             -- e.g. r:2026-12-08:m1@08:00, so a reminder can be replaced or cancelled
+  fire_at     INTEGER NOT NULL,
+  body        TEXT NOT NULL,
+  created_at  INTEGER NOT NULL,
+  PRIMARY KEY (sub_id, tag)
+);

@@ -52,7 +52,7 @@ const str = (v, max, name) => {
 // ---------- first-run setup ----------
 // The database tables and the session-signing key are created automatically
 // the first time the server runs, so deploying needs no manual steps.
-const SCHEMA_VERSION = '5';
+const SCHEMA_VERSION = '6';
 // Columns added after the first release; each is applied once and "duplicate column" is ignored.
 const ALTERS = ['ALTER TABLE members ADD COLUMN sections TEXT', 'ALTER TABLE invites ADD COLUMN sections TEXT', 'ALTER TABLE circles ADD COLUMN recovery_pub TEXT', 'ALTER TABLE circles ADD COLUMN rotate_pending TEXT'];
 let ready = null;
@@ -202,6 +202,8 @@ async function deleteMe(user, env) {
   for (const m of mine) if (await env.DB.prepare('SELECT 1 FROM members WHERE circle_id = ? AND user_id != ?').bind(m.circle_id, user.id).first()) await markRotation(env, m.circle_id, secList(m.sections, m.role));
   stmts.push(env.DB.prepare('DELETE FROM keyring WHERE device_id IN (SELECT id FROM devices WHERE user_id = ?)').bind(user.id));
   stmts.push(env.DB.prepare('DELETE FROM devices WHERE user_id = ?').bind(user.id));
+  stmts.push(env.DB.prepare('DELETE FROM push_queue WHERE sub_id IN (SELECT id FROM push_subs WHERE user_id = ?)').bind(user.id));
+  stmts.push(env.DB.prepare('DELETE FROM push_subs WHERE user_id = ?').bind(user.id));
   stmts.push(env.DB.prepare('DELETE FROM members WHERE user_id = ?').bind(user.id));
   stmts.push(env.DB.prepare('DELETE FROM consents WHERE user_id = ?').bind(user.id));
   stmts.push(env.DB.prepare('DELETE FROM users WHERE id = ?').bind(user.id));
@@ -325,6 +327,82 @@ async function markRotation(env, circleId, sections) {
   await env.DB.prepare('UPDATE circles SET rotate_pending = ? WHERE id = ?').bind(all, circleId).run();
 }
 
+// ---------- push notifications ----------
+// VAPID identifies this server to browsers' push services. The key pair is made once and kept in settings.
+const b64u = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const unb64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), c => c.charCodeAt(0));
+let vapidKeys = null;
+async function vapid(env) {
+  if (vapidKeys) return vapidKeys;
+  let row = await env.DB.prepare("SELECT value FROM settings WHERE key = 'vapid'").first();
+  if (!row) {
+    const kp = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+    const v = JSON.stringify({ priv: await crypto.subtle.exportKey('jwk', kp.privateKey), pub: b64u(await crypto.subtle.exportKey('raw', kp.publicKey)) });
+    await env.DB.prepare("INSERT OR IGNORE INTO settings (key, value) VALUES ('vapid', ?)").bind(v).run();
+    row = await env.DB.prepare("SELECT value FROM settings WHERE key = 'vapid'").first();
+  }
+  const v = JSON.parse(row.value);
+  vapidKeys = { pub: v.pub, key: await crypto.subtle.importKey('jwk', v.priv, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']) };
+  return vapidKeys;
+}
+async function vapidHeader(env, endpoint) {
+  const { pub, key } = await vapid(env), enc = s => b64u(new TextEncoder().encode(JSON.stringify(s)));
+  const unsigned = enc({ typ: 'JWT', alg: 'ES256' }) + '.' + enc({ aud: new URL(endpoint).origin, exp: now() + 12 * 3600, sub: 'mailto:timothy.cronin@gmail.com' });
+  const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, new TextEncoder().encode(unsigned));
+  return `vapid t=${unsigned}.${b64u(sig)}, k=${pub}`;
+}
+// Sends one already-encrypted notification. Push services that say the subscription is gone get it removed.
+async function sendPush(env, sub, bodyB64) {
+  const res = await fetch(sub.endpoint, { method: 'POST', body: unb64u(bodyB64), headers: {
+    Authorization: await vapidHeader(env, sub.endpoint), 'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream', TTL: '86400', Urgency: 'high' } }).catch(() => null);
+  if (res && (res.status === 404 || res.status === 410)) await env.DB.prepare('DELETE FROM push_subs WHERE id = ?').bind(sub.id).run();
+  return res?.status || 0;
+}
+async function subscribePush(req, user, env) {
+  const b = await body(req), endpoint = str(b.endpoint, 1000, 'endpoint');
+  if (!/^https:\/\//.test(endpoint) && !(env.ALLOW_DEV_LOGIN === 'true' && /^http:\/\/127\.0\.0\.1[:/]/.test(endpoint))) throw new HttpError(400, 'Bad endpoint'); // local tests use a stand-in push service
+  const old = await env.DB.prepare('SELECT id FROM push_subs WHERE endpoint = ?').bind(endpoint).first(), id = old?.id || randomId(12);
+  await env.DB.prepare('INSERT OR REPLACE INTO push_subs (id, user_id, endpoint, p256dh, auth, label, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
+    .bind(id, user.id, endpoint, str(b.p256dh, 200, 'p256dh'), str(b.auth, 100, 'auth'), String(b.label || '').slice(0, 60), now()).run();
+  return json({ id });
+}
+async function unsubscribePush(subId, user, env) {
+  await env.DB.batch([env.DB.prepare('DELETE FROM push_queue WHERE sub_id IN (SELECT id FROM push_subs WHERE id = ? AND user_id = ?)').bind(subId, user.id),
+    env.DB.prepare('DELETE FROM push_subs WHERE id = ? AND user_id = ?').bind(subId, user.id)]);
+  return json({ removed: true });
+}
+// Who on this team can get notifications: their subscriptions' public keys, so the app can encrypt for them.
+async function pushTargets(id, user, env) {
+  await memberRow(env, id, user.id);
+  const { results } = await env.DB.prepare(`SELECT s.id AS subId, s.p256dh, s.auth, m.user_id AS userId, m.role, m.display_name AS name
+    FROM push_subs s JOIN members m ON m.user_id = s.user_id AND m.circle_id = ?`).bind(id).all();
+  return json({ targets: results });
+}
+// Send now, or queue for later. Items are encrypted by the app; tags let a reminder be replaced or cancelled.
+async function pushNotify(req, id, user, env) {
+  const me = await memberRow(env, id, user.id);
+  if (me.role === 'viewer') throw new HttpError(403, 'View-only members cannot send notifications');
+  const b = await body(req), items = Array.isArray(b.items) ? b.items.slice(0, 300) : [], t = now(), stmts = [];
+  if (Array.isArray(b.cancel)) for (const tag of b.cancel.slice(0, 200)) stmts.push(env.DB.prepare("DELETE FROM push_queue WHERE circle_id = ? AND tag LIKE ? ESCAPE '\\'").bind(id, String(tag).replace(/[%_\\]/g, '\\$&') + '%'));
+  let sent = 0;
+  for (const it of items) {
+    const sub = await env.DB.prepare('SELECT s.* FROM push_subs s JOIN members m ON m.user_id = s.user_id AND m.circle_id = ? WHERE s.id = ?').bind(id, String(it.subId)).first();
+    if (!sub) continue;
+    const bodyB64 = str(it.body, 6000, 'body'), at = Number(it.fireAt) || 0;
+    if (at > t + 30) stmts.push(env.DB.prepare('INSERT OR REPLACE INTO push_queue (circle_id, sub_id, tag, fire_at, body, created_at) VALUES (?, ?, ?, ?, ?, ?)').bind(id, sub.id, str(it.tag || randomId(8), 120, 'tag'), at, bodyB64, t));
+    else if ((await sendPush(env, sub, bodyB64)) < 300) sent++;
+  }
+  if (stmts.length) await env.DB.batch(stmts);
+  return json({ sent, queued: items.length - sent });
+}
+// Every minute: send reminders that are due.
+async function sendDue(env) {
+  await ensureReady(env);
+  const { results } = await env.DB.prepare('SELECT q.rowid AS rid, q.body, s.id, s.endpoint FROM push_queue q JOIN push_subs s ON s.id = q.sub_id WHERE q.fire_at <= ? ORDER BY q.fire_at LIMIT 200').bind(now()).all();
+  for (const r of results) { await sendPush(env, r, r.body); await env.DB.prepare('DELETE FROM push_queue WHERE rowid = ?').bind(r.rid).run(); }
+  await env.DB.prepare('DELETE FROM push_queue WHERE fire_at < ?').bind(now() - 86400).run(); // anything stuck for a day
+}
+
 // ---------- devices ----------
 async function addDevice(req, user, env) {
   const b = await body(req), id = randomId(12);
@@ -395,6 +473,7 @@ async function deleteCircle(id, user, env) {
     env.DB.prepare('DELETE FROM circle_data WHERE circle_id = ?').bind(id),
     env.DB.prepare('DELETE FROM docs WHERE circle_id = ?').bind(id),
     env.DB.prepare('DELETE FROM keyring WHERE circle_id = ?').bind(id),
+    env.DB.prepare('DELETE FROM push_queue WHERE circle_id = ?').bind(id),
     env.DB.prepare('DELETE FROM invites WHERE circle_id = ?').bind(id),
     env.DB.prepare('DELETE FROM members WHERE circle_id = ?').bind(id),
     env.DB.prepare('DELETE FROM circles WHERE id = ?').bind(id),
@@ -484,6 +563,7 @@ async function route(req, env) {
     appleClientId: list(env.APPLE_CLIENT_IDS)[0] || null,
     devLogin: env.ALLOW_DEV_LOGIN === 'true',
     emailLogin: emailReady(env),
+    vapidPublic: (await vapid(env)).pub,
   });
   if (m === 'POST' && at('auth', 'google')) return signInGoogle(req, env);
   if (m === 'POST' && at('auth', 'apple')) return signInApple(req, env);
@@ -497,6 +577,8 @@ async function route(req, env) {
 
   if (at('me')) return m === 'GET' ? getMe(user, env) : m === 'PATCH' ? patchMe(req, user, env) : m === 'DELETE' ? deleteMe(user, env) : null;
   if (m === 'POST' && at('circles')) return createCircle(req, user, env);
+  if (m === 'POST' && at('push', 'subscribe')) return subscribePush(req, user, env);
+  if (m === 'DELETE' && at('push', 'subscribe', '*')) return unsubscribePush(p[2], user, env);
   if (at('devices')) return m === 'POST' ? addDevice(req, user, env) : m === 'GET' ? listDevices(user, env) : null;
   if (m === 'DELETE' && at('devices', '*')) return removeDevice(p[1], user, env);
   if (m === 'POST' && at('invites', '*', 'accept')) return acceptInvite(req, p[1], user, env);
@@ -506,6 +588,8 @@ async function route(req, env) {
     if (m === 'PUT' && at('circles', '*', 'keys')) return putKeys(req, id, user, env);
     if (m === 'GET' && at('circles', '*', 'recovery-keys')) return getRecoveryKeys(id, user, env);
     if (m === 'POST' && at('circles', '*', 'rotation')) return claimRotation(id, user, env);
+    if (m === 'GET' && at('circles', '*', 'push-targets')) return pushTargets(id, user, env);
+    if (m === 'POST' && at('circles', '*', 'push')) return pushNotify(req, id, user, env);
     if (m === 'PUT' && at('circles', '*', 'data')) return saveCircle(req, id, user, env);
     if (at('circles', '*', 'docs', '*')) { const d = docId(p[3]); return m === 'PUT' ? putDoc(req, id, d, user, env) : m === 'GET' ? getDoc(id, d, user, env) : m === 'DELETE' ? delDoc(id, d, user, env) : null; }
     if (at('circles', '*', 'members', '*')) return m === 'PATCH' ? changeMember(req, id, p[3], user, env) : m === 'DELETE' ? removeMember(id, p[3], user, env) : null;
@@ -516,6 +600,7 @@ async function route(req, env) {
 }
 
 export default {
+  async scheduled(event, env, ctx) { ctx.waitUntil(sendDue(env)); },
   async fetch(req, env) {
     const url = new URL(req.url);
     // The front door: visitors see the home page, signed-in people go straight to the app.

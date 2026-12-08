@@ -127,6 +127,26 @@ with sync_playwright() as p:
     ok(wait_text(laptop, "Lisinopril"), "Care info readable on the new device")
 
 
+
+    # --- notifications: claiming a day sends an encrypted notification to James's device ---
+    import http.server, threading
+    got = []
+    class H(http.server.BaseHTTPRequestHandler):
+        def do_POST(self):
+            n = int(self.headers.get("content-length", 0)); got.append((dict(self.headers), self.rfile.read(n))); self.send_response(201); self.end_headers()
+        def log_message(self, *a): pass
+    srv = http.server.HTTPServer(("127.0.0.1", 8799), H); threading.Thread(target=srv.serve_forever, daemon=True).start()
+    james.evaluate("""async()=>{const k=await crypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},true,['deriveBits']);
+      const b=x=>btoa(String.fromCharCode(...new Uint8Array(x))).replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+$/,'');
+      await fetch('/api/push/subscribe',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({endpoint:'http://127.0.0.1:8799/p/james',p256dh:b(await crypto.subtle.exportKey('raw',k.publicKey)),auth:b(crypto.getRandomValues(new Uint8Array(16)))})})}""")
+    time.sleep(11); sarah.click("[data-tab=overview]"); sarah.click("[data-tab=team]"); sarah.click("[data-a=tmCover] >> nth=2")
+    for _ in range(40):
+        if got: break
+        time.sleep(0.25)
+    ok(len(got) > 0 and got[0][0].get("Content-Encoding") == "aes128gcm" and b"covering" not in got[0][1], "Claiming a day sends James an encrypted notification")
+    srv.shutdown()
+    sarah.click("[data-tab=alerts]"); ok(sarah.is_visible("#ntH"), "Alerts has a card to turn on notifications for this device")
+
     # --- per-person access and approving a new device ---
     sarah.click("[data-tab=overview]"); sarah.click("[data-tab=info]")
     sarah.click(f"[data-l=access] >> nth=0"); sarah.wait_for_selector("#fAcc")
@@ -241,6 +261,25 @@ with sync_playwright() as p:
     fb.evaluate("localStorage.setItem('pl-lock',JSON.stringify({cur:'p1',h:'x',by:'Sarah'}))"); fb.reload(); fb.wait_for_selector(".lockwho")
     ok("Sarah" in fb.text_content(".lockwho"), "The lock screen says who set the PIN")
     fb.evaluate("localStorage.removeItem('pl-lock')")
+
+
+    # --- layouts, requests from the person cared for, everyone's calendar ---
+    lay = page("layouts"); lay.goto(BASE + "/demo"); lay.wait_for_selector("[data-tab=meds]")
+    lay.click("[data-a=display]"); lay.check("input[name=layout][value=simple]"); lay.keyboard.press("Escape")
+    ok(not lay.is_visible("[data-tab=team]") and lay.is_visible("[data-tab=meds]"), "The Simple layout shows just the essentials")
+    lay.click("[data-a=display]"); lay.click("[data-a=tabOrder]"); lay.check("#tabOrd li[data-id=team] input"); lay.click("#tabOrd li[data-id=team] [data-a=tabUp]"); lay.click("[data-a=tabSave]")
+    order = lay.evaluate("[...document.querySelectorAll('.nav [data-tab]')].filter(b=>b.offsetParent).map(b=>b.dataset.tab)")
+    ok("team" in order and order.index("team") < order.index("info"), "Tabs can be turned on and moved")
+    lay.evaluate("localStorage.removeItem('pl-display')"); lay.reload(); lay.wait_for_selector("[data-tab=meds]")
+    lay.evaluate("PL.view='p';PL.render()"); lay.click("[data-a=rAdd]"); lay.click("[data-a=rAddKind][data-k=doctor]")
+    lay.fill("#raT", "Dr. Kim, dentist"); lay.click("#fRA .pri")
+    ok(lay.evaluate("PL.C.appts.some(a=>a.title==='Dr. Kim, dentist'&&a.by)"), "The person cared for can add a doctor visit with simple prompts")
+    lay.click("[data-a=rMove] >> nth=0"); lay.fill("#rmH", "15:00"); lay.click("#fRM .pri")
+    lay.evaluate("PL.view='c';PL.tab='overview';PL.render()")
+    ok(lay.is_visible("#rqH"), "Caregivers see the request to move an appointment")
+    lay.click("[data-a=rqYes]"); ok(lay.evaluate("PL.C.appts.some(a=>a.time==='15:00')") and not lay.is_visible("#rqH"), "Moving it updates the appointment")
+    lay.click("[data-tab=calendar]"); lay.click("[data-a=calAll]")
+    ok(wait_text(lay, "Everyone's calendar") and wait_text(lay, "Overlaps with"), "Everyone's calendar shows overlaps between people")
 
     # --- home page, accessibility and Spanish ---
     hp = page("home"); hp.goto(BASE + "/")

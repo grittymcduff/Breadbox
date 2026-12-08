@@ -14,6 +14,7 @@ function ensureShared(p){
   if(!LIVE&&p.id==='p1'&&!p.docsSampled){p.docsSampled=true;p.docs.push(
     {id:'sample-ins',title:'Insurance card (front)',mime:'image/png',size:0,by:'Sarah',ts:Date.now()-864e5*20,sample:true},
     {id:'sample-ad',title:'Advance directive / living will',mime:'image/png',size:0,by:'Linda',ts:Date.now()-864e5*45,sample:true})}
+  if(!LIVE&&p.id==='p2'&&!p.overlapSampled){p.overlapSampled=true;p.appts.push({id:uid(),title:'Physical therapy',date:ds(addD(T,1)),time:'11:00',place:'Bristol PT',notes:'',remind:60})}
   if(!LIVE&&p.id==='p1'&&!p.teamSampled){p.teamSampled=true;p.info['Date of birth']||=t('March 14, 1944');p.info['Preferred hospital']||='Bristol Hospital, 41 Brewster Rd';const dr=p.appts.find(a=>/Patel/.test(a.title));if(dr){(p.claims??={})[`a:${dr.id}@${dr.date}`]=['James']}if(dr&&!dr.questions)dr.questions=t('Should the blood pressure dose change?')+'\n'+t('Are the new eye drops safe with her other medicines?');
     p.cover[ds(addD(T,1))]=['James'];p.cover[ds(addD(T,3))]=['Linda'];
     p.tasks.push({id:uid(),title:'Pick up Metformin refill at CVS',due:ds(addD(T,2)),by:'Sarah',ts:Date.now()-36e5*20},

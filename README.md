@@ -133,3 +133,10 @@ Each person's data is split into sections, each with its own AES-256 key: **core
 - **Recovery code:** the private half of a recovery key pair; its public half is stored with the circle so new keys can be handed to it without the code. "Make a new recovery code" replaces it.
 - **Documents:** each file has its own key, stored inside the encrypted Documents section, so new section keys don't require re-encrypting files.
 - **Upgrade from version 1:** the first owner or caregiver to open an old circle upgrades it and gets a new recovery code. Other devices that held the old key pick up their section keys from a bundle sealed with it, until the first time anyone loses access.
+
+## Notifications, layouts, requests, everyone's calendar
+
+- **Push notifications** (`public/sw.js`, `push` in `public/js/live.js`, push routes in `src/worker.js`): the app encrypts every notification itself for each browser subscription (RFC 8291 `aes128gcm`, `encryptPush` in `vault.js`), and the server only forwards ciphertext signed with its VAPID key (made once and kept in `settings`). Sent right away: Team plan claims and changes, messages, requests from the person cared for, kids' quick messages. Scheduled ahead (next 36 hours, kept in `push_queue`, sent by the every-minute cron trigger): medicine reminders to the person's own device, missed-dose alerts to caregivers (cancelled when the dose is marked), appointment reminders. They follow the Alerts tab's "app notification" switches. iPhone and iPad need Porchlight added to the Home Screen first (`manifest.webmanifest`).
+- **Layouts** (Display & language): Simple, Standard, Advanced (30 days of medicine history, longer activity), or your own choice and order of tabs, per device.
+- **Requests:** the person cared for can add a doctor visit, a visit or something else with simple prompts, and ask to move an appointment; caregivers see the request on Overview and move it or reply.
+- **Everyone's calendar:** the Calendar tab's Everyone switch shows all the people you care for together and flags plans within 90 minutes of each other.

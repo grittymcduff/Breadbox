@@ -147,6 +147,39 @@ await jc.load();
 ok(jc.data.meds.length === 3 && jc.data.info?.Allergies === 'Penicillin', 'Everyone else gets the new keys automatically');
 
 
+
+// Push notifications: the app encrypts for each browser; the server only forwards ciphertext
+{
+  const http = await import('node:http'), nodeCrypto = await import('node:crypto'), { jwtVerify, importJWK } = await import('jose');
+  const ece = (await import('/tmp/ece/node_modules/http_ece/ece.js').catch(() => null))?.default;
+  const got = [];
+  const srv = http.createServer((rq, rs) => { const ch = []; rq.on('data', c => ch.push(c)); rq.on('end', () => { got.push({ h: rq.headers, b: Buffer.concat(ch) }); rs.writeHead(201); rs.end(); }); });
+  await new Promise(r => srv.listen(8799, '127.0.0.1', r));
+  const ua = nodeCrypto.createECDH('prime256v1'); ua.generateKeys(); const auth = nodeCrypto.randomBytes(16);
+  const sub = (await james.raw('POST', '/push/subscribe', { endpoint: 'http://127.0.0.1:8799/push/abc', p256dh: ua.getPublicKey().toString('base64url'), auth: auth.toString('base64url') })).out;
+  const targets = (await sarah.raw('GET', `/circles/${circle.id}/push-targets`)).out.targets;
+  const tj = targets.find(x => x.subId === sub.id);
+  ok(!!tj, "Sarah's app can see James's notification key to encrypt for him");
+  const { encryptPush } = await import('../public/js/vault.js');
+  const body = await encryptPush(tj.p256dh, tj.auth, { title: 'Porchlight', body: 'Sarah is covering Tuesday' });
+  await sarah.raw('POST', `/circles/${circle.id}/push`, { items: [{ subId: sub.id, body }] });
+  await new Promise(r => setTimeout(r, 300));
+  const msg = got[0];
+  ok(msg && msg.h['content-encoding'] === 'aes128gcm' && !msg.b.toString('latin1').includes('Tuesday'), 'The push service receives only ciphertext');
+  const cfg = (await sarah.raw('GET', '/config')).out, [, t, k] = msg.h.authorization.match(/^vapid t=([^,]+), k=(.+)$/);
+  const pubRaw = Buffer.from(cfg.vapidPublic, 'base64url'), vk = await importJWK({ kty: 'EC', crv: 'P-256', x: pubRaw.subarray(1, 33).toString('base64url'), y: pubRaw.subarray(33).toString('base64url') }, 'ES256');
+  const v = await jwtVerify(t, vk).then(r => r.payload, () => null);
+  ok(v && v.aud === 'http://127.0.0.1:8799' && k === cfg.vapidPublic, 'The server signs each push with its VAPID key');
+  if (ece) ok(ece.decrypt(msg.b, { version: 'aes128gcm', privateKey: ua, authSecret: auth }).toString().includes('Sarah is covering Tuesday'), "James's browser can decrypt it");
+  // Reminders queued for later, replaced or cancelled by tag
+  const later = Math.floor(Date.now() / 1000) + 3600;
+  await sarah.raw('POST', `/circles/${circle.id}/push`, { items: [{ subId: sub.id, body, fireAt: later, tag: 'miss:2026-12-08:m1@08:00' }] });
+  const q = (await sarah.raw('POST', `/circles/${circle.id}/push`, { items: [], cancel: ['miss:2026-12-08'] })).out;
+  ok(got.length === 1 && q.sent === 0, 'Reminders can be scheduled and cancelled without being sent');
+  ok(await expectError(sarah.raw('POST', '/push/subscribe', { endpoint: 'http://evil.example/x', p256dh: 'a', auth: 'b' }), 400), 'Only real push services are accepted');
+  srv.close();
+}
+
 // Upgrading a version 1 circle (one shared key) the first time an owner opens it
 {
   const { newCircleKey, encryptJSON, encryptBytes, makeInvite, decryptBytes, importKey } = await import('../public/js/vault.js');

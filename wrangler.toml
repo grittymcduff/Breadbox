@@ -28,6 +28,10 @@ ALLOW_DEV_LOGIN = "false"
 # If it isn't set, the server makes its own key on first run and keeps it in the database.
 
 # Lets the schema file be bundled into the Worker so it can set up its own tables.
+# Sends scheduled reminders that are due (they are already encrypted by the app).
+[triggers]
+crons = ["* * * * *"]
+
 [[rules]]
 type = "Text"
 globs = ["**/*.sql"]

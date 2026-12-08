@@ -122,6 +122,7 @@ setInterval(()=>{if(S&&S.people.length&&view==='p'&&!mod.classList.contains('on'
 if(matchMedia('(prefers-reduced-motion: reduce)').matches)document.querySelectorAll('svg.lant').forEach(v=>v.pauseAnimations?.());
 window.PL={get S(){return S},set S(v){S=v},get C(){return C},get view(){return view},set view(v){view=v},set tab(v){tab=v},
   render,openM,closeM,toast,esc,uid,blankPerson,defAlerts,defMine,kidDefaults};
+Object.assign(window.PL,{ds,addD,doses,parseD,fmtT}); // date and dose helpers for live.js (reminders)
 function startTry(){
   TRY=true;S=sample();normalizeDemo();S.signedIn=true;
   document.querySelector('.top .demo')?.remove();

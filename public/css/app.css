@@ -338,3 +338,20 @@ td button.stb{min-width:36px;padding:3px 8px}
 .devbar{position:fixed;right:16px;bottom:16px;z-index:61;max-width:420px;background:var(--bg);color:var(--ink);border:2px solid var(--gold);border-radius:14px;padding:14px 16px;box-shadow:0 14px 40px rgba(0,0,0,.3)}
 .devbar p{margin:0 0 6px}.devbar .devcode{display:inline-block;font-size:20px;margin:0}
 .ctc>.acts{flex-wrap:wrap;justify-content:flex-end;align-items:center;align-self:center}.ctc>.acts button{min-height:40px;padding:6px 12px}
+
+/* layouts, tab order */
+.nav button.lay-off{display:none!important}
+.seg3 label{flex:1 1 150px;align-items:flex-start}.seg3 small{font-size:13px}
+.taborder{list-style:none;padding:0;margin:0}.taborder li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}.taborder li:first-child{border-top:0}
+.taborder li span{display:flex;gap:6px}
+/* the person's own screen: plans */
+.pbig{display:block;width:100%;min-height:64px;font-size:1.15em;font-weight:700;border-radius:16px;margin:8px 0}
+.pchoices .pbig{text-align:start;padding:14px 18px}
+.prow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line);font-size:1.05em}
+.prow button{min-height:52px;font-weight:700}
+.pform input{font-size:18px;min-height:52px}
+/* combined calendar */
+.clash{color:var(--coral);font-weight:700;font-size:14px}
+.hd .seg button{min-height:40px;border:1px solid var(--line);border-radius:10px;font-weight:700;background:var(--bg)}
+.hd .seg button.on{background:var(--ind);color:#fff;border-color:var(--ind)}
+.notif .st{font-size:14px}

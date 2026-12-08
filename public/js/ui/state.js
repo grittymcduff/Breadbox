@@ -15,7 +15,7 @@ let C;
 const P=()=>S.people.find(p=>p.id===S.cur)||S.people[0];
 const save=()=>{if(LIVE){LIVE.changed();return}if(TRY)return;try{localStorage.setItem('pl-v2',JSON.stringify(S))}catch(e){}};
 // Activity log; "by" records who did it so others see it in "Since you last looked".
-const act=t=>{const by=t.startsWith(C.name+' ')||t.startsWith(C.name+':')?C.name:S.me;C.activity.unshift({ts:Date.now(),text:t,by});C.activity=C.activity.slice(0,40)};
+const act=t=>{const by=t.startsWith(C.name+' ')||t.startsWith(C.name+':')?C.name:S.me,e={ts:Date.now(),text:t,by};C.activity.unshift(e);C.activity=C.activity.slice(0,40);if(typeof onAct==='function')onAct(e)};
 
 let view='c',tab='overview',calM=new Date(T.getFullYear(),T.getMonth(),1),selD=today,zoom=1;
 try{zoom=+localStorage.getItem('pl-z')||1}catch(e){}

@@ -187,6 +187,26 @@ export async function decryptFile(keyB64, { iv, ciphertext }, circleId, docId) {
   return new Uint8Array(await subtle.decrypt({ name: 'AES-GCM', iv: fromB64(iv), additionalData: enc.encode('cc2doc:' + circleId + ':' + docId) }, key, fromB64(ciphertext)));
 }
 
+// ---- push notifications (RFC 8291, "aes128gcm") ----
+// The app encrypts each notification for one browser's subscription keys, so the
+// Porchlight server and the push service only ever handle ciphertext.
+const hkdf = async (salt, ikm, info, len) => new Uint8Array(await subtle.deriveBits(
+  { name: 'HKDF', hash: 'SHA-256', salt, info }, await subtle.importKey('raw', ikm, 'HKDF', false, ['deriveBits']), len * 8));
+const cat = (...a) => { const o = new Uint8Array(a.reduce((n, x) => n + x.length, 0)); let i = 0; for (const x of a) { o.set(x, i); i += x.length; } return o; };
+export async function encryptPush(p256dhB64, authB64, payload) {
+  const ua = fromB64(p256dhB64), auth = fromB64(authB64);
+  const as = await subtle.generateKey(ECDH, true, ['deriveBits']), asPub = new Uint8Array(await subtle.exportKey('raw', as.publicKey));
+  const shared = new Uint8Array(await subtle.deriveBits({ name: 'ECDH', public: await subtle.importKey('raw', ua, ECDH, false, []) }, as.privateKey, 256));
+  const ikm = await hkdf(auth, shared, cat(enc.encode('WebPush: info\0'), ua, asPub), 32);
+  const salt = rand(16);
+  const cek = await hkdf(salt, ikm, enc.encode('Content-Encoding: aes128gcm\0'), 16);
+  const nonce = await hkdf(salt, ikm, enc.encode('Content-Encoding: nonce\0'), 12);
+  const key = await subtle.importKey('raw', cek, 'AES-GCM', false, ['encrypt']);
+  const ct = new Uint8Array(await subtle.encrypt({ name: 'AES-GCM', iv: nonce }, key, cat(enc.encode(JSON.stringify(payload)), new Uint8Array([2]))));
+  const rs = new Uint8Array([0, 0, 16, 0]); // record size 4096
+  return toB64(cat(salt, rs, new Uint8Array([asPub.length]), asPub, ct));
+}
+
 // ---- keeping keys on this device (browser only) ----
 // Keys are stored in IndexedDB on this device. A new device gets the key from
 // a fresh invite link or the recovery code.
