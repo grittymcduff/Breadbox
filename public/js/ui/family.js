@@ -92,7 +92,24 @@ const KSKINS = {
   pink: ['Dream Pink', 'Hot pink and sparkles', '#ffe3f1', '#c8177a', '#a8105f'],
   space: ['Outer Space', 'Stars and neon', '#0b0920', '#7ef0ff', '#c9b8ff'],
   jungle: ['Jungle', 'Leaves and sunshine', '#e3f0cf', '#2f6d1f', '#2f5d1f'],
+  // Secret: shown only after it's unlocked (tap the lantern 5 times on a child's screen)
+  hero: ['Hero HQ', 'Your secret hero gadget', '#0a1424', '#ff9a3c', '#3fe0cf'],
 };
+const KSKIN_SECRET = ['hero'];
+// Hero HQ's mascot, an original hero: teal suit, orange cape, round helmet with a visor,
+// and a hexagon badge with a flame.
+const HERO_SVG = (size = 64) =>
+  `<svg class="heroav" width="${size}" height="${size}" viewBox="0 0 64 64" role="img" aria-label="Hero">
+  <path d="M14 34c-4 10-6 18-4 26h44c2-8 0-16-4-26z" fill="#ff9a3c"/>
+  <path d="M20 36h24l4 24H16z" fill="#1fb3a4"/>
+  <path d="M28 41l4-2.4 4 2.4v4.8L32 48l-4-2.2z" fill="#0a1424" stroke="#ffd36e" stroke-width="1.2"/>
+  <path d="M32 41.2c1.4 1.4 1.8 2.6 0 4.4-1.8-1.8-1.4-3 0-4.4z" fill="#ff9a3c"/>
+  <circle cx="32" cy="22" r="15" fill="#1fb3a4"/>
+  <path d="M32 7v-3" stroke="#3fe0cf" stroke-width="2" stroke-linecap="round"/><circle class="heroant" cx="32" cy="3.2" r="2.4" fill="#ffd36e"/>
+  <rect x="19" y="18" width="26" height="9" rx="4.5" fill="#0a1424" stroke="#ff9a3c" stroke-width="2"/>
+  <circle cx="26" cy="22.5" r="2.2" fill="#3fe0cf"/><circle cx="38" cy="22.5" r="2.2" fill="#3fe0cf"/>
+  <path d="M27 31c3 2 7 2 10 0" stroke="#0a1424" stroke-width="2" fill="none" stroke-linecap="round"/>
+</svg>`;
 const KBG = {
   none: ['Plain', ''],
   sky: ['Sky', '#6fb7ff'],

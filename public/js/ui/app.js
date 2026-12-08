@@ -121,6 +121,11 @@ document.addEventListener('input', e => {
   }
 });
 document.addEventListener('change', e => {
+  if (e.target.dataset?.change === 'heroName') {
+    (C.look ??= {}).heroName = e.target.value.trim().slice(0, 20);
+    render();
+    return;
+  }
   const ak = e.target.dataset?.ach;
   if (ak) {
     C.achRewards ??= {};
@@ -596,3 +601,28 @@ function startTry() {
   normalizeDemo();
   render();
 })();
+
+// Easter egg: on a child's screen, tapping the lantern 5 times quickly unlocks the
+// secret Hero HQ theme (it then also appears in their Customize sheet).
+{
+  let taps = [];
+  document.querySelector('.top .brand')?.addEventListener('click', () => {
+    if (view !== 'p' || !C || !isKid()) return;
+    const now = Date.now();
+    taps = [...taps.filter(x => now - x < 4000), now];
+    if (taps.length < 5) return;
+    taps = [];
+    const lk = (C.look ??= {}),
+      first = !lk.unlocked?.hero;
+    (lk.unlocked ??= {}).hero = true;
+    lk.skin = 'hero';
+    act(`${C.name} found the secret Hero HQ theme`);
+    render();
+    const fx = document.createElement('div');
+    fx.className = 'heroflash';
+    fx.setAttribute('role', 'status');
+    fx.innerHTML = `<div>${HERO_SVG(120)}<b>${esc(t('Access granted'))}</b><span>${esc(first ? t('Hero HQ unlocked!') : t('Welcome back to Hero HQ'))}</span></div>`;
+    document.body.appendChild(fx);
+    setTimeout(() => fx.remove(), 2200);
+  });
+}

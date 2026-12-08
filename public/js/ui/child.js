@@ -32,12 +32,14 @@ function rKid() {
       .filter(x => !x.on)
       .sort((x, y) => y.v / y.a.n - x.v / x.a.n)
       .slice(0, 3);
-  return `<div class="kroot" style="--ka:${th[1]}"><div class="phead"><div class="khi">${avatar(C.look?.avatar, 64)}<div><h1>Hi, ${esc(C.name)}!</h1><div style="font-size:1.1em">${now.toLocaleDateString(LOC(), { weekday: 'long', month: 'long', day: 'numeric' })}</div></div></div>
+  const hero = C.look?.skin === 'hero',
+    heroName = (C.look?.heroName || '').trim() || t('Hero');
+  return `<div class="kroot" style="--ka:${th[1]}">${hero ? `<div class="herohud" aria-hidden="true"><span>${esc(t('Hero HQ').toUpperCase())}</span><span class="lcd">${esc(heroName.toUpperCase())}</span></div>` : ''}<div class="phead"><div class="khi">${hero ? HERO_SVG(72) : avatar(C.look?.avatar, 64)}<div><h1>${hero ? esc(t('Ready, {name}?', { name: heroName })) : `Hi, ${esc(C.name)}!`}</h1><div style="font-size:1.1em">${now.toLocaleDateString(LOC(), { weekday: 'long', month: 'long', day: 'numeric' })}</div></div></div>
   <div style="text-align:end"><button class="kcustb" data-a="kCustom" aria-haspopup="dialog"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.7-1.6 1.6-1.6H16a5 5 0 0 0 5-5c0-4-4-7.4-9-7.4z"></path><circle cx="7.5" cy="11" r="1.2" fill="currentColor"></circle><circle cx="10.5" cy="7.5" r="1.2" fill="currentColor"></circle><circle cx="15" cy="7.5" r="1.2" fill="currentColor"></circle></svg>Customize</button><div class="clock">${fmtT(pad(h) + ':' + pad(now.getMinutes()))}</div>${st.cur ? `<div class="streak">${FLAME}<b>${st.cur}</b> day streak</div>` : ''}</div></div>
   <div class="pcard kcheck">${
     st.today
       ? `<div class="kdone">${FLAME}<div><b>Checked in today!</b><br>${st.cur}-day streak. Come back tomorrow to keep it going.</div></div>`
-      : `<button class="big kgo" data-a="checkIn">${FLAME}Check in for today</button><p class="muted" style="margin:8px 0 0;text-align:center;font-size:.85em">${st.cur ? `Keep your ${st.cur}-day streak going!` : 'Start a streak by checking in every day.'}</p>`
+      : `<button class="big kgo" data-a="checkIn">${FLAME}${hero ? esc(t('Report for duty')) : 'Check in for today'}</button><p class="muted" style="margin:8px 0 0;text-align:center;font-size:.85em">${st.cur ? `Keep your ${st.cur}-day streak going!` : 'Start a streak by checking in every day.'}</p>`
   }</div>
   ${pend
     .map(
@@ -48,14 +50,15 @@ function rKid() {
     .join('')}
   <div class="pcard kidsend"><h2>Send a message</h2><p class="muted" style="margin:-4px 0 12px;font-size:.85em">Tap one and it goes straight to your family.</p>
     <div class="kq big2">${C.canned.map(q => `<button data-a="kidSend" data-t="${esc(q)}">${esc(q)}</button>`).join('')}</div></div>
-  <div class="pcard"><h2>My chores today</h2>${ch.length ? '' : '<p class="muted">No chores today. Nice!</p>'}${ch
+  ${hero && ch.some(x => !choreDone(today, x.id)) ? `<div class="heroalert" role="status"><b>${esc(t('Hero needed nearby!'))}</b> ${esc(t('{n} missions left today', { n: ch.filter(x => !choreDone(today, x.id)).length }))}</div>` : ''}
+  <div class="pcard"><h2>${hero ? esc(t('Missions today')) : 'My chores today'}</h2>${ch.length ? '' : '<p class="muted">No chores today. Nice!</p>'}${ch
     .map(c => {
       const at = choreDone(today, c.id);
       return `<div class="dose"><div><b>${esc(c.title)}</b></div>
     ${at ? `<div class="done">✓ Done!<br><button class="ghost" data-a="choreUndo" data-id="${esc(c.id)}">Undo</button></div>` : `<button class="big took" data-a="choreDo" data-id="${esc(c.id)}">I did it</button>`}</div>`;
     })
     .join('')}</div>
-  <div class="pcard"><h2>My goals</h2>${kidDeals()}${goals.length ? '' : '<p class="muted">No goals yet. Suggest one!</p>'}${goals
+  <div class="pcard"><h2>${hero ? esc(t('Hero goals')) : 'My goals'}</h2>${kidDeals()}${goals.length ? '' : '<p class="muted">No goals yet. Suggest one!</p>'}${goals
     .map(
       ({
         g,
@@ -176,6 +179,7 @@ function custForm() {
   <h3 class="kh3">Big themes</h3><div class="kskins" role="radiogroup" aria-label="Big themes">
     ${radio(skin, '', 'data-a="kSkin" data-v=""', `<span class="ksw" aria-hidden="true" style="--b:var(--bg);--a:var(--ka,#1f6fb5);--t:var(--ink)"><i></i><b>Aa</b></span><span><b>Classic</b><small>Your colors below</small></span>`)}
     ${Object.entries(KSKINS)
+      .filter(([k]) => !KSKIN_SECRET.includes(k) || lk.unlocked?.[k])
       .map(([k, [n, d, bg, ac, tx]]) =>
         radio(
           skin,
@@ -219,6 +223,7 @@ function custForm() {
     .map(([k, l]) => radio(lk.mode || 'auto', k, `data-a="kLook" data-k="mode" data-v="${k}"`, l))
     .join('')}</div>`
   }
+  ${skin === 'hero' ? `<h3 class="kh3"><label for="heroN">${esc(t('Hero name'))}</label></h3><input id="heroN" class="heron" maxlength="20" value="${esc(lk.heroName || '')}" placeholder="${esc(t('Hero'))}" data-change="heroName">` : ''}
   <h3 class="kh3">Avatar</h3><div class="kavs" role="radiogroup" aria-label="Avatar">${Object.keys(AVATARS)
     .map(k =>
       radio(lk.avatar, k, `data-a="kLook" data-k="avatar" data-v="${k}" title="${AVATARS[k][0]}"`, avatar(k, 52)),
