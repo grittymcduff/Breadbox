@@ -34,7 +34,7 @@ with sync_playwright() as p:
     def page(name):
         ctx = b.new_context(viewport={"width": 1200, "height": 900})
         pg = ctx.new_page(); pg.on("pageerror", lambda e: errors.append(f"{name}: {e}"))
-        pg.on("request", lambda r: outside.append(r.url) if not r.url.startswith(("http://127.0.0.1", "http://localhost", "data:", "blob:", "file:", "https://accounts.google.com/gsi/", "https://ssl.gstatic.com/_/gsi/"))  # Google sign-in button and its own frame else None)
+        pg.on("request", lambda r: outside.append(r.url) if not r.url.startswith(("http://127.0.0.1", "http://localhost", "data:", "blob:", "file:", "https://accounts.google.com/gsi/", "https://ssl.gstatic.com/_/gsi/")) else None)  # Google sign-in button and its own frame
         return pg
 
     # --- Sarah sets up her mother ---
