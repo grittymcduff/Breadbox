@@ -94,3 +94,31 @@ CREATE TABLE IF NOT EXISTS docs (
   created_at  INTEGER NOT NULL,
   PRIMARY KEY (circle_id, id)
 );
+
+-- Version 2 encryption: each device has its own key pair, and each section's key
+-- is handed to a device by wrapping it for that device's public key.
+CREATE TABLE IF NOT EXISTS devices (
+  id          TEXT PRIMARY KEY,
+  user_id     TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  pubkey      TEXT NOT NULL,             -- public half only; the private half never leaves the device
+  label       TEXT,
+  created_at  INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS keyring (
+  circle_id   TEXT NOT NULL REFERENCES circles(id) ON DELETE CASCADE,
+  device_id   TEXT NOT NULL,             -- a device id, 'recovery' (the team recovery key) or 'legacy' (upgrade from version 1)
+  section     TEXT NOT NULL,             -- core, care, docs or money
+  epoch       INTEGER NOT NULL,          -- goes up each time the section gets a new key
+  wrapped     TEXT NOT NULL,             -- the section key, encrypted so only that device can open it
+  created_at  INTEGER NOT NULL,
+  PRIMARY KEY (circle_id, device_id, section, epoch)
+);
+
+-- One row per section key ever made, so two people can't make competing new keys at once.
+CREATE TABLE IF NOT EXISTS epochs (
+  circle_id   TEXT NOT NULL REFERENCES circles(id) ON DELETE CASCADE,
+  section     TEXT NOT NULL,
+  epoch       INTEGER NOT NULL,
+  created_at  INTEGER NOT NULL,
+  PRIMARY KEY (circle_id, section, epoch)
+);

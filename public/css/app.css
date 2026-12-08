@@ -333,3 +333,8 @@ td button.stb{min-width:36px;padding:3px 8px}
 :root[data-cvd=on] .dot.ev{border-radius:1px;transform:rotate(45deg) scale(.85)}
 :root[data-cvd=on] .dot.td{border-radius:0;clip-path:polygon(50% 0,100% 100%,0 100%)}
 :root[data-cvd=on] .meter.low i{background-image:repeating-linear-gradient(135deg,transparent 0 4px,rgba(255,255,255,.55) 4px 7px)}
+.noacc{border:1px dashed var(--line);border-radius:12px;padding:14px;margin:10px 0}
+.devcode{font:700 26px/1.2 ui-monospace,monospace;letter-spacing:.08em;margin:8px 0;color:var(--indt)}
+.devbar{position:fixed;right:16px;bottom:16px;z-index:61;max-width:420px;background:var(--bg);color:var(--ink);border:2px solid var(--gold);border-radius:14px;padding:14px 16px;box-shadow:0 14px 40px rgba(0,0,0,.3)}
+.devbar p{margin:0 0 6px}.devbar .devcode{display:inline-block;font-size:20px;margin:0}
+.ctc>.acts{flex-wrap:wrap;justify-content:flex-end;align-items:center;align-self:center}.ctc>.acts button{min-height:40px;padding:6px 12px}

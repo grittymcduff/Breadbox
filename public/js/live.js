@@ -1,12 +1,15 @@
 // Live mode: runs when the page is served by the Porchlight server.
 // Handles sign-in, loads and decrypts each care circle, saves changes
 // (merging with anyone else's), polls for updates, and manages invites.
-import { createApi, Circle } from './api.js';
-import { keyStore, recoveryCode, keyFromRecoveryCode, parseInviteLink, encryptBytes, decryptBytes } from './vault.js';
+import { createApi, Circle, DEFAULT_SECTIONS } from './api.js';
+import { keyStore, parseInviteLink, decryptBytes, importKey, newDeviceKeys, deviceCode, newFileKey, encryptFile, decryptFile, newRecoveryKeys } from './vault.js';
 import { merge3, same, clone } from './merge.js';
 
 const POLL_MS = 8000;
 const ROLE_LABEL = { owner: 'Owner', caregiver: 'Caregiver', aide: 'Aide', viewer: 'View only', recipient: 'Person cared for' };
+const SECTION_LABEL = { core: 'Everyday care', care: 'Care info', docs: 'Documents', money: 'Expenses' };
+const deviceLabel = () => { const u = navigator.userAgent; const b = /Edg\//.test(u) ? 'Edge' : /Chrome\//.test(u) ? 'Chrome' : /Firefox\//.test(u) ? 'Firefox' : /Safari\//.test(u) ? 'Safari' : 'Browser';
+  const o = /iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) ? 'iPad' : /Android/.test(u) ? 'Android' : /Mac/.test(u) ? 'Mac' : /Windows/.test(u) ? 'Windows' : /Linux/.test(u) ? 'Linux' : 'a device'; return `${b} on ${o}`; };
 const INVITE_ROLES = [['caregiver', 'Caregiver: can change everything'], ['aide', 'Aide: day-to-day care'], ['viewer', 'View only'], ['recipient', 'The person cared for (their simple screen)']];
 
 export async function start(PL) {
@@ -48,18 +51,48 @@ export async function start(PL) {
     const local = normalize(circle.data || {}, circle.id);
     entries.set(circle.id, { circle, base: clone(local), local });
   }
+  // This device's own key pair, made once per person signed in on it. The private half can't leave the device.
+  let myCode = '';
+  async function ensureDevice() {
+    if (api.device?.userId === user.id) return;
+    let d = await keyStore.get('device:' + user.id).catch(() => null);
+    if (d) { const mine = (await api.raw('GET', '/devices')).out.devices; if (!mine.some(x => x.id === d.id)) d = null; }
+    if (!d) {
+      const keys = await newDeviceKeys(), reg = await api.registerDevice(keys, deviceLabel());
+      d = { id: reg.id, keys, pub: reg.pub };
+      await keyStore.put('device:' + user.id, d).catch(() => {});
+    }
+    api.device = { id: d.id, privateKey: d.keys.privateKey, publicKey: d.keys.publicKey, pub: d.pub, userId: user.id };
+    myCode = await deviceCode(d.pub);
+  }
+  const upgraded = [];
+  async function openCircle(id) {
+    const c = new Circle(api, id);
+    c.legacyKey = await keyStore.get(id).catch(() => null) || null; // the single key from version 1, if this device has it
+    await c.load();
+    if (c.v1 && c.manager && c.legacyKey) { const code = await c.upgrade().catch(() => null); if (code) upgraded.push({ id, code }); }
+    if (c.manager && !c.locked) c.finishPendingRotation().then(() => c.fillKeys()).catch(() => {});
+    return c;
+  }
   async function loadAll() {
     const me = await api.me();
     user = me.user; consent = me.consent; locked = [];
+    if (user.displayName && consent?.health?.current) await ensureDevice();
     for (const c of me.circles) {
       if (entries.has(c.id)) continue;
-      const key = await keyStore.get(c.id).catch(() => null);
-      if (!key) { locked.push(c); continue; }
-      try { await addEntry(await new Circle(api, c.id, key).load()); }
-      catch (e) { if (e.status === 404) await keyStore.remove(c.id); else locked.push(c); }
+      try { const circle = await openCircle(c.id); if (circle.locked) locked.push(c); else await addEntry(circle); }
+      catch (e) { if (e.status === 404) await keyStore.remove(c.id).catch(() => {}); else locked.push(c); }
     }
     setPeople();
   }
+  // A locked circle opens by itself once another device approves this one.
+  setInterval(async () => {
+    if (!user || !locked.length || document.hidden) return;
+    for (const c of [...locked]) {
+      try { const circle = await openCircle(c.id); if (!circle.locked) { await addEntry(circle); locked = locked.filter(x => x.id !== c.id); setPeople(); PL.toast('Approved', `${entries.get(c.id).local.name}'s care info is available on this device.`); gateKey = ''; PL.render(); } }
+      catch { }
+    }
+  }, 8000);
 
   // ---------- saving ----------
   function changed() {
@@ -169,7 +202,8 @@ export async function start(PL) {
     const people = [...entries.values()].map(e => e.local);
     return `${logo}<h1 id="gH">Welcome, ${esc(user.displayName)}</h1>${noteHtml()}
       ${people.length ? `<p class="lead">Who would you like to open?</p><div class="sso">${people.map(p => `<button data-l="open" data-id="${esc(p.id)}">${esc(p.full)}</button>`).join('')}</div>` : `<p class="lead">Start by adding the person you help care for. You can invite the rest of the team next.</p>`}
-      ${locked.map(c => `<form data-f="unlock" data-id="${esc(c.id)}" class="lock" style="display:block"><b>A care circle is locked on this device</b><p style="margin:4px 0 8px">Enter its recovery code, or ask someone on the team for a new invite link.</p><input data-code placeholder="XXXX-XXXX-XXXX-…" autocomplete="off" aria-label="Recovery code"><div class="sso" style="margin-top:8px"><button class="ghost">Unlock</button></div></form>`).join('')}
+      ${locked.length ? `<div class="lock" style="display:block"><b>${esc(t('This device needs to be approved'))}</b><p style="margin:4px 0 0">${esc(t('Open Porchlight on a device you already use. It will ask to approve this one. Check that it shows this code:'))}</p><p class="devcode" aria-label="${esc(t('Approval code'))}">${esc(myCode)}</p><p class="muted" style="margin:0;font-size:14px">${esc(t('This screen updates by itself once you approve it.'))}</p></div>` : ''}
+      ${locked.map(c => `<form data-f="unlock" data-id="${esc(c.id)}" class="lock" style="display:block"><b>A care circle is locked on this device</b><p style="margin:4px 0 8px">Owners and caregivers can enter its recovery code instead, or ask someone on the team for a new invite link.</p><input data-code placeholder="XXXX-XXXX-XXXX-…" autocomplete="off" aria-label="Recovery code"><div class="sso" style="margin-top:8px"><button class="ghost">Unlock</button></div></form>`).join('')}
       <div class="sso" style="margin-top:14px"><button class="${people.length ? 'ghost' : 'pri'}" data-l="new">+ Add someone you care for</button><button class="ghost" data-l="signout">Sign out</button></div>`;
   }
   function renderGate() {
@@ -189,14 +223,16 @@ export async function start(PL) {
     if (!consent?.health?.current) { step = 'consent'; return PL.render(); }
     if (pendingInvite) await acceptPending();
     // anything locked on this device is unlocked from the welcome screen (sidebar button)
-    step = S().people.length ? 'app' : 'home';
+    step = S().people.length && !locked.length ? 'app' : S().people.length ? 'app' : 'home';
     PL.render();
+    for (const u of upgraded.splice(0)) { const p = entries.get(u.id)?.local; if (p) showRecovery(p, u.code, true, true); }
   }
   async function acceptPending() {
     const inv = pendingInvite; pendingInvite = null; sessionStorage.removeItem('pl-invite');
     try {
+      await ensureDevice();
       const circle = await api.acceptInvite(inv.inviteId, inv.secret, user.displayName);
-      await keyStore.put(circle.id, circle.key);
+      if (circle.legacyKey) await keyStore.put(circle.id, circle.legacyKey);
       if (!entries.has(circle.id)) await addEntry(circle);
       locked = locked.filter(c => c.id !== circle.id);
       setPeople(); S().cur = circle.id;
@@ -222,9 +258,10 @@ export async function start(PL) {
         consent = { ...consent, health: { version: consent.version, current: true } }; await signedIn(); return;
       }
       if (f.dataset.f === 'unlock') {
-        const id = f.dataset.id, key = await keyFromRecoveryCode(f.querySelector('input').value);
-        const circle = await new Circle(api, id, key).load().catch(() => { throw new Error("That code doesn't match this care circle"); });
-        await keyStore.put(id, key); await addEntry(circle); locked = locked.filter(c => c.id !== id); setPeople();
+        const id = f.dataset.id, circle = await api.unlockWithRecovery(id, f.querySelector('input').value);
+        if (circle.legacyKey) await keyStore.put(id, circle.legacyKey);
+        if (circle.v1 && circle.manager) { const code = await circle.upgrade().catch(() => null); if (code) upgraded.push({ id, code }); }
+        await addEntry(circle); locked = locked.filter(c => c.id !== id); setPeople();
         PL.toast('Unlocked', `${entries.get(id).local.name}'s care info is available on this device.`);
       }
     } catch (e) { note = e.message || 'Something went wrong'; }
@@ -296,19 +333,25 @@ export async function start(PL) {
   function teamCard(C) {
     const e = entries.get(C.id); if (!e) return '';
     const mine = e.circle.role, canInvite = mine === 'owner' || mine === 'caregiver';
-    return `<div class="card"><h2>Care team</h2><p class="muted" style="margin-top:-6px;font-size:14px">Everyone here can see ${esc(C.name)}'s care info. Your role: <b>${esc(ROLE_LABEL[mine] || mine)}</b>.</p>
-      ${e.circle.members.map(m => `<div class="ctc"><span><b>${esc(m.displayName || 'Helper')}</b> <span class="muted">${esc(m.role === 'recipient' && C.kind === 'child' ? 'Child' : ROLE_LABEL[m.role] || m.role)}</span></span>${m.userId === user.id ? '<span class="muted">You</span>' : mine === 'owner' ? `<button class="ghost" data-l="rmMember" data-u="${esc(m.userId)}" data-n="${esc(m.displayName)}">Remove</button>` : ''}</div>`).join('')}
+    const seeTxt = m => m.sections.map(s => t(SECTION_LABEL[s])).join(' · ');
+    return `<div class="card"><h2>Care team</h2><p class="muted" style="margin-top:-6px;font-size:14px">Each person sees only the sections they have keys for. Your role: <b>${esc(ROLE_LABEL[mine] || mine)}</b>.</p>
+      ${e.circle.members.map(m => `<div class="ctc"><span><b>${esc(m.displayName || 'Helper')}</b> <span class="muted">${esc(m.role === 'recipient' && C.kind === 'child' ? 'Child' : ROLE_LABEL[m.role] || m.role)}</span><br><span class="muted" style="font-size:14px">${esc(t('Can see: {list}', { list: seeTxt(m) }))}</span></span>
+        <span class="acts" style="margin:0">${m.userId === user.id ? '<span class="muted">You</span>' : `${canInvite && m.role !== 'owner' ? `<button class="ghost" data-l="access" data-u="${esc(m.userId)}">Change access</button>` : ''}${mine === 'owner' ? `<button class="ghost" data-l="rmMember" data-u="${esc(m.userId)}" data-n="${esc(m.displayName)}">Remove</button>` : ''}`}</span></div>`).join('')}
       ${canInvite ? `<label for="tRole">Invite someone as</label><select id="tRole">${INVITE_ROLES.map(([v, l]) => [v, v === 'recipient' && C.kind === 'child' ? `${C.name} (their own screen)` : v === 'caregiver' && C.kind === 'child' ? 'Parent or guardian: can change everything' : l]).map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join('')}</select>
-      <div class="acts" style="margin-top:10px"><button class="pri" data-l="invite">Create invite link</button><button class="ghost" data-l="showCode">Show recovery code</button></div>` : ''}</div>`;
+      <fieldset class="split"><legend>They can see</legend><div class="chs" id="tSecs">${secBoxes(DEFAULT_SECTIONS.caregiver)}</div></fieldset>
+      <div class="acts" style="margin-top:10px"><button class="pri" data-l="invite">Create invite link</button><button class="ghost" data-l="newCode">Make a new recovery code</button></div>` : ''}</div>`;
   }
+  const secBoxes = on => ['core', 'care', 'docs', 'money'].map(s => `<label class="chk"><input type="checkbox" name="sec" value="${s}" ${on.includes(s) ? 'checked' : ''} ${s === 'core' ? 'disabled' : ''}>${esc(t(SECTION_LABEL[s]))}</label>`).join('');
+  const pickedSections = box => ['core', ...[...box.querySelectorAll('[name=sec]:checked')].map(x => x.value).filter(x => x !== 'core')];
+  document.addEventListener('change', ev => { if (ev.target.id === 'tRole') document.getElementById('tSecs').innerHTML = secBoxes(DEFAULT_SECTIONS[ev.target.value] || ['core']); });
   document.addEventListener('click', async ev => {
     const b = ev.target.closest('#cgMain [data-l], #mBox [data-l]'); if (!b) return;
     const C = PL.C, e = entries.get(C?.id); if (!e) return;
     try {
       if (b.dataset.l === 'invite') {
-        const role = document.getElementById('tRole').value;
+        const role = document.getElementById('tRole').value, sections = pickedSections(document.getElementById('tSecs'));
         b.disabled = true;
-        const { link } = await api.invite(e.circle, role, location.origin);
+        const { link } = await api.invite(e.circle, role, location.origin, sections);
         b.disabled = false;
         PL.openM(`<h2>Invite link ready</h2><p>Send this to the person you're inviting, by text or email. It works once and expires in 7 days.</p>
           <input id="invLink" readonly value="${esc(link)}" style="font-size:14px"><div class="acts"><button data-a="close">Done</button><button class="pri" data-l="copy" data-t="invLink">Copy link</button></div>
@@ -318,11 +361,38 @@ export async function start(PL) {
         const el = document.getElementById(b.dataset.t); el.select();
         try { await navigator.clipboard.writeText(el.value); b.textContent = 'Copied'; } catch { b.textContent = 'Select and copy'; }
       }
-      if (b.dataset.l === 'showCode') showRecovery(C, await recoveryCode(e.circle.key), false);
+      if (b.dataset.l === 'newCode') {
+        PL.openM(`<h2>Make a new recovery code?</h2><p>Porchlight doesn't keep recovery codes, so it can't show the old one again. A new code replaces it, and the old one stops working.</p><div class="acts"><button data-a="close">Cancel</button><button class="pri" data-l="newCodeOk">Make a new code</button></div>`);
+      }
+      if (b.dataset.l === 'newCodeOk') {
+        const rec = await newRecoveryKeys(); await e.circle.load();
+        await e.circle.putKeys(['core', 'care', 'docs', 'money'].map(s => ({ deviceId: 'recovery', pub: rec.pub, section: s })), { recoveryPub: rec.pub });
+        showRecovery(C, rec.code, true);
+      }
+      if (b.dataset.l === 'access') {
+        const m = e.circle.members.find(x => x.userId === b.dataset.u); if (!m) return;
+        PL.openM(`<h2>${esc(t('What can {name} see?', { name: m.displayName || 'Helper' }))}</h2><form id="fAcc"><div class="chs">${secBoxes(m.sections)}</div>
+          <p class="muted" style="font-size:14px">Turning something on hands them its key right away. Turning something off gives it a new key that they don't get, so they can't open it anymore. They keep anything they already saw.</p>
+          <div class="acts"><button type="button" data-a="close">Cancel</button><button class="pri" data-l="accessOk" data-u="${esc(m.userId)}">Save</button></div></form>`);
+      }
+      if (b.dataset.l === 'accessOk') {
+        ev.preventDefault(); b.disabled = true; b.textContent = t('Updating keys…');
+        const r = (await api.raw('PATCH', `/circles/${C.id}/members/${b.dataset.u}`, { sections: pickedSections(document.getElementById('fAcc')) })).out;
+        if (r.removed.length) await e.circle.rotate(r.removed);
+        await e.circle.load(); await e.circle.fillKeys();
+        PL.closeM(); PL.render();
+        PL.toast(t('Access updated'), r.removed.length ? t('{list} got a new key.', { list: r.removed.map(s => t(SECTION_LABEL[s])).join(', ') }) : t('Keys handed over.'));
+      }
       if (b.dataset.l === 'rmMember') {
         PL.openM(`<h2>Remove ${esc(b.dataset.n)}?</h2><p>They'll lose access to ${esc(C.name)}'s care info in Porchlight.</p><div class="acts"><button data-a="close">Keep</button><button class="pri" data-l="rmMemberOk" data-u="${esc(b.dataset.u)}">Remove</button></div>`);
       }
-      if (b.dataset.l === 'rmMemberOk') { await api.raw('DELETE', `/circles/${C.id}/members/${b.dataset.u}`); PL.closeM(); await e.circle.refresh(); PL.render(); }
+      if (b.dataset.l === 'rmMemberOk') {
+        const had = e.circle.members.find(x => x.userId === b.dataset.u)?.sections || ['core'];
+        b.disabled = true; b.textContent = t('Updating keys…');
+        await api.raw('DELETE', `/circles/${C.id}/members/${b.dataset.u}`);
+        await e.circle.rotate(had); // everything they could see gets a new key
+        PL.closeM(); await e.circle.refresh(); PL.render();
+      }
       if (b.dataset.l === 'removeOk') {
         if (e.circle.role === 'owner') await api.raw('DELETE', `/circles/${C.id}`);
         else await api.raw('DELETE', `/circles/${C.id}/members/${user.id}`);
@@ -342,14 +412,16 @@ export async function start(PL) {
       b.disabled = true;
       api.raw('DELETE', '/me').then(async () => {
         for (const id of entries.keys()) await keyStore.remove(id).catch(() => {});
+        await keyStore.remove('device:' + user.id).catch(() => {});
         location.href = '/';
       }).catch(err => { b.disabled = false; PL.toast('Not deleted', err.message); });
     }
   });
 
-  function showRecovery(C, code, isNew) {
+  function showRecovery(C, code, isNew, upgrade) {
     PL.openM(`<h2>${isNew ? `Save ${esc(C.name)}'s recovery code` : 'Recovery code'}</h2>
-      <p>This is the only way to unlock ${esc(C.name)}'s care info if everyone on the team loses their devices. Write it down or keep it in a password manager. Anyone with it can read the care info.</p>
+      ${upgrade ? `<p><b>${esc(t('Porchlight upgraded how care info is locked: each section now has its own key, so you can choose who sees what. This is a new recovery code; the old one no longer works.'))}</b></p>` : ''}
+      <p>This is the only way to unlock ${esc(C.name)}'s care info if everyone on the team loses their devices. Write it down or keep it in a password manager. It only works for owners and caregivers on the team.</p>
       <input id="recCode" readonly value="${esc(code)}" style="font:600 17px/1.4 ui-monospace,monospace;letter-spacing:.04em">
       <div class="acts"><button data-l="copy" data-t="recCode">Copy</button><button class="pri" data-a="close">${isNew ? "I've saved it" : 'Done'}</button></div>`);
   }
@@ -358,10 +430,9 @@ export async function start(PL) {
     try {
       p.prefs = {};
       const circle = await api.createCircle(p);
-      await keyStore.put(circle.id, circle.key);
       await addEntry(circle); setPeople(); S().cur = circle.id; step = 'app'; PL.tab = 'info';
       PL.render();
-      showRecovery(entries.get(circle.id).local, await recoveryCode(circle.key), true);
+      showRecovery(entries.get(circle.id).local, circle.recoveryCode, true);
     } catch (e) { PL.toast('Could not add', e.message); }
   }
   function confirmRemove(C) {
@@ -380,18 +451,45 @@ export async function start(PL) {
 
   // Document vault: files are encrypted here with the circle's key before upload.
   const docs = {
+    // Each file gets its own key, kept inside the (encrypted) Documents section.
     async put(C, id, bytes) {
-      const e = entries.get(C.id); const blob = await encryptBytes(e.circle.key, bytes, C.id, id);
-      await api.raw('PUT', `/circles/${C.id}/docs/${id}`, blob);
+      const fk = await newFileKey();
+      await api.raw('PUT', `/circles/${C.id}/docs/${id}`, await encryptFile(fk, bytes, C.id, id));
+      return fk;
     },
-    async get(C, id) {
-      const e = entries.get(C.id); const out = (await api.raw('GET', `/circles/${C.id}/docs/${id}`)).out;
-      return decryptBytes(e.circle.key, out, C.id, id);
+    async get(C, d) {
+      const out = (await api.raw('GET', `/circles/${C.id}/docs/${d.id}`)).out;
+      if (d.fk) return decryptFile(d.fk, out, C.id, d.id);
+      return decryptBytes(await importKey(d.lk), out, C.id, d.id); // uploaded before version 2
     },
     async del(C, id) { await api.raw('DELETE', `/circles/${C.id}/docs/${id}`); },
     canWrite: C => entries.get(C.id)?.circle.role !== 'viewer',
   };
-  const live = { docs, gate: renderGate, beforeRender, teamCard, createPerson, confirmRemove, signOut, changed, _merge: merge3, _entries: entries };
+  // Approving a new device for the same person: a bar on devices they already use.
+  const dismissed = new Set(); let devCheck = 0;
+  async function checkDevices() {
+    if (!user || !api.device || !entries.size || document.hidden) return;
+    const pend = (await api.raw('GET', '/devices').catch(() => ({ out: { devices: [] } }))).out.devices
+      .filter(d => !d.admitted && d.id !== api.device.id && !dismissed.has(d.id) && d.createdAt > Date.now() / 1000 - 14 * 86400);
+    let bar = document.getElementById('devBar');
+    if (!pend.length) { if (bar) bar.hidden = true; return; }
+    const d = pend[0], code = await deviceCode(d.pubkey);
+    if (!bar) { bar = document.createElement('div'); bar.id = 'devBar'; bar.className = 'devbar'; bar.setAttribute('role', 'alertdialog'); bar.setAttribute('aria-labelledby', 'devBarT'); document.body.append(bar); }
+    bar.hidden = false;
+    bar.innerHTML = `<p id="devBarT"><b>${esc(t('A new device wants to see your care info: {label}', { label: d.label || t('a device') }))}</b></p><p>${esc(t('Approve it only if it shows this code:'))} <span class="devcode">${esc(code)}</span></p>
+      <div class="acts"><button data-dev="no" data-id="${esc(d.id)}">${esc(t("That's not me"))}</button><button class="pri" data-dev="yes" data-id="${esc(d.id)}">${esc(t('Approve'))}</button></div>`;
+    bar.onclick = async ev => {
+      const btn = ev.target.closest('[data-dev]'); if (!btn) return; btn.disabled = true;
+      try {
+        if (btn.dataset.dev === 'yes') { for (const e of entries.values()) await e.circle.approveDevice(d); PL.toast(t('Approved'), t('That device can now see your care info.')); }
+        else { await api.raw('DELETE', `/devices/${d.id}`); PL.toast(t('Blocked'), t('That device was removed.')); }
+      } catch (err) { PL.toast(t('That did not work'), err.message); }
+      dismissed.add(d.id); bar.hidden = true;
+    };
+  }
+  setInterval(() => { if (++devCheck % 3 === 0) checkDevices(); }, POLL_MS);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkDevices(); });
+  const live = { docs, can: (C, s) => entries.get(C.id)?.circle.can(s) ?? true, gate: renderGate, beforeRender, teamCard, createPerson, confirmRemove, signOut, changed, _merge: merge3, _entries: entries };
 
   // ---------- start ----------
   PL.S = { people: [], cur: null, me: '', team: [], mine: {}, signedIn: false };

@@ -121,3 +121,15 @@ Families with a shared wall display (Skylight and similar) or who live in Google
 ## Document vault
 
 Photos are shrunk on the device (longest side 2000 px, JPEG), PDFs can be up to 1.3 MB. Each file is encrypted with the circle's key, bound to the circle and document id, and stored in the `docs` table; titles and file types live in the circle's encrypted data. Limits: about 1.35 MB per document and 60 documents per circle (D1 rows max out at 2 MB). Deleting a circle deletes its documents.
+
+## Who sees what: a key per section (encryption version 2)
+
+Each person's data is split into sections, each with its own AES-256 key: **core** (calendar, medicines, messages, team plan), **care** (care info, contacts, portals), **docs** (document vault) and **money** (expenses). See `SECTION_FIELDS` in `public/js/api.js`.
+
+- **Devices:** each device makes an ECDH P-256 key pair on first sign-in (private half not exportable, kept in IndexedDB). Section keys are wrapped for a device's public key (`wrapFor` in `vault.js`) and stored in the `keyring` table.
+- **Access:** `members.sections` says what each person may see; the server only accepts key hand-offs that match it and refuses documents without `docs`. Owners and caregivers change it under Care team → Change access.
+- **New keys:** turning a section off, removing someone, or someone leaving gives those sections a new key ("epoch"), handed only to devices that still have access, then old keys are deleted. The `epochs` table makes sure only one person creates each new key. A device never writes a section with an older key than it was last saved with.
+- **New devices:** approved from another device of the same person after comparing a 6-digit code, or unlocked with the recovery code (owners and caregivers), or a new invite.
+- **Recovery code:** the private half of a recovery key pair; its public half is stored with the circle so new keys can be handed to it without the code. "Make a new recovery code" replaces it.
+- **Documents:** each file has its own key, stored inside the encrypted Documents section, so new section keys don't require re-encrypting files.
+- **Upgrade from version 1:** the first owner or caregiver to open an old circle upgrades it and gets a new recovery code. Other devices that held the old key pick up their section keys from a bundle sealed with it, until the first time anyone loses access.

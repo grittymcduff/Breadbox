@@ -126,6 +126,24 @@ with sync_playwright() as p:
     laptop.click("[data-l=open]"); laptop.click("[data-tab=meds]")
     ok(wait_text(laptop, "Lisinopril"), "Care info readable on the new device")
 
+
+    # --- per-person access and approving a new device ---
+    sarah.click("[data-tab=overview]"); sarah.click("[data-tab=info]")
+    sarah.click(f"[data-l=access] >> nth=0"); sarah.wait_for_selector("#fAcc")
+    sarah.uncheck("#fAcc input[value=money]"); sarah.click("[data-l=accessOk]")
+    ok(wait_text(sarah, "Access updated"), "Sarah turns off Expenses for James")
+    time.sleep(2); james.reload(); james.wait_for_function("()=>{try{return LIVE._entries.size>0&&!!C}catch(e){return false}}", timeout=30000); james.click("[data-tab=team]")
+    ok(wait_text(james, "You don't have access to Expenses") and james.is_visible(".noacc"), "James no longer sees Expenses")
+    james.click("[data-tab=info]"); ok(james.is_visible("#dvH"), "James still sees Documents")
+    sarah2 = page("Sarah2"); sarah2.goto(BASE + "/signin"); sarah2.wait_for_selector("#lDev"); dev_sign_in(sarah2, "Sarah " + RUN)
+    sarah2.wait_for_selector(".devcode", timeout=20000)
+    code2 = sarah2.text_content(".devcode").strip()
+    ok(len(code2) == 7, "A new device waits for approval and shows a code")
+    sarah.evaluate("document.dispatchEvent(new Event('visibilitychange'))"); sarah.wait_for_selector("#devBar:not([hidden])", timeout=20000)
+    ok(code2 in sarah.text_content("#devBar"), "The device Sarah already uses shows the same code")
+    sarah.click("#devBar [data-dev=yes]")
+    ok(wait_text(sarah2, "Margaret", 30000), "After approval the new device opens Margaret's care info by itself")
+
     # --- privacy page and account deletion ---
     pp = page("privacy"); pp.goto(BASE + "/privacy")
     ok(wait_text(pp, "Privacy Policy") and wait_text(pp, "Limited Use"), "Privacy policy page loads at /privacy")

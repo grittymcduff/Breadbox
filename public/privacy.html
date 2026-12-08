@@ -32,7 +32,7 @@ header.bar{display:flex;align-items:center;justify-content:space-between;gap:12p
 <header class="bar"><a href="/"><svg width="28" height="28" viewBox="0 0 30 30" aria-hidden="true"><circle cx="16" cy="17" r="13" fill="#f2a516" opacity=".22"/><path d="M5 4h11v4" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><path d="M12 8h8l2 4H10z" fill="#fff"/><rect x="11.5" y="12" width="9" height="10" rx="1.5" fill="#f2a516"/><path d="M11 22h10l-1.5 3h-7z" fill="#fff"/></svg>Porchlight</a><button type="button" class="lang" id="lang" lang="es" data-lang="es">Español</button></header>
 <main id="en" lang="en">
 <h1>Privacy Policy</h1>
-<p class="date">Effective December 7, 2026</p>
+<p class="date">Effective December 8, 2026</p>
 
 <div class="sum">
 <b>The short version</b>
@@ -49,8 +49,9 @@ header.bar{display:flex;align-items:center;justify-content:space-between;gap:12p
 <p>Porchlight is an independent app made by Tim Cronin to help people share the work of caring for someone. In this policy, "Porchlight", "we" and "us" mean the app and the person who runs it. Questions? Email <a href="mailto:timothy.cronin@gmail.com">timothy.cronin@gmail.com</a>.</p>
 
 <h2>Care information is encrypted and unreadable to Porchlight</h2>
-<p>Each person you care for has their own care team with its own encryption key. The key is created on your device and shared only with people you invite. Invite links carry the key in a part of the link that browsers never send to a server. Care information is encrypted with that key before it leaves your device, so the server holds only scrambled data that can't be read, searched, analyzed or handed over in readable form.</p>
-<p>The same design means lost keys can't be replaced: if every member of a care team loses their key, the care information can't be recovered. That's why the app gives each team a recovery code to keep somewhere safe.</p>
+<p>Each person you care for has their own care team. Their information is split into sections (everyday care, care info, documents and expenses), and each section has its own encryption key, created on a team member's device. Every device also has its own key pair, made the first time you sign in on it; its private half never leaves that device. A section's key is handed to a device by encrypting it so that only that device can open it. Invite links carry the keys for the sections the new person may see, in a part of the link that browsers never send to a server.</p>
+<p>Care information is encrypted before it leaves your device, so the server holds only scrambled data that can't be read, searched, analyzed or handed over in readable form. Owners and caregivers choose which sections each person can see. When someone loses access to a section, or leaves the team, that section automatically gets a new key that they never receive. Anything they already saw can't be taken back.</p>
+<p>The same design means lost keys can't be replaced: if every member of a care team loses access, the care information can't be recovered. That's why the app gives each team a recovery code to keep somewhere safe. The code only works for owners and caregivers who are already on the team.</p>
 
 <h2 id="health">Consumer health data</h2>
 <p>This section is Porchlight's consumer health data privacy policy under laws such as Washington's My Health My Data Act, Connecticut's data privacy law and Nevada's consumer health data law.</p>
@@ -67,7 +68,8 @@ header.bar{display:flex;align-items:center;justify-content:space-between;gap:12p
 <ul>
 <li><b>Your account:</b> the service you signed in with (for example Google), the account ID that service provides, your email address, the name you chose to show your care team, and when you joined.</li>
 <li><b>Your consent:</b> that you agreed to how health information is stored, which version of the wording you saw, and when.</li>
-<li><b>Care team membership:</b> which care teams you belong to, your role in each (such as caregiver or view only), the name shown to the team, and when you joined.</li>
+<li><b>Care team membership:</b> which care teams you belong to, your role in each (such as caregiver or view only), which sections you can see, the name shown to the team, and when you joined.</li>
+<li><b>Your devices:</b> a label such as "Chrome on Mac", each device's public key, when it was added, and which section keys it holds. The keys themselves are stored encrypted so that only that device can open them.</li>
 <li><b>Invites:</b> the role offered, when the invite was created, used and expires, and who used it. The key inside an invite is stored in a form that can't be opened on the server.</li>
 <li><b>Sign-in links</b> (if email sign-in is offered): a scrambled copy of the link, kept for 15 minutes.</li>
 <li><b>Save records:</b> when a care team's encrypted data was last saved, by which member, and its version number, so two people's changes can be combined.</li>
@@ -79,7 +81,7 @@ header.bar{display:flex;align-items:center;justify-content:space-between;gap:12p
 <p>If Apple sign-in is added, it will work the same way. Apple may share a private relay email address instead of your real one.</p>
 
 <h2>Information kept on your device</h2>
-<p>Your browser keeps the encryption keys for your care teams (in its built-in storage) and a sign-in cookie that lasts 30 days. It also remembers your display and language settings, when you last looked at each person's updates, and, on the screen for the person cared for, the text size they chose. Clearing your browser's data removes the keys from that device. You can unlock again with your team's recovery code or a new invite link.</p>
+<p>Your browser keeps this device's private key, which can't be copied out of it, in its built-in storage, along with a sign-in cookie that lasts 30 days. It also remembers your display and language settings, when you last looked at each person's updates, and, on the screen for the person cared for, the text size they chose. Clearing your browser's data removes the key from that device. A new device is let in by approving it from a device you already use (after checking that both show the same code), with the team's recovery code, or with a new invite link.</p>
 
 <h2>What Porchlight doesn't do</h2>
 <ul>
@@ -128,7 +130,7 @@ header.bar{display:flex;align-items:center;justify-content:space-between;gap:12p
 </main>
 <main id="es" lang="es" hidden>
 <h1>Política de Privacidad</h1>
-<p class="date">Vigente desde el 7 de diciembre de 2026</p>
+<p class="date">Vigente desde el 8 de diciembre de 2026</p>
 <p class="note">Esta traducción se ofrece para su comodidad. Si hay alguna diferencia, rige la <a href="#" data-lang="en">versión en inglés</a>.</p>
 
 <div class="sum">
@@ -157,7 +159,8 @@ header.bar{display:flex;align-items:center;justify-content:space-between;gap:12p
 </ul>
 
 <h2>Información de cuidado: cifrada e ilegible para nosotros</h2>
-<p>Cada persona que usted cuida tiene su propio equipo de cuidado con su propia clave de cifrado. La clave se crea en su dispositivo y solo se comparte con las personas que invita. Los enlaces de invitación llevan la clave en una parte del enlace que los navegadores nunca envían a un servidor. La información de cuidado se cifra con esa clave antes de salir de su dispositivo, así que lo que guardamos son datos codificados que no podemos leer, buscar, analizar ni entregar en forma legible.</p>
+<p>La información de cada persona se divide en secciones (cuidado diario, info de cuidado, documentos y gastos), y cada sección tiene su propia clave. Cada dispositivo también tiene su propio par de claves, creado la primera vez que inicia sesión en él; su parte privada nunca sale de ese dispositivo. Los dueños y cuidadores eligen qué secciones puede ver cada persona. Cuando alguien pierde el acceso a una sección o sale del equipo, esa sección recibe automáticamente una clave nueva que esa persona nunca recibe. Lo que ya vio no se puede retirar. El código de recuperación solo funciona para dueños y cuidadores que ya son parte del equipo.</p>
+<p>Cada persona que usted cuida tiene su propio equipo de cuidado con sus propias claves de cifrado. La clave se crea en su dispositivo y solo se comparte con las personas que invita. Los enlaces de invitación llevan la clave en una parte del enlace que los navegadores nunca envían a un servidor. La información de cuidado se cifra con esa clave antes de salir de su dispositivo, así que lo que guardamos son datos codificados que no podemos leer, buscar, analizar ni entregar en forma legible.</p>
 <p>Esto también significa que no podemos recuperar la información de cuidado si todos los miembros de un equipo pierden su clave. Por eso la app le da al equipo un código de recuperación para guardar en un lugar seguro.</p>
 
 <h2>Información que guardamos en forma legible</h2>
@@ -167,6 +170,8 @@ header.bar{display:flex;align-items:center;justify-content:space-between;gap:12p
 <li><b>Membresía en equipos de cuidado:</b> a qué equipos pertenece, su papel en cada uno (como cuidador o solo ver), el nombre que ve el equipo y cuándo se unió.</li>
 <li><b>Invitaciones:</b> el papel ofrecido, cuándo se creó, se usó y vence, y quién la usó. La clave dentro de una invitación se guarda de forma que no podemos abrirla.</li>
 <li><b>Enlaces para iniciar sesión</b> (si se ofrece el inicio con correo): una copia codificada del enlace, guardada por 15 minutos.</li>
+<li><b>Sus dispositivos:</b> una etiqueta como "Chrome en Mac", la clave pública de cada dispositivo, cuándo se agregó y qué claves de sección tiene. Las claves se guardan cifradas para que solo ese dispositivo pueda abrirlas.</li>
+<li><b>Qué secciones puede ver</b> cada miembro del equipo.</li>
 <li><b>Documentos:</b> el tamaño de cada archivo subido, quién lo subió y cuándo. El archivo, su título y su tipo están cifrados.</li>
 <li><b>Registros de guardado:</b> cuándo se guardaron por última vez los datos cifrados de un equipo, qué miembro los guardó y su número de versión, para poder combinar los cambios de dos personas.</li>
 </ul>

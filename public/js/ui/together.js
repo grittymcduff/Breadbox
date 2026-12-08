@@ -28,6 +28,11 @@ const helpers=()=>{const h=S.team.filter(t=>!/view|cared|recipient/i.test(t.role
 const money=c=>(c/100).toLocaleString(LOC(),{style:'currency',currency:'USD'});
 const who=a=>a.by||[...S.team.map(t=>t.name),C.name].find(n=>a.text.startsWith(n+' ')||a.text.startsWith(n+':'))||'';
 
+/* ---------- sections this person can open ---------- */
+// In the live app each section has its own key; without it, the section is hidden.
+const canSee=s=>!LIVE||!LIVE.can||LIVE.can(C,s);
+const noAccess=what=>`<div class="noacc"><p style="margin:0"><b>${esc(t("You don't have access to {what}.",{what:t(what)}))}</b></p><p class="muted" style="margin:4px 0 0;font-size:14px">${esc(t('An owner or caregiver can turn it on for you under Care team.'))}</p></div>`;
+
 /* ---------- since you last looked ---------- */
 // Kept per device and per person signed in: the first time you open someone in a session,
 // what happened since your previous visit is shown, until you tap "Got it".
@@ -43,7 +48,7 @@ function teamFlags(){
   const f=[],soon=ds(addD(T,3));
   C.tasks.filter(t=>!t.done&&!t.claimedBy&&t.due&&t.due<=soon).forEach(x=>f.push(t('"{title}" is due {day} and nobody has it yet',{title:x.title,day:dayIn(x.due)})));
   if(Object.keys(C.cover).length||Object.keys(C.claims||{}).length)[0,1,2].map(i=>ds(addD(T,i))).filter(k=>!dayCovered(k)&&dayItems(k).length).forEach(k=>f.push(t('Nobody is covering {day} yet',{day:dayIn(k)})));
-  balances().filter(x=>x.from===S.me).forEach(x=>f.push(oweTxt(x,s=>s)));
+  if(canSee('money'))balances().filter(x=>x.from===S.me).forEach(x=>f.push(oweTxt(x,s=>s)));
   return f;
 }
 function sinceCard(){
@@ -92,7 +97,7 @@ function rTeam(){
    <div class="acts" style="margin-top:10px"><button class="pri">Add to the list</button></div></form>
    ${done.length?`<h3 class="sinceh3">Recently done</h3><ul class="feed">${done.map(x=>`<li><span>✓ ${esc(x.title)} · ${esc(x.doneBy||'')}</span><time>${fmtStamp(x.done)}</time></li>`).join('')}</ul>`:''}
   </section></div>
-  <section class="card" aria-labelledby="exH"><h2 id="exH">Shared expenses</h2><p class="muted" style="margin-top:-6px;font-size:14px">Optional. Log what you spend on their care and Porchlight works out who owes whom.</p>
+  ${!canSee('money')?`<section class="card"><h2>Shared expenses</h2>${noAccess('Expenses')}</section>`:`<section class="card" aria-labelledby="exH"><h2 id="exH">Shared expenses</h2><p class="muted" style="margin-top:-6px;font-size:14px">Optional. Log what you spend on their care and Porchlight works out who owes whom.</p>
    <div class="grid" style="margin-bottom:12px"><div class="card kpi"><b>${money(spent)}</b><span>spent this month</span></div></div>
    <h3 class="sinceh3" style="margin-top:0">Settling up</h3>
    ${owe.length?owe.map(x=>`<div class="task"><div>${oweTxt(x)}</div><div class="acts"><button data-a="tmSettle" data-f="${esc(x.from)}" data-t="${esc(x.to)}" data-c="${x.cents}">Mark paid</button></div></div>`).join(''):'<p class="muted">Everyone is even.</p>'}
@@ -101,7 +106,7 @@ function rTeam(){
    <fieldset class="split"><legend>Split between</legend><div class="chs">${hs.map(n=>`<label class="chk"><input type="checkbox" name="exS" value="${esc(n)}" checked>${esc(n)}</label>`).join('')}</div></fieldset>
    <div class="acts" style="margin-top:10px"><button class="pri">Add expense</button></div></form>
    ${C.expenses.length?`<h3 class="sinceh3">Recent</h3><ul class="feed">${C.expenses.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,10).map(e=>`<li><span>${e.settle?`${esc(e.from)} ${t('paid')} ${esc(e.to)} ${money(e.cents)}`:`<b>${esc(e.what)}</b> · ${money(e.cents)} · ${t('paid by')} ${esc(e.paidBy)}${e.split.length>1?` · ${t('split {n} ways',{n:e.split.length})}`:''}`}</span><span class="feedr"><time>${esc(dayLbl(e.date))}</time><button class="ghost sm" data-a="tmDelExp" data-id="${e.id}" aria-label="${esc(t('Remove')+': '+(e.what||t('payment')))}">Remove</button></span></li>`).join('')}</ul>`:''}
-  </section></div>`;
+  </section>`}</div>`;
 }
 const findTask=id=>C.tasks.find(x=>x.id===id);
 // Team to-dos with a date also show on the caregiver calendar (drawn from the task itself, so they never drift apart).
@@ -198,6 +203,7 @@ const DEMO_DOCS=new Map(); // demo only: files live in memory and disappear on r
 const MAX_PDF=1_300_000;
 const canEditDocs=()=>!LIVE||LIVE.docs.canWrite(C);
 function docsCard(){
+  if(!canSee('docs'))return `<section class="card" style="margin-bottom:18px"><h2>Documents</h2>${noAccess('Documents')}</section>`;
   const w=canEditDocs();
   return `<section class="card" aria-labelledby="dvH" style="margin-bottom:18px"><h2 id="dvH">Documents</h2><p class="muted" style="margin-top:-6px;font-size:14px">Insurance cards, power of attorney, advance directive: the papers an ER asks for first. Encrypted on this device before they're saved, so only the care team can open them.</p>
   ${C.docs.map(d=>`<div class="ctc"><span><b>${esc(d.title)}</b><br><span class="muted" style="font-size:14px">${d.mime==='application/pdf'?'PDF':t('Photo')} · ${esc(d.by||'')} · ${fmtStamp(d.ts)}</span></span><span class="acts" style="margin:0"><button data-a="docView" data-id="${esc(d.id)}">View</button>${w?`<button class="ghost" data-a="docDel" data-id="${esc(d.id)}" aria-label="${esc(t('Remove')+': '+d.title)}">Remove</button>`:''}</span></div>`).join('')||'<p class="muted">No documents yet.</p>'}
@@ -223,7 +229,7 @@ function sampleDocImage(title){ // a stand-in picture for the demo's sample docu
   return new Promise(r=>cv.toBlob(b=>b.arrayBuffer().then(a=>r(new Uint8Array(a))),'image/png'));
 }
 async function docBytes(d){
-  if(LIVE)return LIVE.docs.get(C,d.id);
+  if(LIVE)return LIVE.docs.get(C,d);
   if(DEMO_DOCS.has(d.id))return DEMO_DOCS.get(d.id);
   if(d.sample)return sampleDocImage(d.title);
   throw new Error(t('This demo file is gone. Files in the demo are not saved.'));
@@ -251,8 +257,8 @@ document.addEventListener('submit',async e=>{
     const ty=document.getElementById('dvT').value,nm=document.getElementById('dvO').value.trim(),title=nm?(ty==='Other'?nm:`${ty}: ${nm}`):ty;
     btn.disabled=true;btn.textContent=t('Encrypting and saving…');
     try{const {bytes,mime}=await fileBytes(file),id=crypto.getRandomValues(new Uint32Array(4)).join('').slice(0,24);
-      if(LIVE)await LIVE.docs.put(C,id,bytes);else DEMO_DOCS.set(id,bytes);
-      C.docs.push({id,title,mime,size:bytes.length,by:S.me,ts:Date.now()});act(`${S.me} added the document "${title}"`);toast(t('Saved'),t(title));render();
+      let fk;if(LIVE)fk=await LIVE.docs.put(C,id,bytes);else DEMO_DOCS.set(id,bytes);
+      C.docs.push({id,title,mime,size:bytes.length,by:S.me,ts:Date.now(),...(fk?{fk}:{})});act(`${S.me} added the document "${title}"`);toast(t('Saved'),t(title));render();
     }catch(err){btn.disabled=false;btn.textContent=t('Add document');toast(t('Not saved'),t(err.message||'Something went wrong'))}
   }
 });
