@@ -726,7 +726,8 @@ label {
   display: none;
   place-items: center;
   padding: 16px;
-  z-index: 9;
+  /* above the phone tab bar (30), so it can't cover a pop-up's buttons */
+  z-index: 40;
 }
 .modal.on {
   display: grid;
@@ -739,6 +740,8 @@ label {
   padding: 22px;
   width: min(520px, 100%);
   max-height: 90vh;
+  /* phones: fit the visible screen, not the one behind the browser's toolbars */
+  max-height: calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
   overflow: auto;
   box-shadow:
     0 0 0 6px light-dark(rgba(35, 64, 142, 0.1), rgba(143, 166, 234, 0.1)),
@@ -1876,7 +1879,7 @@ label {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  z-index: 10;
+  z-index: 45;
   max-width: min(360px, calc(100vw - 32px));
 }
 .toast {
