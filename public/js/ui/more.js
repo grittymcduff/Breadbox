@@ -151,6 +151,7 @@ function overlaps(list){
   return list;
 }
 function rCalendarAll(){
+  S.people.forEach(ensureShared); // fill in defaults for people not opened yet
   const people=S.people,y=calM.getFullYear(),mo=calM.getMonth(),first=new Date(y,mo,1),start=addD(first,-first.getDay());
   let cells='';for(let i=0;i<42;i++){const d=addD(start,i),k=ds(d),its=people.flatMap(p=>itemsFor(p,k));
     cells+=`<button data-a="selDay" data-d="${k}" class="${d.getMonth()!==mo?'out':''} ${k===today?'today':''} ${k===selD?'sel':''}" aria-label="${esc(d.toLocaleDateString(LOC(),{weekday:'long',month:'long',day:'numeric'})+(its.length?', '+t(its.length===1?'1 plan':'{n} plans',{n:its.length}):''))}" aria-pressed="${k===selD}">${d.getDate()}<span>${[...new Set(its.map(x=>x.p))].slice(0,4).map(p=>`<i class="dot" style="background:${PCOL[people.indexOf(p)%PCOL.length]}"></i>`).join('')}</span></button>`}
