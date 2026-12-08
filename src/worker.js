@@ -13,8 +13,14 @@ const CAN_WRITE = new Set(['owner', 'caregiver', 'aide', 'recipient']);
 const CAN_INVITE = new Set(['owner', 'caregiver']); // also who can change what others can see
 // Sections, each with its own key. Everyone on a team gets 'core'; the rest can be switched per member.
 const SECTIONS = ['core', 'care', 'docs', 'money'];
-const DEFAULT_SECTIONS = { owner: SECTIONS, caregiver: SECTIONS, aide: ['core', 'care', 'docs'], viewer: ['core'], recipient: ['core', 'care'] };
-const secList = (s, role) => s ? s.split(',').filter(x => SECTIONS.includes(x)) : (DEFAULT_SECTIONS[role] || ['core']);
+const DEFAULT_SECTIONS = {
+  owner: SECTIONS,
+  caregiver: SECTIONS,
+  aide: ['core', 'care', 'docs'],
+  viewer: ['core'],
+  recipient: ['core', 'care'],
+};
+const secList = (s, role) => (s ? s.split(',').filter(x => SECTIONS.includes(x)) : DEFAULT_SECTIONS[role] || ['core']);
 function parseSections(v) {
   if (!Array.isArray(v)) throw new HttpError(400, 'sections must be a list');
   const out = [...new Set(['core', ...v.filter(x => SECTIONS.includes(x))])];
@@ -22,26 +28,46 @@ function parseSections(v) {
 }
 const SESSION_DAYS = 30;
 const MAX_BLOB = 1_500_000; // characters of base64 ciphertext
-const MAX_DOC = 1_850_000;  // one encrypted document (about 1.35 MB before encryption); D1 rows top out at 2 MB
-const MAX_DOCS = 60;       // documents per circle
+const MAX_DOC = 1_850_000; // one encrypted document (about 1.35 MB before encryption); D1 rows top out at 2 MB
+const MAX_DOCS = 60; // documents per circle
 const COOKIE = 'pl_session';
 const CONSENT_VERSION = '2026-12-04'; // bump when the consent wording changes
 
 // ---------- small helpers ----------
-class HttpError extends Error { constructor(status, msg) { super(msg); this.status = status; } }
+class HttpError extends Error {
+  constructor(status, msg) {
+    super(msg);
+    this.status = status;
+  }
+}
 const json = (data, status = 200, headers = {}) =>
-  new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...headers } });
+  new Response(JSON.stringify(data), {
+    status,
+    headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...headers },
+  });
 const now = () => Math.floor(Date.now() / 1000);
-const b64url = bytes => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const b64url = bytes =>
+  btoa(String.fromCharCode(...bytes))
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
 const randomId = (n = 16) => b64url(crypto.getRandomValues(new Uint8Array(n)));
-const list = s => (s || '').split(',').map(x => x.trim()).filter(Boolean);
+const list = s =>
+  (s || '')
+    .split(',')
+    .map(x => x.trim())
+    .filter(Boolean);
 async function sha256(text) {
   const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
   return b64url(new Uint8Array(d));
 }
 async function body(req) {
   if (!(req.headers.get('content-type') || '').includes('application/json')) throw new HttpError(415, 'Send JSON');
-  try { return await req.json(); } catch { throw new HttpError(400, 'Bad JSON'); }
+  try {
+    return await req.json();
+  } catch {
+    throw new HttpError(400, 'Bad JSON');
+  }
 }
 const str = (v, max, name) => {
   if (typeof v !== 'string' || !v.length || v.length > max) throw new HttpError(400, `Invalid ${name}`);
@@ -54,18 +80,37 @@ const str = (v, max, name) => {
 // the first time the server runs, so deploying needs no manual steps.
 const SCHEMA_VERSION = '6';
 // Columns added after the first release; each is applied once and "duplicate column" is ignored.
-const ALTERS = ['ALTER TABLE members ADD COLUMN sections TEXT', 'ALTER TABLE invites ADD COLUMN sections TEXT', 'ALTER TABLE circles ADD COLUMN recovery_pub TEXT', 'ALTER TABLE circles ADD COLUMN rotate_pending TEXT'];
+const ALTERS = [
+  'ALTER TABLE members ADD COLUMN sections TEXT',
+  'ALTER TABLE invites ADD COLUMN sections TEXT',
+  'ALTER TABLE circles ADD COLUMN recovery_pub TEXT',
+  'ALTER TABLE circles ADD COLUMN rotate_pending TEXT',
+];
 let ready = null;
 function ensureReady(env) {
   ready ??= (async () => {
-    const v = await env.DB.prepare("SELECT value FROM settings WHERE key = 'schema_version'").first().catch(() => null);
+    const v = await env.DB.prepare("SELECT value FROM settings WHERE key = 'schema_version'")
+      .first()
+      .catch(() => null);
     if (v?.value === SCHEMA_VERSION) return;
-    const stmts = SCHEMA.replace(/--[^\n]*/g, '').split(';').map(s => s.trim()).filter(Boolean);
-    await env.DB.batch([...stmts.map(s => env.DB.prepare(s)),
-      ]);
-    for (const a of ALTERS) await env.DB.prepare(a).run().catch(e => { if (!/duplicate column/i.test(String(e?.message || e))) throw e; });
-    await env.DB.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('schema_version', ?)").bind(SCHEMA_VERSION).run();
-  })().catch(e => { ready = null; throw e; });
+    const stmts = SCHEMA.replace(/--[^\n]*/g, '')
+      .split(';')
+      .map(s => s.trim())
+      .filter(Boolean);
+    await env.DB.batch([...stmts.map(s => env.DB.prepare(s))]);
+    for (const a of ALTERS)
+      await env.DB.prepare(a)
+        .run()
+        .catch(e => {
+          if (!/duplicate column/i.test(String(e?.message || e))) throw e;
+        });
+    await env.DB.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('schema_version', ?)")
+      .bind(SCHEMA_VERSION)
+      .run();
+  })().catch(e => {
+    ready = null;
+    throw e;
+  });
   return ready;
 }
 let sessionKey = null;
@@ -75,7 +120,9 @@ async function secretKey(env) {
     return new TextEncoder().encode(env.SESSION_SECRET);
   }
   if (!sessionKey) {
-    await env.DB.prepare("INSERT OR IGNORE INTO settings (key, value) VALUES ('session_secret', ?)").bind(randomId(48)).run();
+    await env.DB.prepare("INSERT OR IGNORE INTO settings (key, value) VALUES ('session_secret', ?)")
+      .bind(randomId(48))
+      .run();
     const row = await env.DB.prepare("SELECT value FROM settings WHERE key = 'session_secret'").first();
     sessionKey = new TextEncoder().encode(row.value);
   }
@@ -83,7 +130,10 @@ async function secretKey(env) {
 }
 async function issueSession(env, user, req) {
   const token = await new SignJWT({ uid: user.id })
-    .setProtectedHeader({ alg: 'HS256' }).setIssuedAt().setExpirationTime(`${SESSION_DAYS}d`).sign(await secretKey(env));
+    .setProtectedHeader({ alg: 'HS256' })
+    .setIssuedAt()
+    .setExpirationTime(`${SESSION_DAYS}d`)
+    .sign(await secretKey(env));
   const secure = new URL(req.url).protocol === 'https:' ? '; Secure' : '';
   const cookie = `${COOKIE}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${SESSION_DAYS * 86400}${secure}`;
   // token is also returned for the future native apps, which send it as a Bearer header
@@ -95,8 +145,13 @@ async function currentUser(req, env) {
   const token = auth?.startsWith('Bearer ') ? auth.slice(7) : fromCookie?.slice(COOKIE.length + 1);
   if (!token) throw new HttpError(401, 'Sign in first');
   let uid;
-  try { ({ payload: { uid } } = await jwtVerify(token, await secretKey(env), { algorithms: ['HS256'] })); }
-  catch { throw new HttpError(401, 'Session expired'); }
+  try {
+    ({
+      payload: { uid },
+    } = await jwtVerify(token, await secretKey(env), { algorithms: ['HS256'] }));
+  } catch {
+    throw new HttpError(401, 'Session expired');
+  }
   const user = await env.DB.prepare('SELECT * FROM users WHERE id = ?').bind(uid).first();
   if (!user) throw new HttpError(401, 'Account not found');
   return user;
@@ -104,14 +159,27 @@ async function currentUser(req, env) {
 const publicUser = u => ({ id: u.id, provider: u.provider, email: u.email, displayName: u.display_name });
 
 async function upsertUser(env, provider, sub, email, displayName) {
-  const found = await env.DB.prepare('SELECT * FROM users WHERE provider = ? AND provider_sub = ?').bind(provider, sub).first();
+  const found = await env.DB.prepare('SELECT * FROM users WHERE provider = ? AND provider_sub = ?')
+    .bind(provider, sub)
+    .first();
   if (found) {
-    if (email && email !== found.email) await env.DB.prepare('UPDATE users SET email = ? WHERE id = ?').bind(email, found.id).run();
+    if (email && email !== found.email)
+      await env.DB.prepare('UPDATE users SET email = ? WHERE id = ?').bind(email, found.id).run();
     return { ...found, email: email || found.email };
   }
-  const user = { id: crypto.randomUUID(), provider, provider_sub: sub, email: email || null, display_name: (displayName || '').slice(0, 80), created_at: now() };
-  await env.DB.prepare('INSERT INTO users (id, provider, provider_sub, email, display_name, created_at) VALUES (?, ?, ?, ?, ?, ?)')
-    .bind(user.id, provider, sub, user.email, user.display_name, user.created_at).run();
+  const user = {
+    id: crypto.randomUUID(),
+    provider,
+    provider_sub: sub,
+    email: email || null,
+    display_name: (displayName || '').slice(0, 80),
+    created_at: now(),
+  };
+  await env.DB.prepare(
+    'INSERT INTO users (id, provider, provider_sub, email, display_name, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+  )
+    .bind(user.id, provider, sub, user.email, user.display_name, user.created_at)
+    .run();
   return user;
 }
 
@@ -121,8 +189,14 @@ async function signInGoogle(req, env) {
   const aud = list(env.GOOGLE_CLIENT_IDS);
   if (!aud.length) throw new HttpError(503, 'Google sign-in not configured');
   let p;
-  try { ({ payload: p } = await jwtVerify(str(idToken, 5000, 'token'), GOOGLE_JWKS, { issuer: ['https://accounts.google.com', 'accounts.google.com'], audience: aud })); }
-  catch { throw new HttpError(401, 'Google sign-in could not be verified'); }
+  try {
+    ({ payload: p } = await jwtVerify(str(idToken, 5000, 'token'), GOOGLE_JWKS, {
+      issuer: ['https://accounts.google.com', 'accounts.google.com'],
+      audience: aud,
+    }));
+  } catch {
+    throw new HttpError(401, 'Google sign-in could not be verified');
+  }
   if (p.email && p.email_verified === false) throw new HttpError(401, 'Google email not verified');
   return issueSession(env, await upsertUser(env, 'google', p.sub, p.email, p.name), req);
 }
@@ -131,8 +205,14 @@ async function signInApple(req, env) {
   const aud = list(env.APPLE_CLIENT_IDS);
   if (!aud.length) throw new HttpError(503, 'Apple sign-in not configured');
   let p;
-  try { ({ payload: p } = await jwtVerify(str(idToken, 5000, 'token'), APPLE_JWKS, { issuer: 'https://appleid.apple.com', audience: aud })); }
-  catch { throw new HttpError(401, 'Apple sign-in could not be verified'); }
+  try {
+    ({ payload: p } = await jwtVerify(str(idToken, 5000, 'token'), APPLE_JWKS, {
+      issuer: 'https://appleid.apple.com',
+      audience: aud,
+    }));
+  } catch {
+    throw new HttpError(401, 'Apple sign-in could not be verified');
+  }
   return issueSession(env, await upsertUser(env, 'apple', p.sub, p.email, typeof name === 'string' ? name : ''), req);
 }
 // Email sign-in only shows once sending is set up (phase 2), or in local dev where the link is shown on screen.
@@ -144,7 +224,9 @@ async function emailStart(req, env) {
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(addr)) throw new HttpError(400, 'Invalid email');
   await env.DB.prepare('DELETE FROM email_tokens WHERE expires_at < ?').bind(now()).run(); // clear old links
   const token = randomId(24);
-  await env.DB.prepare('INSERT INTO email_tokens (token_hash, email, expires_at) VALUES (?, ?, ?)').bind(await sha256(token), addr, now() + 900).run();
+  await env.DB.prepare('INSERT INTO email_tokens (token_hash, email, expires_at) VALUES (?, ?, ?)')
+    .bind(await sha256(token), addr, now() + 900)
+    .run();
   const link = `${new URL(req.url).origin}/signin#email-token=${token}`;
   // Phase 2 sends this by email. Until then it is only returned in local dev.
   return json({ sent: true, ...(env.ALLOW_DEV_LOGIN === 'true' ? { devLink: link } : {}) });
@@ -152,7 +234,9 @@ async function emailStart(req, env) {
 async function emailVerify(req, env) {
   const { token } = await body(req);
   const hash = await sha256(str(token, 100, 'token'));
-  const row = await env.DB.prepare('DELETE FROM email_tokens WHERE token_hash = ? RETURNING email, expires_at').bind(hash).first();
+  const row = await env.DB.prepare('DELETE FROM email_tokens WHERE token_hash = ? RETURNING email, expires_at')
+    .bind(hash)
+    .first();
   if (!row || row.expires_at < now()) throw new HttpError(401, 'That sign-in link has expired');
   return issueSession(env, await upsertUser(env, 'email', row.email, row.email, ''), req);
 }
@@ -165,10 +249,22 @@ async function signInDev(req, env) {
 
 // ---------- account ----------
 async function getMe(user, env) {
-  const { results } = await env.DB.prepare('SELECT circle_id AS id, role, display_name AS displayName FROM members WHERE user_id = ? ORDER BY joined_at, rowid').bind(user.id).all();
-  const c = await env.DB.prepare("SELECT version, agreed_at FROM consents WHERE user_id = ? AND kind = 'health'").bind(user.id).first();
-  return json({ user: publicUser(user), circles: results,
-    consent: { health: c ? { version: c.version, agreedAt: c.agreed_at, current: c.version === CONSENT_VERSION } : null, version: CONSENT_VERSION } });
+  const { results } = await env.DB.prepare(
+    'SELECT circle_id AS id, role, display_name AS displayName FROM members WHERE user_id = ? ORDER BY joined_at, rowid',
+  )
+    .bind(user.id)
+    .all();
+  const c = await env.DB.prepare("SELECT version, agreed_at FROM consents WHERE user_id = ? AND kind = 'health'")
+    .bind(user.id)
+    .first();
+  return json({
+    user: publicUser(user),
+    circles: results,
+    consent: {
+      health: c ? { version: c.version, agreedAt: c.agreed_at, current: c.version === CONSENT_VERSION } : null,
+      version: CONSENT_VERSION,
+    },
+  });
 }
 // Health data may only be stored after the person has agreed to it.
 async function requireConsent(env, user) {
@@ -179,7 +275,11 @@ async function patchMe(req, user, env) {
   const { displayName, consent } = await body(req);
   if (consent !== undefined) {
     if (consent !== 'health:' + CONSENT_VERSION) throw new HttpError(400, 'Unknown consent');
-    await env.DB.prepare("INSERT OR REPLACE INTO consents (user_id, kind, version, agreed_at) VALUES (?, 'health', ?, ?)").bind(user.id, CONSENT_VERSION, now()).run();
+    await env.DB.prepare(
+      "INSERT OR REPLACE INTO consents (user_id, kind, version, agreed_at) VALUES (?, 'health', ?, ?)",
+    )
+      .bind(user.id, CONSENT_VERSION, now())
+      .run();
     if (displayName === undefined) return json({ ok: true });
   }
   const n = str(displayName, 80, 'name');
@@ -191,18 +291,47 @@ async function patchMe(req, user, env) {
 }
 // Required by Apple: people can delete their account from inside the app.
 async function deleteMe(user, env) {
-  const { results: owned } = await env.DB.prepare("SELECT circle_id FROM members WHERE user_id = ? AND role = 'owner'").bind(user.id).all();
+  const { results: owned } = await env.DB.prepare("SELECT circle_id FROM members WHERE user_id = ? AND role = 'owner'")
+    .bind(user.id)
+    .all();
   const stmts = [];
   for (const { circle_id } of owned) {
-    const heir = await env.DB.prepare("SELECT user_id FROM members WHERE circle_id = ? AND user_id != ? AND role = 'caregiver' ORDER BY joined_at LIMIT 1").bind(circle_id, user.id).first();
-    if (heir) stmts.push(env.DB.prepare("UPDATE members SET role = 'owner' WHERE circle_id = ? AND user_id = ?").bind(circle_id, heir.user_id));
-    else stmts.push(env.DB.prepare('DELETE FROM keyring WHERE circle_id = ?').bind(circle_id), env.DB.prepare('DELETE FROM docs WHERE circle_id = ?').bind(circle_id), env.DB.prepare('DELETE FROM circles WHERE id = ?').bind(circle_id)); // nobody left to look after it
+    const heir = await env.DB.prepare(
+      "SELECT user_id FROM members WHERE circle_id = ? AND user_id != ? AND role = 'caregiver' ORDER BY joined_at LIMIT 1",
+    )
+      .bind(circle_id, user.id)
+      .first();
+    if (heir)
+      stmts.push(
+        env.DB.prepare("UPDATE members SET role = 'owner' WHERE circle_id = ? AND user_id = ?").bind(
+          circle_id,
+          heir.user_id,
+        ),
+      );
+    else
+      stmts.push(
+        env.DB.prepare('DELETE FROM keyring WHERE circle_id = ?').bind(circle_id),
+        env.DB.prepare('DELETE FROM docs WHERE circle_id = ?').bind(circle_id),
+        env.DB.prepare('DELETE FROM circles WHERE id = ?').bind(circle_id),
+      ); // nobody left to look after it
   }
-  const { results: mine } = await env.DB.prepare('SELECT circle_id, role, sections FROM members WHERE user_id = ?').bind(user.id).all();
-  for (const m of mine) if (await env.DB.prepare('SELECT 1 FROM members WHERE circle_id = ? AND user_id != ?').bind(m.circle_id, user.id).first()) await markRotation(env, m.circle_id, secList(m.sections, m.role));
-  stmts.push(env.DB.prepare('DELETE FROM keyring WHERE device_id IN (SELECT id FROM devices WHERE user_id = ?)').bind(user.id));
+  const { results: mine } = await env.DB.prepare('SELECT circle_id, role, sections FROM members WHERE user_id = ?')
+    .bind(user.id)
+    .all();
+  for (const m of mine)
+    if (
+      await env.DB.prepare('SELECT 1 FROM members WHERE circle_id = ? AND user_id != ?')
+        .bind(m.circle_id, user.id)
+        .first()
+    )
+      await markRotation(env, m.circle_id, secList(m.sections, m.role));
+  stmts.push(
+    env.DB.prepare('DELETE FROM keyring WHERE device_id IN (SELECT id FROM devices WHERE user_id = ?)').bind(user.id),
+  );
   stmts.push(env.DB.prepare('DELETE FROM devices WHERE user_id = ?').bind(user.id));
-  stmts.push(env.DB.prepare('DELETE FROM push_queue WHERE sub_id IN (SELECT id FROM push_subs WHERE user_id = ?)').bind(user.id));
+  stmts.push(
+    env.DB.prepare('DELETE FROM push_queue WHERE sub_id IN (SELECT id FROM push_subs WHERE user_id = ?)').bind(user.id),
+  );
   stmts.push(env.DB.prepare('DELETE FROM push_subs WHERE user_id = ?').bind(user.id));
   stmts.push(env.DB.prepare('DELETE FROM members WHERE user_id = ?').bind(user.id));
   stmts.push(env.DB.prepare('DELETE FROM consents WHERE user_id = ?').bind(user.id));
@@ -213,7 +342,9 @@ async function deleteMe(user, env) {
 
 // ---------- circles ----------
 async function memberRow(env, circleId, userId) {
-  const m = await env.DB.prepare('SELECT role, sections FROM members WHERE circle_id = ? AND user_id = ?').bind(circleId, userId).first();
+  const m = await env.DB.prepare('SELECT role, sections FROM members WHERE circle_id = ? AND user_id = ?')
+    .bind(circleId, userId)
+    .first();
   if (!m) throw new HttpError(404, 'Circle not found');
   return { role: m.role, sections: secList(m.sections, m.role) };
 }
@@ -224,7 +355,9 @@ async function myDevice(req, env, user) {
   return d ? d.id : null;
 }
 async function membership(env, circleId, userId) {
-  const m = await env.DB.prepare('SELECT role FROM members WHERE circle_id = ? AND user_id = ?').bind(circleId, userId).first();
+  const m = await env.DB.prepare('SELECT role FROM members WHERE circle_id = ? AND user_id = ?')
+    .bind(circleId, userId)
+    .first();
   if (!m) throw new HttpError(404, 'Circle not found'); // same answer as "doesn't exist", so ids can't be probed
   return m.role;
 }
@@ -235,28 +368,74 @@ async function createCircle(req, user, env) {
   const b = await body(req);
   const rec = b.recoveryPub ? str(b.recoveryPub, 200, 'recoveryPub') : null;
   await requireConsent(env, user);
-  const id = crypto.randomUUID(), t = now();
+  const id = crypto.randomUUID(),
+    t = now();
   await env.DB.batch([
-    env.DB.prepare('INSERT INTO circles (id, created_by, created_at, recovery_pub) VALUES (?, ?, ?, ?)').bind(id, user.id, t, rec),
-    env.DB.prepare("INSERT INTO members (circle_id, user_id, role, display_name, joined_at) VALUES (?, ?, 'owner', ?, ?)").bind(id, user.id, user.display_name, t),
-    env.DB.prepare("INSERT INTO circle_data (circle_id, version, iv, ciphertext, updated_at, updated_by) VALUES (?, 0, '', '', ?, ?)").bind(id, t, user.id), // empty until the first save
+    env.DB.prepare('INSERT INTO circles (id, created_by, created_at, recovery_pub) VALUES (?, ?, ?, ?)').bind(
+      id,
+      user.id,
+      t,
+      rec,
+    ),
+    env.DB.prepare(
+      "INSERT INTO members (circle_id, user_id, role, display_name, joined_at) VALUES (?, ?, 'owner', ?, ?)",
+    ).bind(id, user.id, user.display_name, t),
+    env.DB.prepare(
+      "INSERT INTO circle_data (circle_id, version, iv, ciphertext, updated_at, updated_by) VALUES (?, 0, '', '', ?, ?)",
+    ).bind(id, t, user.id), // empty until the first save
   ]);
   return json({ id, role: 'owner', version: 0 }, 201);
 }
 async function getCircle(req, id, user, env, url) {
-  const me = await memberRow(env, id, user.id), role = me.role;
+  const me = await memberRow(env, id, user.id),
+    role = me.role;
   const since = Number(url.searchParams.get('since') || 0);
-  const data = await env.DB.prepare('SELECT version, iv, ciphertext, updated_at AS updatedAt, updated_by AS updatedBy FROM circle_data WHERE circle_id = ?').bind(id).first();
-  const { results: rows } = await env.DB.prepare('SELECT user_id AS userId, role, sections, display_name AS displayName, joined_at AS joinedAt FROM members WHERE circle_id = ? ORDER BY joined_at, rowid').bind(id).all();
+  const data = await env.DB.prepare(
+    'SELECT version, iv, ciphertext, updated_at AS updatedAt, updated_by AS updatedBy FROM circle_data WHERE circle_id = ?',
+  )
+    .bind(id)
+    .first();
+  const { results: rows } = await env.DB.prepare(
+    'SELECT user_id AS userId, role, sections, display_name AS displayName, joined_at AS joinedAt FROM members WHERE circle_id = ? ORDER BY joined_at, rowid',
+  )
+    .bind(id)
+    .all();
   // Devices of members, and whether each has been let in (holds any key for this circle).
-  const { results: devs } = await env.DB.prepare(`SELECT d.id, d.user_id AS userId, d.pubkey, d.label, d.created_at AS createdAt,
+  const { results: devs } = await env.DB.prepare(
+    `SELECT d.id, d.user_id AS userId, d.pubkey, d.label, d.created_at AS createdAt,
       (SELECT GROUP_CONCAT(k.section || ':' || k.epoch) FROM keyring k WHERE k.circle_id = ? AND k.device_id = d.id) AS held
-    FROM devices d JOIN members m ON m.user_id = d.user_id AND m.circle_id = ?`).bind(id, id).all();
-  const members = rows.map(m => ({ ...m, sections: secList(m.sections, m.role), devices: devs.filter(d => d.userId === m.userId).map(({ userId, held, ...d }) => ({ ...d, held: held ? held.split(',') : [], admitted: !!held })) }));
+    FROM devices d JOIN members m ON m.user_id = d.user_id AND m.circle_id = ?`,
+  )
+    .bind(id, id)
+    .all();
+  const members = rows.map(m => ({
+    ...m,
+    sections: secList(m.sections, m.role),
+    devices: devs
+      .filter(d => d.userId === m.userId)
+      .map(({ userId, held, ...d }) => ({ ...d, held: held ? held.split(',') : [], admitted: !!held })),
+  }));
   const dev = await myDevice(req, env, user);
-  const { results: keys } = dev ? await env.DB.prepare("SELECT device_id AS deviceId, section, epoch, wrapped FROM keyring WHERE circle_id = ? AND (device_id = ? OR device_id = 'legacy')").bind(id, dev).all() : { results: [] };
-  const circ = await env.DB.prepare('SELECT recovery_pub AS recoveryPub, rotate_pending AS rotatePending FROM circles WHERE id = ?').bind(id).first();
-  const base = { role, sections: me.sections, members, keys, recoveryPub: circ?.recoveryPub || null, rotatePending: CAN_INVITE.has(role) && !!circ?.rotatePending };
+  const { results: keys } = dev
+    ? await env.DB.prepare(
+        "SELECT device_id AS deviceId, section, epoch, wrapped FROM keyring WHERE circle_id = ? AND (device_id = ? OR device_id = 'legacy')",
+      )
+        .bind(id, dev)
+        .all()
+    : { results: [] };
+  const circ = await env.DB.prepare(
+    'SELECT recovery_pub AS recoveryPub, rotate_pending AS rotatePending FROM circles WHERE id = ?',
+  )
+    .bind(id)
+    .first();
+  const base = {
+    role,
+    sections: me.sections,
+    members,
+    keys,
+    recoveryPub: circ?.recoveryPub || null,
+    rotatePending: CAN_INVITE.has(role) && !!circ?.rotatePending,
+  };
   // ?since=N lets the app poll cheaply: no blob when nothing has changed
   if (since && data.version === since) return json({ ...base, changed: false, version: data.version });
   return json({ ...base, changed: true, data });
@@ -265,48 +444,100 @@ async function getCircle(req, id, user, env, url) {
 async function getRecoveryKeys(id, user, env) {
   const me = await memberRow(env, id, user.id);
   if (!CAN_INVITE.has(me.role)) throw new HttpError(403, 'Only the owner or a caregiver can use the recovery code');
-  const { results } = await env.DB.prepare("SELECT section, epoch, wrapped FROM keyring WHERE circle_id = ? AND device_id = 'recovery'").bind(id).all();
+  const { results } = await env.DB.prepare(
+    "SELECT section, epoch, wrapped FROM keyring WHERE circle_id = ? AND device_id = 'recovery'",
+  )
+    .bind(id)
+    .all();
   const circ = await env.DB.prepare('SELECT recovery_pub AS recoveryPub FROM circles WHERE id = ?').bind(id).first();
   return json({ keys: results, recoveryPub: circ?.recoveryPub || null });
 }
 // Hand section keys to devices. Owners and caregivers can hand keys to any member's
 // device (only for sections that member may see); anyone can hand keys to their own devices.
 async function putKeys(req, id, user, env) {
-  const me = await memberRow(env, id, user.id), manager = CAN_INVITE.has(me.role);
-  const b = await body(req), entries = Array.isArray(b.entries) ? b.entries.slice(0, 400) : [];
-  const stmts = [], t = now(), cache = new Map();
+  const me = await memberRow(env, id, user.id),
+    manager = CAN_INVITE.has(me.role);
+  const b = await body(req),
+    entries = Array.isArray(b.entries) ? b.entries.slice(0, 400) : [];
+  const stmts = [],
+    t = now(),
+    cache = new Map();
   for (const e of entries) {
-    const section = String(e.section), epoch = Number(e.epoch), dev = String(e.deviceId || '');
+    const section = String(e.section),
+      epoch = Number(e.epoch),
+      dev = String(e.deviceId || '');
     if (!SECTIONS.includes(section) || !Number.isInteger(epoch) || epoch < 1) throw new HttpError(400, 'Bad key entry');
     const wrapped = str(e.wrapped, 2000, 'wrapped');
-    if (dev === 'recovery' || dev === 'legacy') { if (!manager) throw new HttpError(403, 'Not allowed'); }
-    else {
-      if (!cache.has(dev)) cache.set(dev, await env.DB.prepare('SELECT d.user_id AS uid, m.role, m.sections FROM devices d JOIN members m ON m.user_id = d.user_id AND m.circle_id = ? WHERE d.id = ?').bind(id, dev).first());
+    if (dev === 'recovery' || dev === 'legacy') {
+      if (!manager) throw new HttpError(403, 'Not allowed');
+    } else {
+      if (!cache.has(dev))
+        cache.set(
+          dev,
+          await env.DB.prepare(
+            'SELECT d.user_id AS uid, m.role, m.sections FROM devices d JOIN members m ON m.user_id = d.user_id AND m.circle_id = ? WHERE d.id = ?',
+          )
+            .bind(id, dev)
+            .first(),
+        );
       const d = cache.get(dev);
       if (!d) throw new HttpError(400, 'That device is not on this team');
       if (d.uid !== user.id && !manager) throw new HttpError(403, 'Not allowed');
-      if (!secList(d.sections, d.role).includes(section)) throw new HttpError(403, 'That person does not have access to this section');
-      if (d.uid === user.id && !me.sections.includes(section)) throw new HttpError(403, 'You do not have access to this section');
+      if (!secList(d.sections, d.role).includes(section))
+        throw new HttpError(403, 'That person does not have access to this section');
+      if (d.uid === user.id && !me.sections.includes(section))
+        throw new HttpError(403, 'You do not have access to this section');
     }
-    stmts.push(env.DB.prepare('INSERT OR REPLACE INTO keyring (circle_id, device_id, section, epoch, wrapped, created_at) VALUES (?, ?, ?, ?, ?, ?)').bind(id, dev, section, epoch, wrapped, t));
+    stmts.push(
+      env.DB.prepare(
+        'INSERT OR REPLACE INTO keyring (circle_id, device_id, section, epoch, wrapped, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+      ).bind(id, dev, section, epoch, wrapped, t),
+    );
   }
   // After a section gets a new key, older keys for it are thrown away.
   if (b.prune && typeof b.prune === 'object') {
     if (!manager) throw new HttpError(403, 'Not allowed');
-    for (const [s, ep] of Object.entries(b.prune)) if (SECTIONS.includes(s) && Number.isInteger(ep))
-      stmts.push(env.DB.prepare('DELETE FROM keyring WHERE circle_id = ? AND section = ? AND epoch < ?').bind(id, s, ep));
+    for (const [s, ep] of Object.entries(b.prune))
+      if (SECTIONS.includes(s) && Number.isInteger(ep))
+        stmts.push(
+          env.DB.prepare('DELETE FROM keyring WHERE circle_id = ? AND section = ? AND epoch < ?').bind(id, s, ep),
+        );
   }
   // Claiming a new key for a section: the batch fails if someone else already made one with that number.
   if (b.claim && typeof b.claim === 'object') {
     if (!manager) throw new HttpError(403, 'Not allowed');
-    for (const [s, ep] of Object.entries(b.claim)) if (SECTIONS.includes(s) && Number.isInteger(ep))
-      stmts.unshift(env.DB.prepare('INSERT INTO epochs (circle_id, section, epoch, created_at) VALUES (?, ?, ?, ?)').bind(id, s, ep, t));
+    for (const [s, ep] of Object.entries(b.claim))
+      if (SECTIONS.includes(s) && Number.isInteger(ep))
+        stmts.unshift(
+          env.DB.prepare('INSERT INTO epochs (circle_id, section, epoch, created_at) VALUES (?, ?, ?, ?)').bind(
+            id,
+            s,
+            ep,
+            t,
+          ),
+        );
   }
-  if (b.recoveryPub) { if (!manager) throw new HttpError(403, 'Not allowed'); stmts.push(env.DB.prepare('UPDATE circles SET recovery_pub = ? WHERE id = ?').bind(str(b.recoveryPub, 200, 'recoveryPub'), id)); }
-  if (b.dropLegacy) { if (!manager) throw new HttpError(403, 'Not allowed'); stmts.push(env.DB.prepare("DELETE FROM keyring WHERE circle_id = ? AND device_id = 'legacy'").bind(id)); }
+  if (b.recoveryPub) {
+    if (!manager) throw new HttpError(403, 'Not allowed');
+    stmts.push(
+      env.DB.prepare('UPDATE circles SET recovery_pub = ? WHERE id = ?').bind(
+        str(b.recoveryPub, 200, 'recoveryPub'),
+        id,
+      ),
+    );
+  }
+  if (b.dropLegacy) {
+    if (!manager) throw new HttpError(403, 'Not allowed');
+    stmts.push(env.DB.prepare("DELETE FROM keyring WHERE circle_id = ? AND device_id = 'legacy'").bind(id));
+  }
   if (stmts.length) {
-    try { await env.DB.batch(stmts); }
-    catch (e) { if (/UNIQUE|constraint/i.test(String(e?.message || e))) throw new HttpError(409, 'Someone else just changed access; try again'); throw e; }
+    try {
+      await env.DB.batch(stmts);
+    } catch (e) {
+      if (/UNIQUE|constraint/i.test(String(e?.message || e)))
+        throw new HttpError(409, 'Someone else just changed access; try again');
+      throw e;
+    }
   }
   return json({ ok: true, saved: entries.length });
 }
@@ -318,7 +549,9 @@ async function claimRotation(id, user, env) {
   const cur = await env.DB.prepare('SELECT rotate_pending AS p FROM circles WHERE id = ?').bind(id).first();
   if (!cur?.p) return json({ sections: [] });
   // Clear it only if nobody else did in the meantime; whoever clears it does the work.
-  const r = await env.DB.prepare('UPDATE circles SET rotate_pending = NULL WHERE id = ? AND rotate_pending = ?').bind(id, cur.p).run();
+  const r = await env.DB.prepare('UPDATE circles SET rotate_pending = NULL WHERE id = ? AND rotate_pending = ?')
+    .bind(id, cur.p)
+    .run();
   return json({ sections: r.meta?.changes === 1 ? cur.p.split(',') : [] });
 }
 async function markRotation(env, circleId, sections) {
@@ -329,67 +562,136 @@ async function markRotation(env, circleId, sections) {
 
 // ---------- push notifications ----------
 // VAPID identifies this server to browsers' push services. The key pair is made once and kept in settings.
-const b64u = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-const unb64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), c => c.charCodeAt(0));
+const b64u = b =>
+  btoa(String.fromCharCode(...new Uint8Array(b)))
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
+const unb64u = s =>
+  Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), c =>
+    c.charCodeAt(0),
+  );
 let vapidKeys = null;
 async function vapid(env) {
   if (vapidKeys) return vapidKeys;
   let row = await env.DB.prepare("SELECT value FROM settings WHERE key = 'vapid'").first();
   if (!row) {
     const kp = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
-    const v = JSON.stringify({ priv: await crypto.subtle.exportKey('jwk', kp.privateKey), pub: b64u(await crypto.subtle.exportKey('raw', kp.publicKey)) });
+    const v = JSON.stringify({
+      priv: await crypto.subtle.exportKey('jwk', kp.privateKey),
+      pub: b64u(await crypto.subtle.exportKey('raw', kp.publicKey)),
+    });
     await env.DB.prepare("INSERT OR IGNORE INTO settings (key, value) VALUES ('vapid', ?)").bind(v).run();
     row = await env.DB.prepare("SELECT value FROM settings WHERE key = 'vapid'").first();
   }
   const v = JSON.parse(row.value);
-  vapidKeys = { pub: v.pub, key: await crypto.subtle.importKey('jwk', v.priv, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']) };
+  vapidKeys = {
+    pub: v.pub,
+    key: await crypto.subtle.importKey('jwk', v.priv, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']),
+  };
   return vapidKeys;
 }
 async function vapidHeader(env, endpoint) {
-  const { pub, key } = await vapid(env), enc = s => b64u(new TextEncoder().encode(JSON.stringify(s)));
-  const unsigned = enc({ typ: 'JWT', alg: 'ES256' }) + '.' + enc({ aud: new URL(endpoint).origin, exp: now() + 12 * 3600, sub: 'mailto:timothy.cronin@gmail.com' });
+  const { pub, key } = await vapid(env),
+    enc = s => b64u(new TextEncoder().encode(JSON.stringify(s)));
+  const unsigned =
+    enc({ typ: 'JWT', alg: 'ES256' }) +
+    '.' +
+    enc({ aud: new URL(endpoint).origin, exp: now() + 12 * 3600, sub: 'mailto:timothy.cronin@gmail.com' });
   const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, new TextEncoder().encode(unsigned));
   return `vapid t=${unsigned}.${b64u(sig)}, k=${pub}`;
 }
 // Sends one already-encrypted notification. Push services that say the subscription is gone get it removed.
 async function sendPush(env, sub, bodyB64) {
-  const res = await fetch(sub.endpoint, { method: 'POST', body: unb64u(bodyB64), headers: {
-    Authorization: await vapidHeader(env, sub.endpoint), 'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream', TTL: '86400', Urgency: 'high' } }).catch(() => null);
-  if (res && (res.status === 404 || res.status === 410)) await env.DB.prepare('DELETE FROM push_subs WHERE id = ?').bind(sub.id).run();
+  const res = await fetch(sub.endpoint, {
+    method: 'POST',
+    body: unb64u(bodyB64),
+    headers: {
+      Authorization: await vapidHeader(env, sub.endpoint),
+      'Content-Encoding': 'aes128gcm',
+      'Content-Type': 'application/octet-stream',
+      TTL: '86400',
+      Urgency: 'high',
+    },
+  }).catch(() => null);
+  if (res && (res.status === 404 || res.status === 410))
+    await env.DB.prepare('DELETE FROM push_subs WHERE id = ?').bind(sub.id).run();
   return res?.status || 0;
 }
 async function subscribePush(req, user, env) {
-  const b = await body(req), endpoint = str(b.endpoint, 1000, 'endpoint');
-  if (!/^https:\/\//.test(endpoint) && !(env.ALLOW_DEV_LOGIN === 'true' && /^http:\/\/127\.0\.0\.1[:/]/.test(endpoint))) throw new HttpError(400, 'Bad endpoint'); // local tests use a stand-in push service
-  const old = await env.DB.prepare('SELECT id FROM push_subs WHERE endpoint = ?').bind(endpoint).first(), id = old?.id || randomId(12);
-  await env.DB.prepare('INSERT OR REPLACE INTO push_subs (id, user_id, endpoint, p256dh, auth, label, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
-    .bind(id, user.id, endpoint, str(b.p256dh, 200, 'p256dh'), str(b.auth, 100, 'auth'), String(b.label || '').slice(0, 60), now()).run();
+  const b = await body(req),
+    endpoint = str(b.endpoint, 1000, 'endpoint');
+  if (!/^https:\/\//.test(endpoint) && !(env.ALLOW_DEV_LOGIN === 'true' && /^http:\/\/127\.0\.0\.1[:/]/.test(endpoint)))
+    throw new HttpError(400, 'Bad endpoint'); // local tests use a stand-in push service
+  const old = await env.DB.prepare('SELECT id FROM push_subs WHERE endpoint = ?').bind(endpoint).first(),
+    id = old?.id || randomId(12);
+  await env.DB.prepare(
+    'INSERT OR REPLACE INTO push_subs (id, user_id, endpoint, p256dh, auth, label, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+  )
+    .bind(
+      id,
+      user.id,
+      endpoint,
+      str(b.p256dh, 200, 'p256dh'),
+      str(b.auth, 100, 'auth'),
+      String(b.label || '').slice(0, 60),
+      now(),
+    )
+    .run();
   return json({ id });
 }
 async function unsubscribePush(subId, user, env) {
-  await env.DB.batch([env.DB.prepare('DELETE FROM push_queue WHERE sub_id IN (SELECT id FROM push_subs WHERE id = ? AND user_id = ?)').bind(subId, user.id),
-    env.DB.prepare('DELETE FROM push_subs WHERE id = ? AND user_id = ?').bind(subId, user.id)]);
+  await env.DB.batch([
+    env.DB.prepare(
+      'DELETE FROM push_queue WHERE sub_id IN (SELECT id FROM push_subs WHERE id = ? AND user_id = ?)',
+    ).bind(subId, user.id),
+    env.DB.prepare('DELETE FROM push_subs WHERE id = ? AND user_id = ?').bind(subId, user.id),
+  ]);
   return json({ removed: true });
 }
 // Who on this team can get notifications: their subscriptions' public keys, so the app can encrypt for them.
 async function pushTargets(id, user, env) {
   await memberRow(env, id, user.id);
-  const { results } = await env.DB.prepare(`SELECT s.id AS subId, s.p256dh, s.auth, m.user_id AS userId, m.role, m.display_name AS name
-    FROM push_subs s JOIN members m ON m.user_id = s.user_id AND m.circle_id = ?`).bind(id).all();
+  const { results } = await env.DB.prepare(
+    `SELECT s.id AS subId, s.p256dh, s.auth, m.user_id AS userId, m.role, m.display_name AS name
+    FROM push_subs s JOIN members m ON m.user_id = s.user_id AND m.circle_id = ?`,
+  )
+    .bind(id)
+    .all();
   return json({ targets: results });
 }
 // Send now, or queue for later. Items are encrypted by the app; tags let a reminder be replaced or cancelled.
 async function pushNotify(req, id, user, env) {
   const me = await memberRow(env, id, user.id);
   if (me.role === 'viewer') throw new HttpError(403, 'View-only members cannot send notifications');
-  const b = await body(req), items = Array.isArray(b.items) ? b.items.slice(0, 300) : [], t = now(), stmts = [];
-  if (Array.isArray(b.cancel)) for (const tag of b.cancel.slice(0, 200)) stmts.push(env.DB.prepare("DELETE FROM push_queue WHERE circle_id = ? AND tag LIKE ? ESCAPE '\\'").bind(id, String(tag).replace(/[%_\\]/g, '\\$&') + '%'));
+  const b = await body(req),
+    items = Array.isArray(b.items) ? b.items.slice(0, 300) : [],
+    t = now(),
+    stmts = [];
+  if (Array.isArray(b.cancel))
+    for (const tag of b.cancel.slice(0, 200))
+      stmts.push(
+        env.DB.prepare("DELETE FROM push_queue WHERE circle_id = ? AND tag LIKE ? ESCAPE '\\'").bind(
+          id,
+          String(tag).replace(/[%_\\]/g, '\\$&') + '%',
+        ),
+      );
   let sent = 0;
   for (const it of items) {
-    const sub = await env.DB.prepare('SELECT s.* FROM push_subs s JOIN members m ON m.user_id = s.user_id AND m.circle_id = ? WHERE s.id = ?').bind(id, String(it.subId)).first();
+    const sub = await env.DB.prepare(
+      'SELECT s.* FROM push_subs s JOIN members m ON m.user_id = s.user_id AND m.circle_id = ? WHERE s.id = ?',
+    )
+      .bind(id, String(it.subId))
+      .first();
     if (!sub) continue;
-    const bodyB64 = str(it.body, 6000, 'body'), at = Number(it.fireAt) || 0;
-    if (at > t + 30) stmts.push(env.DB.prepare('INSERT OR REPLACE INTO push_queue (circle_id, sub_id, tag, fire_at, body, created_at) VALUES (?, ?, ?, ?, ?, ?)').bind(id, sub.id, str(it.tag || randomId(8), 120, 'tag'), at, bodyB64, t));
+    const bodyB64 = str(it.body, 6000, 'body'),
+      at = Number(it.fireAt) || 0;
+    if (at > t + 30)
+      stmts.push(
+        env.DB.prepare(
+          'INSERT OR REPLACE INTO push_queue (circle_id, sub_id, tag, fire_at, body, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+        ).bind(id, sub.id, str(it.tag || randomId(8), 120, 'tag'), at, bodyB64, t),
+      );
     else if ((await sendPush(env, sub, bodyB64)) < 300) sent++;
   }
   if (stmts.length) await env.DB.batch(stmts);
@@ -398,27 +700,46 @@ async function pushNotify(req, id, user, env) {
 // Every minute: send reminders that are due.
 async function sendDue(env) {
   await ensureReady(env);
-  const { results } = await env.DB.prepare('SELECT q.rowid AS rid, q.body, s.id, s.endpoint FROM push_queue q JOIN push_subs s ON s.id = q.sub_id WHERE q.fire_at <= ? ORDER BY q.fire_at LIMIT 200').bind(now()).all();
-  for (const r of results) { await sendPush(env, r, r.body); await env.DB.prepare('DELETE FROM push_queue WHERE rowid = ?').bind(r.rid).run(); }
-  await env.DB.prepare('DELETE FROM push_queue WHERE fire_at < ?').bind(now() - 86400).run(); // anything stuck for a day
+  const { results } = await env.DB.prepare(
+    'SELECT q.rowid AS rid, q.body, s.id, s.endpoint FROM push_queue q JOIN push_subs s ON s.id = q.sub_id WHERE q.fire_at <= ? ORDER BY q.fire_at LIMIT 200',
+  )
+    .bind(now())
+    .all();
+  for (const r of results) {
+    await sendPush(env, r, r.body);
+    await env.DB.prepare('DELETE FROM push_queue WHERE rowid = ?').bind(r.rid).run();
+  }
+  await env.DB.prepare('DELETE FROM push_queue WHERE fire_at < ?')
+    .bind(now() - 86400)
+    .run(); // anything stuck for a day
 }
 
 // ---------- devices ----------
 async function addDevice(req, user, env) {
-  const b = await body(req), id = randomId(12);
+  const b = await body(req),
+    id = randomId(12);
   await env.DB.prepare('INSERT INTO devices (id, user_id, pubkey, label, created_at) VALUES (?, ?, ?, ?, ?)')
-    .bind(id, user.id, str(b.pubkey, 200, 'pubkey'), String(b.label || '').slice(0, 60), now()).run();
+    .bind(id, user.id, str(b.pubkey, 200, 'pubkey'), String(b.label || '').slice(0, 60), now())
+    .run();
   return json({ id }, 201);
 }
 async function listDevices(user, env) {
-  const { results } = await env.DB.prepare(`SELECT id, pubkey, label, created_at AS createdAt,
-      EXISTS (SELECT 1 FROM keyring k WHERE k.device_id = devices.id) AS admitted FROM devices WHERE user_id = ? ORDER BY created_at`).bind(user.id).all();
+  const { results } = await env.DB.prepare(
+    `SELECT id, pubkey, label, created_at AS createdAt,
+      EXISTS (SELECT 1 FROM keyring k WHERE k.device_id = devices.id) AS admitted FROM devices WHERE user_id = ? ORDER BY created_at`,
+  )
+    .bind(user.id)
+    .all();
   return json({ devices: results.map(d => ({ ...d, admitted: !!d.admitted })) });
 }
 async function removeDevice(devId, user, env) {
   await env.DB.batch([
-    env.DB.prepare('DELETE FROM keyring WHERE device_id IN (SELECT id FROM devices WHERE id = ? AND user_id = ?)').bind(devId, user.id),
-    env.DB.prepare('DELETE FROM devices WHERE id = ? AND user_id = ?').bind(devId, user.id)]);
+    env.DB.prepare('DELETE FROM keyring WHERE device_id IN (SELECT id FROM devices WHERE id = ? AND user_id = ?)').bind(
+      devId,
+      user.id,
+    ),
+    env.DB.prepare('DELETE FROM devices WHERE id = ? AND user_id = ?').bind(devId, user.id),
+  ]);
   return json({ removed: true });
 }
 async function saveCircle(req, id, user, env) {
@@ -429,32 +750,47 @@ async function saveCircle(req, id, user, env) {
   const { iv, ciphertext } = blob(b);
   const base = Number(b.baseVersion);
   if (!Number.isInteger(base)) throw new HttpError(400, 'baseVersion required');
-  const r = await env.DB.prepare('UPDATE circle_data SET version = version + 1, iv = ?, ciphertext = ?, updated_at = ?, updated_by = ? WHERE circle_id = ? AND version = ? RETURNING version')
-    .bind(iv, ciphertext, now(), user.id, id, base).first();
+  const r = await env.DB.prepare(
+    'UPDATE circle_data SET version = version + 1, iv = ?, ciphertext = ?, updated_at = ?, updated_by = ? WHERE circle_id = ? AND version = ? RETURNING version',
+  )
+    .bind(iv, ciphertext, now(), user.id, id, base)
+    .first();
   if (!r) {
     // someone else saved first: send their version back so the app can merge and retry
-    const cur = await env.DB.prepare('SELECT version, iv, ciphertext, updated_by AS updatedBy FROM circle_data WHERE circle_id = ?').bind(id).first();
+    const cur = await env.DB.prepare(
+      'SELECT version, iv, ciphertext, updated_by AS updatedBy FROM circle_data WHERE circle_id = ?',
+    )
+      .bind(id)
+      .first();
     return json({ error: 'conflict', current: cur }, 409);
   }
   return json({ version: r.version });
 }
 // ---------- document vault ----------
-const docId = d => { if (!/^[A-Za-z0-9_-]{8,40}$/.test(d)) throw new HttpError(400, 'Invalid document id'); return d; };
+const docId = d => {
+  if (!/^[A-Za-z0-9_-]{8,40}$/.test(d)) throw new HttpError(400, 'Invalid document id');
+  return d;
+};
 async function putDoc(req, id, d, user, env) {
   const { role, sections } = await memberRow(env, id, user.id);
   if (!sections.includes('docs')) throw new HttpError(403, 'You do not have access to documents');
   if (!CAN_WRITE.has(role)) throw new HttpError(403, 'View-only members cannot make changes');
   await requireConsent(env, user);
   const b = await body(req);
-  const iv = str(b.iv, 64, 'iv'), ct = str(b.ciphertext, MAX_DOC, 'document (it may be too large)');
+  const iv = str(b.iv, 64, 'iv'),
+    ct = str(b.ciphertext, MAX_DOC, 'document (it may be too large)');
   const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM docs WHERE circle_id = ? AND id != ?').bind(id, d).first();
   if (n.n >= MAX_DOCS) throw new HttpError(400, `A care circle can hold up to ${MAX_DOCS} documents`);
-  await env.DB.prepare('INSERT OR REPLACE INTO docs (circle_id, id, iv, ciphertext, size, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
-    .bind(id, d, iv, ct, ct.length, user.id, now()).run();
+  await env.DB.prepare(
+    'INSERT OR REPLACE INTO docs (circle_id, id, iv, ciphertext, size, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+  )
+    .bind(id, d, iv, ct, ct.length, user.id, now())
+    .run();
   return json({ ok: true, size: ct.length });
 }
 async function getDoc(id, d, user, env) {
-  if (!(await memberRow(env, id, user.id)).sections.includes('docs')) throw new HttpError(403, 'You do not have access to documents');
+  if (!(await memberRow(env, id, user.id)).sections.includes('docs'))
+    throw new HttpError(403, 'You do not have access to documents');
   const r = await env.DB.prepare('SELECT iv, ciphertext FROM docs WHERE circle_id = ? AND id = ?').bind(id, d).first();
   if (!r) throw new HttpError(404, 'Document not found');
   return json(r);
@@ -468,7 +804,8 @@ async function delDoc(id, d, user, env) {
 }
 
 async function deleteCircle(id, user, env) {
-  if (await membership(env, id, user.id) !== 'owner') throw new HttpError(403, 'Only the owner can delete this circle');
+  if ((await membership(env, id, user.id)) !== 'owner')
+    throw new HttpError(403, 'Only the owner can delete this circle');
   await env.DB.batch([
     env.DB.prepare('DELETE FROM circle_data WHERE circle_id = ?').bind(id),
     env.DB.prepare('DELETE FROM docs WHERE circle_id = ?').bind(id),
@@ -483,31 +820,54 @@ async function deleteCircle(id, user, env) {
 
 // ---------- members ----------
 async function changeMember(req, id, targetId, user, env) {
-  const myRole = await membership(env, id, user.id), b = await body(req);
-  if (b.sections !== undefined) { // what this person can see; their keys for removed sections are thrown away
+  const myRole = await membership(env, id, user.id),
+    b = await body(req);
+  if (b.sections !== undefined) {
+    // what this person can see; their keys for removed sections are thrown away
     if (!CAN_INVITE.has(myRole)) throw new HttpError(403, 'Only the owner or a caregiver can change access');
-    const t = await memberRow(env, id, targetId), next = parseSections(b.sections).split(',');
+    const t = await memberRow(env, id, targetId),
+      next = parseSections(b.sections).split(',');
     const gone = t.sections.filter(s => !next.includes(s));
-    await env.DB.batch([env.DB.prepare('UPDATE members SET sections = ? WHERE circle_id = ? AND user_id = ?').bind(next.join(','), id, targetId),
-      ...gone.map(s => env.DB.prepare('DELETE FROM keyring WHERE circle_id = ? AND section = ? AND device_id IN (SELECT id FROM devices WHERE user_id = ?)').bind(id, s, targetId))]);
+    await env.DB.batch([
+      env.DB.prepare('UPDATE members SET sections = ? WHERE circle_id = ? AND user_id = ?').bind(
+        next.join(','),
+        id,
+        targetId,
+      ),
+      ...gone.map(s =>
+        env.DB.prepare(
+          'DELETE FROM keyring WHERE circle_id = ? AND section = ? AND device_id IN (SELECT id FROM devices WHERE user_id = ?)',
+        ).bind(id, s, targetId),
+      ),
+    ]);
     if (b.role === undefined) return json({ ok: true, sections: next, removed: gone });
   }
   if (myRole !== 'owner') throw new HttpError(403, 'Only the owner can change roles');
   const { role } = b;
   if (!ROLES.includes(role)) throw new HttpError(400, 'Unknown role');
   if (targetId === user.id && role !== 'owner') throw new HttpError(400, 'Make someone else owner first');
-  const stmts = [env.DB.prepare('UPDATE members SET role = ? WHERE circle_id = ? AND user_id = ?').bind(role, id, targetId)];
-  if (role === 'owner') stmts.push(env.DB.prepare("UPDATE members SET role = 'caregiver' WHERE circle_id = ? AND user_id = ?").bind(id, user.id)); // one owner at a time
+  const stmts = [
+    env.DB.prepare('UPDATE members SET role = ? WHERE circle_id = ? AND user_id = ?').bind(role, id, targetId),
+  ];
+  if (role === 'owner')
+    stmts.push(
+      env.DB.prepare("UPDATE members SET role = 'caregiver' WHERE circle_id = ? AND user_id = ?").bind(id, user.id),
+    ); // one owner at a time
   await env.DB.batch(stmts);
   return json({ ok: true });
 }
 async function removeMember(id, targetId, user, env) {
   const role = await membership(env, id, user.id);
-  if (targetId === user.id && role !== 'owner') await markRotation(env, id, (await memberRow(env, id, user.id)).sections);
+  if (targetId === user.id && role !== 'owner')
+    await markRotation(env, id, (await memberRow(env, id, user.id)).sections);
   if (targetId !== user.id && role !== 'owner') throw new HttpError(403, 'Only the owner can remove people');
   if (targetId === user.id && role === 'owner') throw new HttpError(400, 'Hand over ownership before leaving');
-  await env.DB.batch([env.DB.prepare('DELETE FROM members WHERE circle_id = ? AND user_id = ?').bind(id, targetId),
-    env.DB.prepare('DELETE FROM keyring WHERE circle_id = ? AND device_id IN (SELECT id FROM devices WHERE user_id = ?)').bind(id, targetId)]);
+  await env.DB.batch([
+    env.DB.prepare('DELETE FROM members WHERE circle_id = ? AND user_id = ?').bind(id, targetId),
+    env.DB.prepare(
+      'DELETE FROM keyring WHERE circle_id = ? AND device_id IN (SELECT id FROM devices WHERE user_id = ?)',
+    ).bind(id, targetId),
+  ]);
   return json({ removed: true });
 }
 
@@ -516,12 +876,27 @@ async function createInvite(req, id, user, env) {
   const myRole = await membership(env, id, user.id);
   if (!CAN_INVITE.has(myRole)) throw new HttpError(403, 'You cannot invite people to this circle');
   const b = await body(req);
-  if (!ROLES.includes(b.role) || b.role === 'owner') throw new HttpError(400, 'Invite as caregiver, aide, viewer or recipient');
+  if (!ROLES.includes(b.role) || b.role === 'owner')
+    throw new HttpError(400, 'Invite as caregiver, aide, viewer or recipient');
   const days = Math.min(Math.max(Number(b.ttlDays) || 7, 1), 30);
-  const inviteId = randomId(12), t = now();
+  const inviteId = randomId(12),
+    t = now();
   const sections = b.sections ? parseSections(b.sections) : secList(null, b.role).join(',');
-  await env.DB.prepare('INSERT INTO invites (id, circle_id, role, wrapped_key, wrap_iv, created_by, created_at, expires_at, sections) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
-    .bind(inviteId, id, b.role, str(b.wrappedKey, 4000, 'wrappedKey'), str(b.wrapIv, 64, 'wrapIv'), user.id, t, t + days * 86400, sections).run();
+  await env.DB.prepare(
+    'INSERT INTO invites (id, circle_id, role, wrapped_key, wrap_iv, created_by, created_at, expires_at, sections) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+  )
+    .bind(
+      inviteId,
+      id,
+      b.role,
+      str(b.wrappedKey, 4000, 'wrappedKey'),
+      str(b.wrapIv, 64, 'wrapIv'),
+      user.id,
+      t,
+      t + days * 86400,
+      sections,
+    )
+    .run();
   return json({ id: inviteId, expiresAt: t + days * 86400 }, 201);
 }
 async function acceptInvite(req, inviteId, user, env) {
@@ -529,18 +904,31 @@ async function acceptInvite(req, inviteId, user, env) {
   await requireConsent(env, user);
   const inv = await env.DB.prepare('SELECT * FROM invites WHERE id = ?').bind(inviteId).first();
   if (!inv || inv.expires_at < now()) throw new HttpError(404, 'This invite has expired. Ask for a new one.');
-  if (inv.used_by && inv.used_by !== user.id) throw new HttpError(410, 'This invite was already used. Ask for a new one.');
+  if (inv.used_by && inv.used_by !== user.id)
+    throw new HttpError(410, 'This invite was already used. Ask for a new one.');
   const name = (typeof displayName === 'string' && displayName.trim()) || user.display_name || 'Helper';
   await env.DB.batch([
-    env.DB.prepare('INSERT OR IGNORE INTO members (circle_id, user_id, role, display_name, joined_at, sections) VALUES (?, ?, ?, ?, ?, ?)').bind(inv.circle_id, user.id, inv.role, name.slice(0, 80), now(), inv.sections || null),
+    env.DB.prepare(
+      'INSERT OR IGNORE INTO members (circle_id, user_id, role, display_name, joined_at, sections) VALUES (?, ?, ?, ?, ?, ?)',
+    ).bind(inv.circle_id, user.id, inv.role, name.slice(0, 80), now(), inv.sections || null),
     env.DB.prepare('UPDATE invites SET used_by = ?, used_at = ? WHERE id = ?').bind(user.id, now(), inviteId),
   ]);
   const role = await membership(env, inv.circle_id, user.id);
-  return json({ circleId: inv.circle_id, role, sections: (await memberRow(env, inv.circle_id, user.id)).sections, wrappedKey: inv.wrapped_key, wrapIv: inv.wrap_iv });
+  return json({
+    circleId: inv.circle_id,
+    role,
+    sections: (await memberRow(env, inv.circle_id, user.id)).sections,
+    wrappedKey: inv.wrapped_key,
+    wrapIv: inv.wrap_iv,
+  });
 }
 async function listInvites(id, user, env) {
   if (!CAN_INVITE.has(await membership(env, id, user.id))) throw new HttpError(403, 'Not allowed');
-  const { results } = await env.DB.prepare('SELECT id, role, created_at AS createdAt, expires_at AS expiresAt, used_at AS usedAt FROM invites WHERE circle_id = ? ORDER BY created_at DESC LIMIT 50').bind(id).all();
+  const { results } = await env.DB.prepare(
+    'SELECT id, role, created_at AS createdAt, expires_at AS expiresAt, used_at AS usedAt FROM invites WHERE circle_id = ? ORDER BY created_at DESC LIMIT 50',
+  )
+    .bind(id)
+    .all();
   return json({ invites: results });
 }
 async function revokeInvite(id, inviteId, user, env) {
@@ -557,25 +945,35 @@ async function route(req, env) {
   const at = (...parts) => parts.length === p.length && parts.every((x, i) => x === '*' || x === p[i]);
 
   if (m === 'GET' && at('health')) return json({ ok: true, app: env.APP_NAME });
-  if (m === 'GET' && at('config')) return json({
-    appName: env.APP_NAME,
-    googleClientId: list(env.GOOGLE_CLIENT_IDS)[0] || null,
-    appleClientId: list(env.APPLE_CLIENT_IDS)[0] || null,
-    devLogin: env.ALLOW_DEV_LOGIN === 'true',
-    emailLogin: emailReady(env),
-    vapidPublic: (await vapid(env)).pub,
-  });
+  if (m === 'GET' && at('config'))
+    return json({
+      appName: env.APP_NAME,
+      googleClientId: list(env.GOOGLE_CLIENT_IDS)[0] || null,
+      appleClientId: list(env.APPLE_CLIENT_IDS)[0] || null,
+      devLogin: env.ALLOW_DEV_LOGIN === 'true',
+      emailLogin: emailReady(env),
+      vapidPublic: (await vapid(env)).pub,
+    });
   if (m === 'POST' && at('auth', 'google')) return signInGoogle(req, env);
   if (m === 'POST' && at('auth', 'apple')) return signInApple(req, env);
   if (m === 'POST' && at('auth', 'email', 'start')) return emailStart(req, env);
   if (m === 'POST' && at('auth', 'email', 'verify')) return emailVerify(req, env);
   if (m === 'POST' && at('auth', 'dev')) return signInDev(req, env);
-  if (m === 'POST' && at('auth', 'signout')) return json({ ok: true }, 200, { 'set-cookie': `${COOKIE}=; Path=/; Max-Age=0` });
+  if (m === 'POST' && at('auth', 'signout'))
+    return json({ ok: true }, 200, { 'set-cookie': `${COOKIE}=; Path=/; Max-Age=0` });
 
   const user = await currentUser(req, env);
-  if (m !== 'GET' && m !== 'DELETE' && !(req.headers.get('content-type') || '').includes('application/json')) throw new HttpError(415, 'Send JSON');
+  if (m !== 'GET' && m !== 'DELETE' && !(req.headers.get('content-type') || '').includes('application/json'))
+    throw new HttpError(415, 'Send JSON');
 
-  if (at('me')) return m === 'GET' ? getMe(user, env) : m === 'PATCH' ? patchMe(req, user, env) : m === 'DELETE' ? deleteMe(user, env) : null;
+  if (at('me'))
+    return m === 'GET'
+      ? getMe(user, env)
+      : m === 'PATCH'
+        ? patchMe(req, user, env)
+        : m === 'DELETE'
+          ? deleteMe(user, env)
+          : null;
   if (m === 'POST' && at('circles')) return createCircle(req, user, env);
   if (m === 'POST' && at('push', 'subscribe')) return subscribePush(req, user, env);
   if (m === 'DELETE' && at('push', 'subscribe', '*')) return unsubscribePush(p[2], user, env);
@@ -584,23 +982,41 @@ async function route(req, env) {
   if (m === 'POST' && at('invites', '*', 'accept')) return acceptInvite(req, p[1], user, env);
   if (p[0] === 'circles' && p[1]) {
     const id = p[1];
-    if (at('circles', '*')) return m === 'GET' ? getCircle(req, id, user, env, url) : m === 'DELETE' ? deleteCircle(id, user, env) : null;
+    if (at('circles', '*'))
+      return m === 'GET' ? getCircle(req, id, user, env, url) : m === 'DELETE' ? deleteCircle(id, user, env) : null;
     if (m === 'PUT' && at('circles', '*', 'keys')) return putKeys(req, id, user, env);
     if (m === 'GET' && at('circles', '*', 'recovery-keys')) return getRecoveryKeys(id, user, env);
     if (m === 'POST' && at('circles', '*', 'rotation')) return claimRotation(id, user, env);
     if (m === 'GET' && at('circles', '*', 'push-targets')) return pushTargets(id, user, env);
     if (m === 'POST' && at('circles', '*', 'push')) return pushNotify(req, id, user, env);
     if (m === 'PUT' && at('circles', '*', 'data')) return saveCircle(req, id, user, env);
-    if (at('circles', '*', 'docs', '*')) { const d = docId(p[3]); return m === 'PUT' ? putDoc(req, id, d, user, env) : m === 'GET' ? getDoc(id, d, user, env) : m === 'DELETE' ? delDoc(id, d, user, env) : null; }
-    if (at('circles', '*', 'members', '*')) return m === 'PATCH' ? changeMember(req, id, p[3], user, env) : m === 'DELETE' ? removeMember(id, p[3], user, env) : null;
-    if (at('circles', '*', 'invites')) return m === 'POST' ? createInvite(req, id, user, env) : m === 'GET' ? listInvites(id, user, env) : null;
+    if (at('circles', '*', 'docs', '*')) {
+      const d = docId(p[3]);
+      return m === 'PUT'
+        ? putDoc(req, id, d, user, env)
+        : m === 'GET'
+          ? getDoc(id, d, user, env)
+          : m === 'DELETE'
+            ? delDoc(id, d, user, env)
+            : null;
+    }
+    if (at('circles', '*', 'members', '*'))
+      return m === 'PATCH'
+        ? changeMember(req, id, p[3], user, env)
+        : m === 'DELETE'
+          ? removeMember(id, p[3], user, env)
+          : null;
+    if (at('circles', '*', 'invites'))
+      return m === 'POST' ? createInvite(req, id, user, env) : m === 'GET' ? listInvites(id, user, env) : null;
     if (m === 'DELETE' && at('circles', '*', 'invites', '*')) return revokeInvite(id, p[3], user, env);
   }
   return null;
 }
 
 export default {
-  async scheduled(event, env, ctx) { ctx.waitUntil(sendDue(env)); },
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(sendDue(env));
+  },
   async fetch(req, env) {
     const url = new URL(req.url);
     // The front door: visitors see the home page, signed-in people go straight to the app.

@@ -16,12 +16,14 @@ export function same(a, b) {
   if (typeof a !== typeof b || a === null || b === null || typeof a !== 'object') return false;
   if (Array.isArray(a) !== Array.isArray(b)) return false;
   if (Array.isArray(a)) return a.length === b.length && a.every((x, i) => same(x, b[i]));
-  const ka = Object.keys(a).filter(k => a[k] !== undefined), kb = Object.keys(b).filter(k => b[k] !== undefined);
+  const ka = Object.keys(a).filter(k => a[k] !== undefined),
+    kb = Object.keys(b).filter(k => b[k] !== undefined);
   return ka.length === kb.length && ka.every(k => same(a[k], b[k]));
 }
 
 const isObj = v => v !== null && typeof v === 'object' && !Array.isArray(v);
-const keyOf = x => isObj(x) ? (x.id != null ? 'id:' + x.id : x.ts != null ? 'ts:' + x.ts + ':' + (x.text ?? '') : null) : null;
+const keyOf = x =>
+  isObj(x) ? (x.id != null ? 'id:' + x.id : x.ts != null ? 'ts:' + x.ts + ':' + (x.text ?? '') : null) : null;
 const keyed = arr => arr.length > 0 && arr.every(x => keyOf(x) !== null) && new Set(arr.map(keyOf)).size === arr.length;
 
 export function merge3(base, mine, theirs) {
@@ -29,17 +31,27 @@ export function merge3(base, mine, theirs) {
   if (same(theirs, base) || same(mine, theirs)) return clone(mine);
 
   if (isObj(mine) && isObj(theirs)) {
-    const b = isObj(base) ? base : {}, out = {};
+    const b = isObj(base) ? base : {},
+      out = {};
     for (const k of new Set([...Object.keys(theirs), ...Object.keys(mine)])) {
-      const inM = k in mine, inT = k in theirs, inB = k in b;
+      const inM = k in mine,
+        inT = k in theirs,
+        inB = k in b;
       if (inM && inT) out[k] = merge3(b[k], mine[k], theirs[k]);
-      else if (inM) { if (!(inB && same(mine[k], b[k]))) out[k] = clone(mine[k]); } // they deleted it, unless I changed it
-      else if (!(inB && same(theirs[k], b[k]))) out[k] = clone(theirs[k]);            // I deleted it, unless they changed it
+      else if (inM) {
+        if (!(inB && same(mine[k], b[k]))) out[k] = clone(mine[k]);
+      } // they deleted it, unless I changed it
+      else if (!(inB && same(theirs[k], b[k]))) out[k] = clone(theirs[k]); // I deleted it, unless they changed it
     }
     return out;
   }
 
-  if (Array.isArray(mine) && Array.isArray(theirs) && (keyed(mine) || mine.length === 0) && (keyed(theirs) || theirs.length === 0)) {
+  if (
+    Array.isArray(mine) &&
+    Array.isArray(theirs) &&
+    (keyed(mine) || mine.length === 0) &&
+    (keyed(theirs) || theirs.length === 0)
+  ) {
     const b = Array.isArray(base) && keyed(base) ? base : [];
     if (keyed(mine) || keyed(theirs)) return mergeList(b, mine, theirs);
   }
@@ -47,7 +59,9 @@ export function merge3(base, mine, theirs) {
 }
 
 function mergeList(base, mine, theirs) {
-  const B = new Map(base.map(x => [keyOf(x), x])), M = new Map(mine.map(x => [keyOf(x), x])), T = new Map(theirs.map(x => [keyOf(x), x]));
+  const B = new Map(base.map(x => [keyOf(x), x])),
+    M = new Map(mine.map(x => [keyOf(x), x])),
+    T = new Map(theirs.map(x => [keyOf(x), x]));
   const out = [];
   for (const t of theirs) {
     const k = keyOf(t);
@@ -63,7 +77,10 @@ function mergeList(base, mine, theirs) {
     let at = out.length;
     for (let j = i + 1; j < mine.length; j++) {
       const idx = out.findIndex(o => keyOf(o) === keyOf(mine[j]));
-      if (idx >= 0) { at = idx; break; }
+      if (idx >= 0) {
+        at = idx;
+        break;
+      }
     }
     out.splice(at, 0, clone(m));
   });

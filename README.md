@@ -16,16 +16,20 @@ The server (a Cloudflare Worker) stores who belongs to which care circle and enc
 | `public/js/api.js` | Client that keeps a circle's decrypted data in sync and merges simultaneous edits |
 | `public/home.html` | Home page for visitors at `/` (people with a session cookie get the app instead; see `src/worker.js`) |
 | `public/index.html` | The app shell. Served by the Worker it runs live (sign-in, encrypted sync); opened on its own it runs as a demo on sample data. Sign-in lives at `/signin` |
-| `public/css/app.css` | All app styles, including display settings (text size, high contrast, light/dark) |
+| `public/css/app.css` | All app styles, including display settings (text size, high contrast, light/dark). The design tokens at the top (type sizes, corners, spacing, brand colors, fonts) set the look; `npm run check` fails if a style uses a raw size instead of a token |
 | `public/js/ui/*.js` | The app's screens as plain scripts sharing one scope, loaded in order: `i18n` (language, display settings), `core` (helpers), `family` (Family mode logic and sample data), `state` (state and scheduling), `caregiver`, `child`, `recipient` (screens), `forms` (pop-up forms and dialog focus handling), `app` (render, clicks, startup) |
 | `public/js/ui/together.js` | Team plan (who's covering each day, team to-dos, shared expenses), "Since you last looked", the printable emergency sheet and doctor-visit summary, and the document vault |
 | `public/js/es.js` | Spanish: exact phrases plus patterns for sentences with names, numbers and dates |
 | `/demo` | "See how it works": the full app with sample data, nothing saved (same page, `index.html`) |
 | `public/privacy.html` | Privacy policy, served at `/privacy` |
-| `public/js/live.js` | Live mode: sign-in screens, loading and unlocking circles, saving, polling for changes, invites, team |
+| `public/js/live.js` | Live mode: sign-in screens, loading and unlocking circles, saving, polling for changes |
+| `public/js/live/` | Parts of live mode: `team.js` (care team card, invites, access, recovery codes, account deletion), `push.js` (encrypted notifications and reminders), `devices.js` (approving a new device by code), `docs.js` (document vault) |
 | `public/js/merge.js` | Three-way merge so two people editing at once both keep their changes |
 | `scripts/e2e.mjs` | API checks against a local server (18) |
 | `scripts/merge.test.mjs` | Merge checks (8) |
+| `scripts/check.mjs` | Quick checks, no server needed: no screen script declares or replaces a name another one has, styles use the design tokens, the Spanish dictionary loads and lists no phrase twice |
+| `scripts/i18n_test.py` | Opens every screen of the demo in Spanish, morning and night, and fails on any text still in English. Names and sample data that stay as typed go in `scripts/i18n-allow.txt` |
+| `.github/workflows/test.yml` | Runs all of the above on every push; on `main`, deploys only if they pass (once the Cloudflare secrets are added, see below) |
 | `scripts/browser_test.py` | Three browsers at once: caregiver, second caregiver, the person cared for, a new device, privacy page, account deletion, Call/Text buttons, demo, patient portals, Family mode, goals and achievements, deals, personalization (43) |
 
 ## How the encryption works
@@ -43,7 +47,9 @@ npm install
 cp .dev.vars.example .dev.vars   # turns on the local-testing login
 npm run dev                      # http://127.0.0.1:8787
 npm test                         # in a second terminal: API + merge checks
-python3 scripts/browser_test.py  # optional: needs `pip install playwright && playwright install chromium`
+npm run check                    # formatting, design tokens, names declared twice, Spanish dictionary
+npm run test:browser             # browser tests + Spanish coverage: needs `pip install playwright && playwright install chromium`
+npm run format                   # tidy the code (Prettier) before committing
 ```
 
 Open http://127.0.0.1:8787 and use the "Local testing: sign in as" box. Open a second browser profile (or a private window) to be a second person, and paste an invite link there.
@@ -52,7 +58,11 @@ Local dev allows `POST /api/auth/dev {"name": "Sarah"}` so you can test without 
 
 ## Deploy to Cloudflare
 
-Deploys come straight from GitHub: every push to `main` redeploys.
+Every push runs the tests on GitHub (the **Actions** tab shows the results).
+
+**Deploy only when the tests pass (recommended):** add two repository secrets in GitHub → Settings → Secrets and variables → Actions: `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` (a token made from the "Edit Cloudflare Workers" template). The workflow then deploys `main` after the checks pass. After that, turn off Cloudflare's own automatic deploy (Workers & Pages → porchlight → Settings → Build → disconnect the repository, or turn off builds for `main`) so a failing push can't go live.
+
+Until those secrets are added, Cloudflare's own build still deploys every push to `main`, as before:
 
 1. Cloudflare dashboard → **Storage & databases → D1** → Create a database named `porchlight`. Put its ID in `wrangler.toml` (`database_id`) and push.
 2. **Workers & Pages → Create → Import a repository** → connect GitHub → pick `porchlight`. Leave the deploy command as `npx wrangler deploy`.

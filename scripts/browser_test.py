@@ -108,7 +108,7 @@ with sync_playwright() as p:
     james.click("[data-tab=info]"); james.click("[data-a=docView] >> nth=0")
     ok(james.wait_for_selector("img.docimg", timeout=15000) and james.evaluate("document.querySelector('img.docimg').naturalWidth") > 100, "James opens the encrypted document Sarah uploaded")
     james.keyboard.press("Escape"); james.click("[data-tab=team]")
-    ok(wait_text(james, "Pick up prescriptions") and james.is_visible(".who"), "James sees Sarah's claimed day and to-do")
+    ok(wait_text(james, "Pick up prescriptions") and james.is_visible(".namechip"), "James sees Sarah's claimed day and to-do")
     james.click("[data-tab=info]"); james.click("[data-a=shER]")
     james.wait_for_selector("#shPrev .sheet")
     ok("Emergency information" in james.text_content("#shPrev") and "Lisinopril" in james.text_content("#shPrev"), "The emergency sheet shows medicines")

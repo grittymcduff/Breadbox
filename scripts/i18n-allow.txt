@@ -1,0 +1,25 @@
+# Text that stays as typed in Spanish mode: names, medicines and sample data.
+# Each line is removed from a text before the check, so it can sit inside a sentence.
+Margaret Doyle
+Walter Brooks
+Ava Doyle
+Margaret
+Walt
+Ava
+Sarah
+James
+Linda
+Mike
+Lisinopril
+Metformin
+Atorvastatin
+Vitamin D3
+Donepezil
+Eye drops
+Bristol Health MyChart
+CVS Pharmacy
+Pick up Metformin refill at CVS
+you@example.com
+STOP
+Earn 1 hour of video game time
+1 hour of video games on Saturday

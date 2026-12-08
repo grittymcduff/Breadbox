@@ -6,12 +6,16 @@
     "db:local": "wrangler d1 execute porchlight --local --file schema.sql",
     "db:remote": "wrangler d1 execute porchlight --remote --file schema.sql",
     "test": "node scripts/e2e.mjs && node scripts/merge.test.mjs",
-    "deploy": "wrangler deploy"
+    "deploy": "wrangler deploy",
+    "check": "node scripts/check.mjs && prettier --check .",
+    "format": "prettier --write .",
+    "test:browser": "python3 scripts/browser_test.py && python3 scripts/i18n_test.py"
   },
   "dependencies": {
     "jose": "^6.2.19"
   },
   "devDependencies": {
+    "prettier": "^3.10.2",
     "wrangler": "^4.171.0"
   },
   "type": "module",

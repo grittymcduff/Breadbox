@@ -1,0 +1,198 @@
+// The care team card: members, who sees which sections, invites, recovery codes,
+// removing people, and deleting your own account.
+// Part of the signed-in app: ../live.js passes in what it shares.
+import { DEFAULT_SECTIONS } from '../api.js';
+import { keyStore, newRecoveryKeys } from '../vault.js';
+
+export const ROLE_LABEL = {
+  owner: 'Owner',
+  caregiver: 'Caregiver',
+  aide: 'Aide',
+  viewer: 'View only',
+  recipient: 'Person cared for',
+};
+export const SECTION_LABEL = { core: 'Everyday care', care: 'Care info', docs: 'Documents', money: 'Expenses' };
+const INVITE_ROLES = [
+  ['caregiver', 'Caregiver: can change everything'],
+  ['aide', 'Aide: day-to-day care'],
+  ['viewer', 'View only'],
+  ['recipient', 'The person cared for (their simple screen)'],
+];
+
+export function createTeam(ctx) {
+  const { api, entries, PL } = ctx;
+  function teamCard(C) {
+    const e = entries.get(C.id);
+    if (!e) return '';
+    const mine = e.circle.role,
+      canInvite = mine === 'owner' || mine === 'caregiver';
+    const seeTxt = m => m.sections.map(s => t(SECTION_LABEL[s])).join(' · ');
+    return `<div class="card"><h2>Care team</h2><p class="muted" style="margin-top:-6px;font-size:var(--fs-sm)">Each person sees only the sections they have keys for. Your role: <b>${esc(ROLE_LABEL[mine] || mine)}</b>.</p>
+      ${e.circle.members
+        .map(
+          m => `<div class="ctc"><span><b>${esc(m.displayName || 'Helper')}</b> <span class="muted">${esc(m.role === 'recipient' && C.kind === 'child' ? 'Child' : ROLE_LABEL[m.role] || m.role)}</span><br><span class="muted" style="font-size:var(--fs-sm)">${esc(t('Can see: {list}', { list: seeTxt(m) }))}</span></span>
+        <span class="acts" style="margin:0">${m.userId === ctx.user.id ? '<span class="muted">You</span>' : `${canInvite && m.role !== 'owner' ? `<button class="ghost" data-l="access" data-u="${esc(m.userId)}">Change access</button>` : ''}${mine === 'owner' ? `<button class="ghost" data-l="rmMember" data-u="${esc(m.userId)}" data-n="${esc(m.displayName)}">Remove</button>` : ''}`}</span></div>`,
+        )
+        .join('')}
+      ${
+        canInvite
+          ? `<label for="tRole">Invite someone as</label><select id="tRole">${INVITE_ROLES.map(([v, l]) => [
+              v,
+              v === 'recipient' && C.kind === 'child'
+                ? `${C.name} (their own screen)`
+                : v === 'caregiver' && C.kind === 'child'
+                  ? 'Parent or guardian: can change everything'
+                  : l,
+            ])
+              .map(([v, l]) => `<option value="${v}">${esc(l)}</option>`)
+              .join('')}</select>
+      <fieldset class="split"><legend>They can see</legend><div class="chs" id="tSecs">${secBoxes(DEFAULT_SECTIONS.caregiver)}</div></fieldset>
+      <div class="acts" style="margin-top:10px"><button class="pri" data-l="invite">Create invite link</button><button class="ghost" data-l="newCode">Make a new recovery code</button></div>`
+          : ''
+      }</div>`;
+  }
+  const secBoxes = on =>
+    ['core', 'care', 'docs', 'money']
+      .map(
+        s =>
+          `<label class="chk"><input type="checkbox" name="sec" value="${s}" ${on.includes(s) ? 'checked' : ''} ${s === 'core' ? 'disabled' : ''}>${esc(t(SECTION_LABEL[s]))}</label>`,
+      )
+      .join('');
+  const pickedSections = box => [
+    'core',
+    ...[...box.querySelectorAll('[name=sec]:checked')].map(x => x.value).filter(x => x !== 'core'),
+  ];
+  document.addEventListener('change', ev => {
+    if (ev.target.id === 'tRole')
+      document.getElementById('tSecs').innerHTML = secBoxes(DEFAULT_SECTIONS[ev.target.value] || ['core']);
+  });
+  document.addEventListener('click', async ev => {
+    const b = ev.target.closest('#cgMain [data-l], #mBox [data-l]');
+    if (!b) return;
+    const C = PL.C,
+      e = entries.get(C?.id);
+    if (!e) return;
+    try {
+      if (b.dataset.l === 'invite') {
+        const role = document.getElementById('tRole').value,
+          sections = pickedSections(document.getElementById('tSecs'));
+        b.disabled = true;
+        const { link } = await api.invite(e.circle, role, location.origin, sections);
+        b.disabled = false;
+        PL.openM(`<h2>Invite link ready</h2><p>Send this to the person you're inviting, by text or email. It works once and expires in 7 days.</p>
+          <input id="invLink" readonly value="${esc(link)}" style="font-size:var(--fs-sm)"><div class="acts"><button data-a="close">Done</button><button class="pri" data-l="copy" data-t="invLink">Copy link</button></div>
+          <p class="fine">Anyone who opens this link can join ${esc(C.name)}'s care team, so only send it to them.</p>`);
+      }
+      if (b.dataset.l === 'copy') {
+        const el = document.getElementById(b.dataset.t);
+        el.select();
+        try {
+          await navigator.clipboard.writeText(el.value);
+          b.textContent = 'Copied';
+        } catch {
+          b.textContent = 'Select and copy';
+        }
+      }
+      if (b.dataset.l === 'newCode') {
+        PL.openM(
+          `<h2>Make a new recovery code?</h2><p>Porchlight doesn't keep recovery codes, so it can't show the old one again. A new code replaces it, and the old one stops working.</p><div class="acts"><button data-a="close">Cancel</button><button class="pri" data-l="newCodeOk">Make a new code</button></div>`,
+        );
+      }
+      if (b.dataset.l === 'newCodeOk') {
+        const rec = await newRecoveryKeys();
+        await e.circle.load();
+        await e.circle.putKeys(
+          ['core', 'care', 'docs', 'money'].map(s => ({ deviceId: 'recovery', pub: rec.pub, section: s })),
+          { recoveryPub: rec.pub },
+        );
+        showRecovery(C, rec.code, true);
+      }
+      if (b.dataset.l === 'access') {
+        const m = e.circle.members.find(x => x.userId === b.dataset.u);
+        if (!m) return;
+        PL.openM(`<h2>${esc(t('What can {name} see?', { name: m.displayName || 'Helper' }))}</h2><form id="fAcc"><div class="chs">${secBoxes(m.sections)}</div>
+          <p class="muted" style="font-size:var(--fs-sm)">Turning something on hands them its key right away. Turning something off gives it a new key that they don't get, so they can't open it anymore. They keep anything they already saw.</p>
+          <div class="acts"><button type="button" data-a="close">Cancel</button><button class="pri" data-l="accessOk" data-u="${esc(m.userId)}">Save</button></div></form>`);
+      }
+      if (b.dataset.l === 'accessOk') {
+        ev.preventDefault();
+        b.disabled = true;
+        b.textContent = t('Updating keys…');
+        const r = (
+          await api.raw('PATCH', `/circles/${C.id}/members/${b.dataset.u}`, {
+            sections: pickedSections(document.getElementById('fAcc')),
+          })
+        ).out;
+        if (r.removed.length) await e.circle.rotate(r.removed);
+        await e.circle.load();
+        await e.circle.fillKeys();
+        PL.closeM();
+        PL.render();
+        PL.toast(
+          t('Access updated'),
+          r.removed.length
+            ? t('{list} got a new key.', { list: r.removed.map(s => t(SECTION_LABEL[s])).join(', ') })
+            : t('Keys handed over.'),
+        );
+      }
+      if (b.dataset.l === 'rmMember') {
+        PL.openM(
+          `<h2>Remove ${esc(b.dataset.n)}?</h2><p>They'll lose access to ${esc(C.name)}'s care info in Porchlight.</p><div class="acts"><button data-a="close">Keep</button><button class="pri" data-l="rmMemberOk" data-u="${esc(b.dataset.u)}">Remove</button></div>`,
+        );
+      }
+      if (b.dataset.l === 'rmMemberOk') {
+        const had = e.circle.members.find(x => x.userId === b.dataset.u)?.sections || ['core'];
+        b.disabled = true;
+        b.textContent = t('Updating keys…');
+        await api.raw('DELETE', `/circles/${C.id}/members/${b.dataset.u}`);
+        await e.circle.rotate(had); // everything they could see gets a new key
+        PL.closeM();
+        await e.circle.refresh();
+        PL.render();
+      }
+      if (b.dataset.l === 'removeOk') {
+        if (e.circle.role === 'owner') await api.raw('DELETE', `/circles/${C.id}`);
+        else await api.raw('DELETE', `/circles/${C.id}/members/${ctx.user.id}`);
+        PL.closeM();
+        ctx.dropCircle(C.id);
+        PL.render();
+      }
+    } catch (err) {
+      b.disabled = false;
+      PL.toast('That did not work', err.message);
+    }
+  });
+
+  document.addEventListener('click', ev => {
+    const b = ev.target.closest('[data-l="deleteMe"], [data-l="deleteMeOk"]');
+    if (!b) return;
+    if (b.dataset.l === 'deleteMe') {
+      const owned = [...entries.values()].filter(e => e.circle.role === 'owner').map(e => e.local.name);
+      PL.openM(`<h2>Delete your account?</h2><p>This signs you out and removes you from every care team. It can't be undone.</p>
+        ${owned.length ? `<p>You own the care info for <b>${owned.map(esc).join(', ')}</b>. It passes to another caregiver on that team, or is deleted if there isn't one.</p>` : ''}
+        <div class="acts"><button data-a="close">Keep my account</button><button class="pri" data-l="deleteMeOk" style="background:var(--coral)">Delete my account</button></div>`);
+    } else {
+      b.disabled = true;
+      api
+        .raw('DELETE', '/me')
+        .then(async () => {
+          for (const id of entries.keys()) await keyStore.remove(id).catch(() => {});
+          await keyStore.remove('device:' + ctx.user.id).catch(() => {});
+          location.href = '/';
+        })
+        .catch(err => {
+          b.disabled = false;
+          PL.toast('Not deleted', err.message);
+        });
+    }
+  });
+
+  function showRecovery(C, code, isNew, upgrade) {
+    PL.openM(`<h2>${isNew ? `Save ${esc(C.name)}'s recovery code` : 'Recovery code'}</h2>
+      ${upgrade ? `<p><b>${esc(t('Porchlight upgraded how care info is locked: each section now has its own key, so you can choose who sees what. This is a new recovery code; the old one no longer works.'))}</b></p>` : ''}
+      <p>This is the only way to unlock ${esc(C.name)}'s care info if everyone on the team loses their devices. Write it down or keep it in a password manager. It only works for owners and caregivers on the team.</p>
+      <input id="recCode" readonly value="${esc(code)}" style="font:600 var(--fs-lg)/1.4 ui-monospace,monospace;letter-spacing:.04em">
+      <div class="acts"><button data-l="copy" data-t="recCode">Copy</button><button class="pri" data-a="close">${isNew ? "I've saved it" : 'Done'}</button></div>`);
+  }
+  return { teamCard, showRecovery };
+}
