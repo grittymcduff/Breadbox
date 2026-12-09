@@ -3712,3 +3712,27 @@ body:has(.gate.on) .tabs {
     display: block;
   }
 }
+/* Phones: a tab's alert is a small red dot on the icon's corner. It is
+   positioned over the icon, so the icon and label never move when it appears.
+   The count stays in the text for screen readers. */
+@media (max-width: 820px) {
+  .nav .tabs button {
+    position: relative;
+  }
+  #refBadge {
+    display: contents;
+  }
+  .nav .tabs button .pill {
+    position: absolute;
+    top: 5px;
+    left: calc(50% + 6px);
+    width: 10px;
+    height: 10px;
+    padding: 0;
+    border-radius: 50%;
+    font-size: 0;
+    line-height: 0;
+    overflow: hidden;
+    box-shadow: 0 0 0 2px var(--bg);
+  }
+}

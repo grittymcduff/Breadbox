@@ -61,7 +61,9 @@ function render() {
   document.getElementById('vP').setAttribute('aria-pressed', view === 'p');
   document.getElementById('vP').textContent = C.name + "'s view";
   const low = C.meds.filter(m => daysLeft(m) <= 7).length;
-  document.getElementById('refBadge').innerHTML = low ? `<span class="pill">${low}</span>` : '';
+  document.getElementById('refBadge').innerHTML = low
+    ? `<span class="pill" aria-label="${esc(t(low === 1 ? '1 refill due' : low + ' refills due'))}">${low}</span>`
+    : '';
   document.querySelectorAll('.nav [data-tab]').forEach(b => b.setAttribute('aria-current', b.dataset.tab === tab));
   navBadges();
   if (view === 'c') {
