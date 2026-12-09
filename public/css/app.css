@@ -1067,9 +1067,18 @@ label {
   align-items: baseline;
   margin-bottom: 8px;
 }
+.kgh b {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* the count stays whole and lined up on the right, never pushed off the card */
 .kgh span {
+  flex: none;
   white-space: nowrap;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
 }
 .kbar {
   height: 14px;
