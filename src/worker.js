@@ -32,6 +32,9 @@ const MAX_DOC = 1_850_000; // one encrypted document (about 1.35 MB before encry
 const MAX_DOCS = 60; // documents per circle
 const COOKIE = 'pl_session';
 const CONSENT_VERSION = '2026-12-04'; // bump when the consent wording changes
+// A parent or guardian's consent for a child's profile (COPPA). Recorded per adult: who agreed,
+// to which wording, and when. Nothing about the child is stored here.
+const CHILD_CONSENT_VERSION = '2026-12-08';
 
 // ---------- small helpers ----------
 class HttpError extends Error {
@@ -263,6 +266,7 @@ async function getMe(user, env) {
     consent: {
       health: c ? { version: c.version, agreedAt: c.agreed_at, current: c.version === CONSENT_VERSION } : null,
       version: CONSENT_VERSION,
+      childVersion: CHILD_CONSENT_VERSION,
     },
   });
 }
@@ -274,11 +278,11 @@ async function requireConsent(env, user) {
 async function patchMe(req, user, env) {
   const { displayName, consent } = await body(req);
   if (consent !== undefined) {
-    if (consent !== 'health:' + CONSENT_VERSION) throw new HttpError(400, 'Unknown consent');
-    await env.DB.prepare(
-      "INSERT OR REPLACE INTO consents (user_id, kind, version, agreed_at) VALUES (?, 'health', ?, ?)",
-    )
-      .bind(user.id, CONSENT_VERSION, now())
+    const [kind, ver] = String(consent).split(':');
+    const want = { health: CONSENT_VERSION, child: CHILD_CONSENT_VERSION }[kind];
+    if (!want || ver !== want) throw new HttpError(400, 'Unknown consent');
+    await env.DB.prepare('INSERT OR REPLACE INTO consents (user_id, kind, version, agreed_at) VALUES (?, ?, ?, ?)')
+      .bind(user.id, kind, want, now())
       .run();
     if (displayName === undefined) return json({ ok: true });
   }

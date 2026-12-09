@@ -303,6 +303,7 @@ function requestsCard() {
     .join('')}</section>`;
 }
 Object.assign(TX, {
+  guardian: () => guardianForm(),
   // Caregivers choose how much the person cared for sees (see homeLevelBar in recipient.js)
   homeLevel: b => {
     C.homeLevel = b.dataset.v;

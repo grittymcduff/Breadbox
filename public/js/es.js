@@ -533,6 +533,15 @@ window.ES_DICT = {
     'You replied': 'Respondiste',
     'Seen by {name}': 'Visto por {name}',
     Seen: 'Visto',
+    "I'm this child's parent or legal guardian. I've read the children's privacy notice and agree to Porchlight keeping what my child and I add, as it describes.":
+      'Soy el padre, la madre o el tutor legal de este niño. Leí el aviso de privacidad infantil y acepto que Porchlight guarde lo que mi hijo y yo agreguemos, como allí se describe.',
+    "Children's privacy notice": 'Aviso de privacidad infantil',
+    'A quick check about {name}': 'Una pregunta rápida sobre {name}',
+    'Porchlight keeps information about children only with a parent or guardian’s consent.':
+      'Porchlight guarda información de niños solo con el consentimiento de su padre, madre o tutor.',
+    'Please confirm you’re {name}’s parent or guardian.': 'Confirme que es el padre, la madre o el tutor de {name}.',
+    Confirm: 'Confirmar',
+    'Not now': 'Ahora no',
     Customize: 'Personalizar',
     'Big themes': 'Temas grandes',
     Classic: 'Clásico',

@@ -35,6 +35,8 @@ const T = new Date(),
 const blankInfo = () => ({ Allergies: '', Conditions: '', Insurance: '', Doctors: '', Notes: '' });
 // Family mode: a person can be an adult being cared for, or a child (kind:'child').
 const isKid = p => (p || C)?.kind === 'child';
+// Which children's privacy wording a parent agreed to (matches CHILD_CONSENT_VERSION in src/worker.js).
+const CHILD_CONSENT_VERSION = '2026-12-08';
 const kidInfo = () => ({ School: '', Teacher: '', Allergies: '', Doctor: '', Notes: '' });
 const CANNED = [
   'Just got home from school',

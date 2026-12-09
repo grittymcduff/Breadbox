@@ -568,9 +568,12 @@ export async function start(PL) {
   const team = createTeam(ctx),
     { teamCard, showRecovery } = team;
 
+  // Record that this adult gave a parent's consent for a child profile (who, which wording, when).
+  const childConsent = () => api.raw('PATCH', '/me', { consent: 'child:' + CHILD_CONSENT_VERSION });
   async function createPerson(p) {
     try {
       p.prefs = {};
+      if (p.kind === 'child') await childConsent();
       const circle = await api.createCircle(p);
       await addEntry(circle);
       setPeople();
@@ -614,6 +617,7 @@ export async function start(PL) {
     beforeRender,
     teamCard,
     createPerson,
+    childConsent: () => childConsent().catch(() => {}),
     confirmRemove,
     signOut,
     changed,

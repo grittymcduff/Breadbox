@@ -48,7 +48,7 @@ function rOverviewKid() {
     .map(e => ({ e, n: nextOcc(e, ds(addD(T, 1))) }))
     .filter(x => x.n)
     .sort((a, b) => a.n.localeCompare(b.n))[0];
-  return `${glance()}${sinceCard()}${claimsCard()}<div class="hd"><div><h1>${esc(C.name)} today</h1><p class="sub">${T.toLocaleDateString(LOC(), { weekday: 'long', month: 'long', day: 'numeric' })}</p></div>
+  return `${glance()}${LIVE && !C.guardianConsent ? `<div class="alert" style="background:var(--warnbg);color:var(--ink)"><b>${esc(t('Please confirm you’re {name}’s parent or guardian.', { name: C.name }))}</b> ${esc(t('Porchlight keeps information about children only with a parent or guardian’s consent.'))} <button class="pri" data-a="guardian">${esc(t('Confirm'))}</button></div>` : ''}${sinceCard()}${claimsCard()}<div class="hd"><div><h1>${esc(C.name)} today</h1><p class="sub">${T.toLocaleDateString(LOC(), { weekday: 'long', month: 'long', day: 'numeric' })}</p></div>
   <div class="hdacts"><button class="evb" data-a="newEvent">Add event</button><button class="pri" data-a="newChore">Add chore</button></div></div>
   ${upMsgCards()}
   ${dealCards()}

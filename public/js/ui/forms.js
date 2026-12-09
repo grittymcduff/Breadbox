@@ -235,6 +235,7 @@ function personForm() {
 <div class="two"><div><label for="nN">Name shown on their screen</label><input id="nN" required placeholder="Dad, Aunt Rose, Mr. Lee"></div><div><label for="nF">Full name</label><input id="nF"></div></div>
 <label for="nR">How you're connected (optional)</label><input id="nR" placeholder="Parent, spouse, client, neighbor…">
 <div id="nKp" hidden><label for="nPh">Your phone number</label><input id="nPh" inputmode="tel" autocomplete="tel" placeholder="So they can call or text you from their screen"></div>
+<div id="nKc" hidden class="agree"><label class="chk"><input type="checkbox" id="nGc"><span>${esc(t("I'm this child's parent or legal guardian. I've read the children's privacy notice and agree to Porchlight keeping what my child and I add, as it describes."))} <a href="/privacy#children" target="_blank" rel="noopener">${esc(t("Children's privacy notice"))}</a></span></label></div>
 <div class="acts"><button type="button" data-a="close">Cancel</button><button class="pri">Add</button></div></form>`);
   const kd = () => document.querySelector('#fP [name=nK]:checked').value === 'child';
   document.querySelectorAll('#fP [name=nK]').forEach(
@@ -249,6 +250,8 @@ function personForm() {
           ? 'Son, daughter, grandchild…'
           : 'Parent, spouse, client, neighbor…';
         document.getElementById('nKp').hidden = !k;
+        document.getElementById('nKc').hidden = !k;
+        document.getElementById('nGc').required = k;
       }),
   );
   document.getElementById('fP').onsubmit = e => {
@@ -256,6 +259,7 @@ function personForm() {
     const v = id => document.getElementById(id).value.trim();
     const p = blankPerson(v('nN'), v('nF') || v('nN'), v('nR'));
     if (kd()) {
+      p.guardianConsent = { by: S.me, at: Date.now(), version: CHILD_CONSENT_VERSION };
       kidDefaults(p);
       p.contacts.push({ name: S.me, role: 'Parent', phone: v('nPh') });
     } else p.contacts.push({ name: S.me, role: 'Caregiver', phone: '' });
@@ -334,4 +338,20 @@ function displayForm() {
     dispSet(i.name, i.value);
   };
   addLayoutChoice();
+}
+
+// A parent or guardian confirms consent for a child profile made before consent was asked.
+function guardianForm() {
+  openM(`<h2>${esc(t('A quick check about {name}', { name: C.name }))}</h2><form id="fGc">
+  <p>${esc(t('Porchlight keeps information about children only with a parent or guardian’s consent.'))}</p>
+  <div class="agree"><label class="chk"><input type="checkbox" id="gGc" required><span>${esc(t("I'm this child's parent or legal guardian. I've read the children's privacy notice and agree to Porchlight keeping what my child and I add, as it describes."))} <a href="/privacy#children" target="_blank" rel="noopener">${esc(t("Children's privacy notice"))}</a></span></label></div>
+  <div class="acts"><button type="button" data-a="close">Not now</button><button class="pri">Confirm</button></div></form>`);
+  document.getElementById('fGc').onsubmit = e => {
+    e.preventDefault();
+    C.guardianConsent = { by: S.me, at: Date.now(), version: CHILD_CONSENT_VERSION };
+    LIVE?.childConsent?.();
+    act(`${S.me} confirmed consent for ${C.name}'s profile`);
+    closeM();
+    render();
+  };
 }

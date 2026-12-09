@@ -14,7 +14,8 @@ function custRefresh(b) {
   document.querySelector('#mBox ' + sel)?.focus();
 }
 function render() {
-  if (!S && !LIVE) return; // still starting: nothing to show until the demo or the signed-in app is ready
+  if (!S && !LIVE) return;
+  if (C) pruneKidMsgs(C); // still starting: nothing to show until the demo or the signed-in app is ready
   const sk = document.getElementById('skipL');
   if (sk) sk.href = view === 'p' ? '#parent' : '#cgMain';
   rGate();

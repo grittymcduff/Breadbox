@@ -75,7 +75,7 @@ CREATE TABLE IF NOT EXISTS settings (
 -- enter (required by Connecticut and Washington consumer health data laws).
 CREATE TABLE IF NOT EXISTS consents (
   user_id     TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  kind        TEXT NOT NULL,             -- 'health'
+  kind        TEXT NOT NULL,             -- 'health', or 'child' (a parent's consent for a child profile)
   version     TEXT NOT NULL,             -- which wording they agreed to
   agreed_at   INTEGER NOT NULL,
   PRIMARY KEY (user_id, kind)

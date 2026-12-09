@@ -205,6 +205,13 @@ with sync_playwright() as p:
     fam.click("#cgMain [data-a=ackUp] >> nth=0"); fam.click("#vP")
     ok("Seen by" in fam.inner_text(".sentlist"), "Once a grown-up reads it, the child sees Seen by (name)")
     fam.click("#vC"); fam.click("[data-tab=overview]")
+    # adding a child needs a parent's consent
+    fam.click("#vC"); fam.evaluate("() => personForm()"); fam.check("#fP [name=nK][value=child]"); fam.fill("#nN", "Max")
+    fam.click("#fP .pri"); fam.wait_for_timeout(300)
+    ok(fam.is_visible("#fP") and fam.is_visible("#nGc"), "A child can't be added until the parent confirms consent")
+    fam.check("#nGc"); fam.click("#fP .pri"); fam.wait_for_timeout(400)
+    ok(fam.evaluate("() => C.name === 'Max' && C.guardianConsent?.version === CHILD_CONSENT_VERSION"), "The parent's consent is recorded with the child's profile")
+    fam.evaluate("() => { S.people = S.people.filter(p => p.name !== 'Max'); S.cur = S.people.find(p => p.kind === 'child').id; C = S.people.find(p => p.id === S.cur); render(); }")
     # goals, check-ins, achievements, themes
     fam.click("#vP"); before = fam.inner_text(".streak"); fam.click("[data-a=checkIn]")
     ok(wait_text(fam, "Checked in today") and fam.inner_text(".streak") != before, "Checking in grows the child's streak")

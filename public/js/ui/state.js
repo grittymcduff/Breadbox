@@ -64,6 +64,14 @@ const save = () => {
     localStorage.setItem('pl-v2', JSON.stringify(S));
   } catch (e) {}
 };
+// Children's messages are kept for 90 days, then removed automatically (see the
+// children's privacy notice and docs/data-retention.md).
+const KID_MSG_DAYS = 90;
+function pruneKidMsgs(p) {
+  if (!isKid(p) || !p.msgs?.length) return;
+  const cut = Date.now() - KID_MSG_DAYS * 864e5;
+  if (p.msgs.some(m => m.ts < cut)) p.msgs = p.msgs.filter(m => m.ts >= cut);
+}
 // Activity log; "by" records who did it so others see it in "Since you last looked".
 const act = t => {
   const by = t.startsWith(C.name + ' ') || t.startsWith(C.name + ':') ? C.name : S.me,

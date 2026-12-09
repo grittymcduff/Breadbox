@@ -58,6 +58,15 @@ const agree = async a => {
 };
 await agree(fresh);
 ok((await fresh.me()).consent.health?.current === true, 'Consent is recorded with its wording version and time');
+{
+  const cv = (await fresh.me()).consent.childVersion;
+  ok(
+    await expectError(fresh.raw('PATCH', '/me', { consent: 'child:1999-01-01' }), 400),
+    "Outdated children's notice wording is rejected",
+  );
+  await fresh.raw('PATCH', '/me', { consent: 'child:' + cv });
+  ok(!!cv, "A parent's consent for a child profile is recorded with its notice version");
+}
 await fresh.raw('DELETE', '/me');
 for (const a of [sarah, james, linda]) await agree(a);
 
