@@ -98,8 +98,18 @@ document.querySelector('.nav').onclick = e => {
   if (b) {
     tab = b.dataset.tab;
     render();
+    toTabTop();
   }
 };
+// After picking a tab, start at the top of it (with focus there for keyboard and screen readers).
+function toTabTop() {
+  window.scrollTo({ top: 0, behavior: 'instant' });
+  const m = document.getElementById('cgMain');
+  if (m) {
+    m.setAttribute('tabindex', '-1');
+    m.focus({ preventScroll: true });
+  }
+}
 mod.onclick = e => {
   if (e.target === mod) closeM();
 };
@@ -395,6 +405,10 @@ document.addEventListener('click', e => {
       sendUp(b.dataset.t);
       toast('Sent', 'Your family will see it.');
       render();
+      // keep focus on the same button, now showing Sent, and give it a little pop
+      const nb = [...document.querySelectorAll('#parent [data-a=kidSend]')].find(x => x.dataset.t === b.dataset.t);
+      nb?.focus();
+      nb?.classList.add('pop');
     },
     kidReply: () => {
       const m = C.msgs.find(x => x.id === id);
@@ -405,7 +419,10 @@ document.addEventListener('click', e => {
     },
     ackUp: () => {
       const m = C.msgs.find(x => x.id === id);
-      if (m) m.ack = true;
+      if (m) {
+        m.ack = true;
+        m.seenBy = S.me; // the child sees "Seen by (name)"
+      }
       render();
     },
     addCanned: () => {

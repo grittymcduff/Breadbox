@@ -167,6 +167,7 @@ Object.assign(TX, {
     tab = b.dataset.t;
     closeM();
     render();
+    toTabTop();
     document.getElementById('cgMain')?.focus();
   },
   tabOrder: () => tabOrderForm(),

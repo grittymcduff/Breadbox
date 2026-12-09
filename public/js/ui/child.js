@@ -49,7 +49,12 @@ function rKid() {
     )
     .join('')}
   <div class="pcard kidsend"><h2>Send a message</h2><p class="muted" style="margin:-4px 0 12px;font-size:.85em">Tap one and it goes straight to your family.</p>
-    <div class="kq big2">${C.canned.map(q => `<button data-a="kidSend" data-t="${esc(q)}">${esc(q)}</button>`).join('')}</div></div>
+    <div class="kq big2">${C.canned
+      .map(q => {
+        const s = justSent(q);
+        return `<button data-a="kidSend" data-t="${esc(q)}"${s ? ' class="sent"' : ''}>${esc(q)}${s ? `<span class="sentmark"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>${esc(t('Sent {time}', { time: kidTime(s.ts) }))}</span>` : ''}</button>`;
+      })
+      .join('')}</div>${sentList()}</div>
   ${hero && ch.some(x => !choreDone(today, x.id)) ? `<div class="heroalert" role="status"><b>${esc(t('Hero needed nearby!'))}</b> ${esc(t('{n} missions left today', { n: ch.filter(x => !choreDone(today, x.id)).length }))}</div>` : ''}
   <div class="pcard"><h2>${hero ? esc(t('Missions today')) : 'My chores today'}</h2>${ch.length ? '' : '<p class="muted">No chores today. Nice!</p>'}${ch
     .map(c => {
@@ -162,6 +167,26 @@ function dealCards() {
     <span class="hdacts"><button class="pri" data-a="dealAccept" data-id="${esc(p.id)}">Accept</button><button data-a="dealCounter" data-id="${esc(p.id)}">Counter</button><button class="ghost" data-a="dealDecline" data-id="${esc(p.id)}">Decline</button></span></div>`;
     })
     .join('');
+}
+// "Did it send?" A button shows Sent for 10 minutes after it's tapped, and the last few
+// messages are listed with Sent, or Seen by (name) once a grown-up has read them.
+const kidTime = ts => {
+  const d = new Date(ts),
+    tm = fmtT(pad(d.getHours()) + ':' + pad(d.getMinutes()));
+  return ds(d) === today ? tm : dayLbl(ds(d)) + ' ' + tm;
+};
+function justSent(text) {
+  return C.msgs.find(m => fromKid(m) && !m.re && m.text === text && Date.now() - m.ts < 10 * 60e3);
+}
+function sentList() {
+  const mine = C.msgs.filter(m => fromKid(m) && Date.now() - m.ts < 24 * 3600e3).slice(0, 3);
+  if (!mine.length) return '';
+  return `<div class="sentlist" aria-live="polite"><h3 class="kh3">${esc(t('Sent'))}</h3>${mine
+    .map(
+      m =>
+        `<div class="sentrow"><span><b>${m.re ? esc(t('You replied')) + ' ' : ''}"${esc(m.text)}"</b> <span class="muted">${kidTime(m.ts)}</span></span><span class="sst ${m.ack ? 'seen' : ''}">${m.ack ? `<svg width="18" height="18" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M2 12l5 5 9-10M12 17l1 0 9-10"></path></svg>${esc(m.seenBy ? t('Seen by {name}', { name: m.seenBy }) : t('Seen'))}` : `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>${esc(t('Sent'))}`}</span></div>`,
+    )
+    .join('')}</div>`;
 }
 function sendUp(text, re) {
   C.msgs.unshift({ id: uid(), from: C.name, text, ts: Date.now(), ack: false, dir: 'up', ...(re ? { re } : {}) });
