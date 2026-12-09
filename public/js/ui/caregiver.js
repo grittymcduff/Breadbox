@@ -201,6 +201,33 @@ ${C.chores.length ? `<p class="muted" style="font-size:var(--fs-sm);margin:12px 
     render();
   };
 }
+// Missed doses, heads-ups and refills each sit in one grouped card, so a busy
+// day reads as three short lists instead of a wall of separate alerts.
+function missCard(miss) {
+  if (!miss.length) return '';
+  if (miss.length === 1) {
+    const x = miss[0];
+    return `<div class="alert"><b>${esc(x.m.name)} ${fmtT(x.t)} not marked taken.</b><div class="acts"><button class="ghost" data-a="nudge" data-k="${x.k}">Send ${esc(C.name)} a reminder</button></div></div>`;
+  }
+  return `<section class="alert grp" aria-labelledby="missH"><h2 id="missH">${t('{n} doses not marked taken', { n: miss.length })}</h2>
+  <ul class="glist">${miss.map(x => `<li><span>${esc(x.m.name)}</span><time>${fmtT(x.t)}</time></li>`).join('')}</ul>
+  <div class="acts"><button class="ghost" data-a="nudge" data-k="all">Send ${esc(C.name)} one reminder</button></div></section>`;
+}
+function headsCard() {
+  const hs = headsUps();
+  if (!hs.length) return '';
+  return `<section class="heads grp" aria-labelledby="headsH"><h2 id="headsH">${t('Coming up')}</h2>${hs
+    .map(
+      ({ e, n, dt }) =>
+        `<div class="hitem"><p><span class="etag">${esc(EV[e.type]?.label || 'Event')}</span><b>${esc(e.title)}</b> is ${inTxt(dt)} (${esc(dayLbl(n))}). ${esc(e.task)}${EV[e.type]?.mail ? ` <b>Mail by ${esc(dayLbl(mailBy(n)))}.</b>` : ''}</p><button class="ghost" data-a="evDone" data-id="${e.id}" data-n="${n}">Mark handled</button></div>`,
+    )
+    .join('')}</section>`;
+}
+function lowCard(low) {
+  if (!low.length) return '';
+  return `<section class="alert grp low" aria-labelledby="lowH"><h2 id="lowH">${t('Time to request a refill')}</h2>
+  <ul class="glist">${low.map(m => `<li><span>${esc(m.name)}</span><time>${t('about {n} days left', { n: daysLeft(m) })}</time></li>`).join('')}</ul></section>`;
+}
 function rOverview() {
   if (isKid()) return rOverviewKid();
   const d = doses(today),
@@ -213,14 +240,8 @@ function rOverview() {
   return `${glance()}<div class="hd"><div><h1>${esc(C.name)} today</h1><p class="sub">${T.toLocaleDateString(LOC(), { weekday: 'long', month: 'long', day: 'numeric' })}</p></div>
   <div class="hdacts"><button class="evb" data-a="newEvent">Add event</button><button class="pri" data-a="newAppt">Add appointment</button></div></div>
   ${nextCard(d)}${sinceCard()}${claimsCard()}
-  ${miss.map(x => `<div class="alert"><b>${esc(x.m.name)} ${fmtT(x.t)} not marked taken.</b> <button class="ghost" data-a="nudge" data-k="${x.k}">Send ${esc(C.name)} a reminder</button></div>`).join('')}
-  ${headsUps()
-    .map(
-      ({ e, n, dt }) =>
-        `<div class="heads"><span><span class="etag">${esc(EV[e.type]?.label || 'Event')}</span><b>${esc(e.title)}</b> is ${inTxt(dt)} (${esc(dayLbl(n))}). ${esc(e.task)}${EV[e.type]?.mail ? ` <b>Mail by ${esc(dayLbl(mailBy(n)))}.</b>` : ''}</span><button class="ghost" data-a="evDone" data-id="${e.id}" data-n="${n}">Mark handled</button></div>`,
-    )
-    .join('')}
-  ${low.map(m => `<div class="alert"><b>${esc(m.name)}</b>: about ${daysLeft(m)} days left. Time to request a refill.</div>`).join('')}
+  ${missCard(miss)}
+  ${headsCard()}${lowCard(low)}
   <div class="grid">
    <div class="card kpi"><b>${tk} of ${d.length}</b><span>doses taken today</span></div>
    <div class="card kpi"><b>${up[0] ? esc(dayLbl(up[0].date)) : 'None'}</b><span>${up[0] ? esc(up[0].title) + ' · ' + fmtT(up[0].time) : 'no upcoming appointments'}</span></div>
@@ -244,7 +265,7 @@ function rOverviewSimple(d, miss) {
   const ask = teamFlags()[0];
   return `<div class="hd"><div><h1>${esc(C.name)} today</h1><p class="sub">${T.toLocaleDateString(LOC(), { weekday: 'long', month: 'long', day: 'numeric' })}</p></div></div>
   ${nextCard(d)}${requestsCard()}
-  ${miss.map(x => `<div class="alert"><b>${esc(x.m.name)} ${fmtT(x.t)} not marked taken.</b> <button class="ghost" data-a="nudge" data-k="${x.k}">Send ${esc(C.name)} a reminder</button></div>`).join('')}
+  ${missCard(miss)}
   <section class="card" aria-labelledby="tdH" style="margin-bottom:18px"><h2 id="tdH">Today</h2>${items.length ? '' : `<p class="muted">${esc(t('Nothing planned today.'))}</p>`}
   ${items
     .map(({ time, x, a }) =>

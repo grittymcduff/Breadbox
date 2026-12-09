@@ -252,6 +252,15 @@ document.addEventListener('click', e => {
       render();
     },
     nudge: () => {
+      if (b.dataset.k === 'all') {
+        const list = doses(today)
+          .filter(x => x.st === 'bad')
+          .map(x => `${x.m.name} (${fmtT(x.t)})`);
+        sendMsg(`Did you take your ${list.join(', ')}? If so, tap "I took it" for each one.`);
+        toast('Sent to ' + C.name, 'One reminder for all of them');
+        render();
+        return;
+      }
       const [mid, t] = b.dataset.k.split('@'),
         m = C.meds.find(x => x.id === mid);
       sendMsg(`Did you take your ${m.name} (${fmtT(t)})? If so, tap "I took it".`);

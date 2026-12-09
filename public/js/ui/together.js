@@ -365,14 +365,17 @@ function coverCard() {
       (a.k || '9').localeCompare(b.k || '9') ||
       (a.time || '').localeCompare(b.time || ''),
   );
-  return `<section class="card" aria-labelledby="clH" style="margin-bottom:18px"><div class="sinceh"><h2 id="clH">Who's on what</h2><button class="ghost" data-a="openTeam">Open Team plan</button></div>
-  <ul class="feed">${rows
+  return `<section class="card" aria-labelledby="clH" style="margin-bottom:18px"><h2 id="clH">Who's on what</h2>
+  <ul class="clist">${rows
     .slice(0, 8)
     .map(
       r =>
-        `<li><span><span class="namechip">${esc(r.who === S.me ? t('You') : r.who)}</span> ${esc(t(r.what))}</span><time>${r.k ? esc(dayLbl(r.k)) : t('No date')}${r.time ? ' · ' + fmtT(r.time) : ''}</time></li>`,
+        `<li><span class="namechip">${esc(r.who === S.me ? t('You') : r.who)}</span><span class="clw"><span>${esc(t(r.what))}</span><time>${r.k ? esc(dayLbl(r.k)) : t('No date')}${r.time ? ' · ' + fmtT(r.time) : ''}</time></span></li>`,
     )
-    .join('')}</ul></section>`;
+    .join('')}</ul>${
+    /* the "Needs a hand" card above already has this button; don't show it twice */
+    teamFlags().length ? '' : '<div class="acts"><button class="ghost" data-a="openTeam">Open Team plan</button></div>'
+  }</section>`;
 }
 // "Today"/"Tomorrow" read better in lower case inside a sentence.
 const dayIn = k => (k === today ? t('today') : k === ds(addD(T, 1)) ? t('tomorrow') : dayLbl(k));

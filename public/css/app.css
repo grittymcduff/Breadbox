@@ -3600,3 +3600,115 @@ body:has(.gate.on) .tabs {
   color: var(--ink);
   text-decoration: underline;
 }
+
+/* ---------- grouped notices and roomier phone layout ---------- */
+/* Several missed doses, heads-ups or refills share one card with a short list. */
+.grp h2 {
+  font: 700 var(--fs-base) var(--font-body);
+  margin: 0 0 8px;
+}
+.grp .acts {
+  margin-top: 12px;
+}
+.alert .acts {
+  margin-top: 10px;
+}
+.glist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.glist li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  border-top: 1px solid light-dark(rgba(0, 0, 0, 0.08), rgba(255, 255, 255, 0.08));
+}
+.glist li:first-child {
+  border-top: 0;
+}
+.glist time {
+  white-space: nowrap;
+  color: var(--mute);
+  font-variant-numeric: tabular-nums;
+}
+.heads.grp {
+  display: block;
+}
+.hitem {
+  padding: 10px 0;
+  border-top: 1px solid light-dark(rgba(0, 0, 0, 0.08), rgba(255, 255, 255, 0.08));
+}
+.hitem:first-of-type {
+  border-top: 0;
+  padding-top: 0;
+}
+.hitem p {
+  margin: 0 0 8px;
+}
+.hitem:last-child {
+  padding-bottom: 0;
+}
+.alert,
+.heads {
+  margin-bottom: 14px;
+}
+/* Who's on what: the name chip on the left, the job and its date stacked beside it */
+.clist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.clist li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.clist li:last-child {
+  border-bottom: 0;
+}
+.clist .namechip {
+  margin: 0;
+}
+.clw {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.clw time {
+  color: var(--mute);
+  font-size: var(--fs-sm);
+}
+.clist + .acts {
+  margin-top: 12px;
+}
+/* Small phones: a smaller time column so medicine names get the room */
+@media (max-width: 420px) {
+  .row {
+    grid-template-columns: 62px minmax(0, 1fr) auto;
+    gap: 10px;
+  }
+  .row .t {
+    font-size: var(--fs-md);
+  }
+  .card {
+    padding: 16px;
+  }
+  /* activity: the time sits under the line instead of squeezing beside it */
+  .feed li {
+    flex-direction: column;
+    gap: 2px;
+  }
+}
+/* Phones: a medicine's name on one line, its dose on the next */
+@media (max-width: 600px) {
+  .row > span > b {
+    display: block;
+  }
+}
