@@ -542,6 +542,8 @@ window.ES_DICT = {
     'Please confirm you’re {name}’s parent or guardian.': 'Confirme que es el padre, la madre o el tutor de {name}.',
     Confirm: 'Confirmar',
     'Not now': 'Ahora no',
+    'Home page': 'Página principal',
+    'Back to home page': 'Volver a la página principal',
     Customize: 'Personalizar',
     'Big themes': 'Temas grandes',
     Classic: 'Clásico',

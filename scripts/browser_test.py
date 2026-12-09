@@ -258,6 +258,9 @@ with sync_playwright() as p:
     # --- Call/Text buttons: phones only ---
     pctx = b.new_context(**p.devices["iPhone 13"]); ph = pctx.new_page(); ph.on("pageerror", lambda e: errors.append(f"phone: {e}"))
     ph.goto(demo_url); ph.wait_for_timeout(3200); ph.click("[data-a=sso][data-p=Google]"); ph.click("[data-a=gPick] >> nth=0"); ph.click("#vP")
+    so = b.new_page(viewport={"width": 390, "height": 844}); so.goto(BASE + "/signin"); so.wait_for_timeout(1200)
+    ok(not so.is_visible(".tabs") and so.get_attribute(".gback", "href") == "/", "On a phone, the sign-in screen has no tab bar and links back to the home page")
+    so.close()
     ph.click("#vC"); ph.mouse.wheel(0, 3000); ph.wait_for_timeout(300); ph.click(".tabs [data-tab=calendar]"); ph.wait_for_timeout(300)
     ok(ph.evaluate("() => window.scrollY") == 0, "Picking a tab on a phone starts at the top of it")
     ph.click("#vP")

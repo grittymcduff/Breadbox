@@ -332,8 +332,10 @@ export async function start(PL) {
     if (key === gateKey) return; // don't wipe what someone is typing
     gateKey = key;
     gBox.innerHTML =
+      // signed out: a way back to the home page (with a session cookie, / opens the app instead)
+      (step === 'signin' ? `<a class="gback" href="/">← ${esc(t('Back to home page'))}</a>` : '') +
       gateHtml() +
-      `<p class="fine" style="text-align:center;margin-top:20px"><a href="/privacy" style="color:inherit">Privacy policy</a> · <button type="button" class="linkb" data-l="lang" data-noi18n lang="${LANG === 'es' ? 'en' : 'es'}">${LANG === 'es' ? 'English' : 'Español'}</button></p>`;
+      `<p class="fine" style="text-align:center;margin-top:20px">${step === 'signin' ? `<a href="/" style="color:inherit">${esc(t('Home page'))}</a> · ` : ''}<a href="/privacy" style="color:inherit">Privacy policy</a> · <button type="button" class="linkb" data-l="lang" data-noi18n lang="${LANG === 'es' ? 'en' : 'es'}">${LANG === 'es' ? 'English' : 'Español'}</button></p>`;
     if (step === 'signin' && cfg.googleClientId) mountGoogle();
   }
 

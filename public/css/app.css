@@ -3573,3 +3573,21 @@ td button.stb {
     animation: none;
   }
 }
+
+/* The sign-in screen covers the app: no tab bar behind or on top of it */
+body:has(.gate.on) .tabs {
+  display: none !important;
+}
+.gback {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: -8px 0 8px;
+  color: var(--mute);
+  font-weight: 700;
+  text-decoration: none;
+}
+.gback:hover {
+  color: var(--ink);
+  text-decoration: underline;
+}
