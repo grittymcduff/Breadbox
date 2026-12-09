@@ -462,6 +462,7 @@ function visitHTML(a, p = C) {
       return r ? t('{ok} of {due} doses marked taken', r) : '—';
     }),
   )}
+  ${shSec(t('Recent readings'), readingsHTML(p))}
   ${shSec(t('Questions to ask'), qs.length ? `<ol>${qs.map(q => `<li>${esc(q)}</li>`).join('')}</ol>` : `<p class="shsmall">${t('Add questions in the appointment before you print.')}</p>`)}
   ${shSec(t('Recent updates from the care team'), recent.length ? `<ul>${recent.map(x => `<li>${esc(x.text)} <span class="shsmall">(${fmtStamp(x.ts)})</span></li>`).join('')}</ul>` : '')}
   ${shSec(t('Notes from the visit'), '<div class="shlines"></div>')}
@@ -471,9 +472,10 @@ function openSheet(kind, apptId) {
   const up = upcoming(),
     a = apptId ? C.appts.find(x => x.id === apptId) : up.find(x => MEDICAL.test(x.title)) || up[0];
   const er = kind === 'er',
-    html = er ? emergencyHTML() : visitHTML(a);
-  openM(`<h2>${er ? 'Emergency sheet' : 'Doctor visit summary'}</h2><p class="muted" style="margin-top:-4px">${er ? 'A one-page summary for the fridge, glove box or wallet, or to hand to paramedics.' : 'Bring it to the appointment, or show it on your phone.'} Made on this device; nothing is uploaded.</p>
-  ${!er && a ? `<label for="shQ">Questions to ask (one per line)</label><textarea id="shQ" rows="3" data-appt="${a.id}" placeholder="Is the new dose working?">${esc(a.questions || '')}</textarea>` : ''}
+    ml = kind === 'meds',
+    html = er ? emergencyHTML() : ml ? medListHTML() : visitHTML(a);
+  openM(`<h2>${er ? 'Emergency sheet' : ml ? 'Medicine and allergy list' : 'Doctor visit summary'}</h2><p class="muted" style="margin-top:-4px">${er ? 'A one-page summary for the fridge, glove box or wallet, or to hand to paramedics.' : ml ? 'For appointments, the pharmacy and hospital visits. Fold it into a wallet or bag.' : 'Bring it to the appointment, or show it on your phone.'} Made on this device; nothing is uploaded.</p>
+  ${!er && !ml && a ? `<label for="shQ">Questions to ask (one per line)</label><textarea id="shQ" rows="3" data-appt="${a.id}" placeholder="Is the new dose working?">${esc(a.questions || '')}</textarea>` : ''}
   <div class="sheetprev" id="shPrev" tabindex="0" role="region" aria-label="${esc(t('Preview'))}">${html}</div>
   <div class="acts"><button type="button" data-a="close">Close</button><button class="pri" data-a="shPrint" data-k="${kind}" data-id="${a?.id || ''}">Print or save as PDF</button></div>`);
 }
@@ -914,7 +916,7 @@ const TX = {
   shVisit: b => openSheet('visit', b.dataset.id),
   shPrint: b => {
     const a = b.dataset.id && C.appts.find(x => x.id === b.dataset.id);
-    printSheet(b.dataset.k === 'er' ? emergencyHTML() : visitHTML(a || null));
+    printSheet(b.dataset.k === 'er' ? emergencyHTML() : b.dataset.k === 'meds' ? medListHTML() : visitHTML(a || null));
   },
   docView: b => {
     const d = C.docs.find(x => x.id === b.dataset.id);

@@ -2,7 +2,7 @@
 //
 // Each person cared for ("circle") has sections, each with its own key:
 //   core  - calendar, medicines, messages, team plan (everyone on the team)
-//   care  - care info: health details, contacts, patient portals
+//   care  - care info: health details, contacts, patient portals, health readings
 //   docs  - the document vault
 //   money - shared expenses
 // Each device has its own key pair. Section keys reach a device wrapped for that
@@ -40,7 +40,7 @@ export class ApiError extends Error {
 }
 
 // Which fields of a person's data live in which section. Everything else is core.
-export const SECTION_FIELDS = { care: ['info', 'contacts', 'portals'], docs: ['docs'], money: ['expenses'] };
+export const SECTION_FIELDS = { care: ['info', 'contacts', 'portals', 'vitals'], docs: ['docs'], money: ['expenses'] };
 export const sectionOf = f => Object.keys(SECTION_FIELDS).find(s => SECTION_FIELDS[s].includes(f)) || 'core';
 export const DEFAULT_SECTIONS = {
   owner: SECTIONS,

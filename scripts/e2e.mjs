@@ -75,6 +75,7 @@ const circle = await sarah.createCircle({
   meds: [{ name: 'Lisinopril', times: ['08:00'] }],
   log: {},
   info: { Allergies: 'Penicillin' },
+  vitals: [{ id: 'v1', kind: 'bp', a: 132, b: 84, ts: 1 }],
   expenses: [{ what: 'Copay', cents: 3000 }],
   docs: [],
 });
@@ -146,8 +147,12 @@ ok(
 
 // Each section has its own key: a viewer sees everyday care but not health details, documents or expenses
 ok(
-  lc.data.meds?.length === 2 && lc.data.info === undefined && lc.data.expenses === undefined && !lc.can('care'),
-  'A viewer gets everyday care only, not care info or expenses',
+  lc.data.meds?.length === 2 &&
+    lc.data.info === undefined &&
+    lc.data.vitals === undefined &&
+    lc.data.expenses === undefined &&
+    !lc.can('care'),
+  'A viewer gets everyday care only, not care info, health readings or expenses',
 );
 const lindaId = lc.members.find(m => m.displayName === 'Linda').userId,
   jamesId0 = lc.members.find(m => m.displayName === 'James').userId;

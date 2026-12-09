@@ -317,6 +317,7 @@ const blankPerson = (name, full, rel) => ({
   rel,
   alerts: defAlerts(),
   portals: [],
+  vitals: [],
   meds: [],
   log: {},
   appts: [],
@@ -467,6 +468,32 @@ function sample() {
         ack: false,
       },
       { id: 'g2', from: 'James', text: 'Great talking to you last night.', ts: Date.now() - h * 20, ack: true },
+    ],
+    // A couple of weeks of readings, as a family managing blood pressure and diabetes might log them.
+    vitals: [
+      ...[138, 134, 141, 131, 136, 129, 133, 127, 135, 130].map((a, i) => ({
+        id: 'vb' + i,
+        kind: 'bp',
+        a,
+        b: [86, 84, 88, 80, 85, 79, 83, 78, 84, 81][i],
+        ts: Date.now() - (i * 1.4 + 0.6) * 24 * h,
+        by: i % 3 ? 'Margaret' : 'Sarah',
+      })),
+      ...[124, 131, 118, 127, 122, 135, 119].map((a, i) => ({
+        id: 'vs' + i,
+        kind: 'sugar',
+        a,
+        when: 'Fasting',
+        ts: Date.now() - (i * 2 + 0.7) * 24 * h,
+        by: 'Margaret',
+      })),
+      ...[161.2, 161.8, 162.4].map((a, i) => ({
+        id: 'vw' + i,
+        kind: 'weight',
+        a,
+        ts: Date.now() - (i * 7 + 1) * 24 * h,
+        by: 'Sarah',
+      })),
     ],
     portals: [
       {

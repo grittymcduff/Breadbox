@@ -363,7 +363,8 @@ const apptRow =
   a => `<div class="msg"><b>${fmtT(a.time)} · ${esc(a.title)}</b><br><span class="muted">${esc(a.place)}</span>${a.notes ? `<br>${esc(a.notes)}` : ''}<div class="tags"><span class="tag">Reminder ${remTxt(a.remind)}</span></div>
 <div class="acts" style="margin-top:8px"><button data-a="editAppt" data-id="${a.id}">Edit</button><button data-a="remindNow" data-id="${a.id}">Remind ${esc(C.name)} now</button><button data-a="shVisit" data-id="${a.id}">Visit summary</button><button class="ghost" data-a="delAppt" data-id="${a.id}">Delete</button></div></div>`;
 function rMeds() {
-  return `<div class="hd"><div><h1>Medications</h1><p class="sub">Schedules show on ${esc(C.name)}'s screen as simple "I took it" buttons.</p></div><button class="pri" data-a="newMed">Add medication</button></div>
+  return `<div class="hd"><div><h1>Medications</h1><p class="sub">Schedules show on ${esc(C.name)}'s screen as simple "I took it" buttons.</p></div><div class="hdacts">${canSee('care') ? '<button data-a="shMeds">Print medicine list</button>' : ''}<button class="pri" data-a="newMed">Add medication</button></div></div>
+  ${allergyCard()}
   ${C.meds.length ? '' : '<div class="card" style="margin-bottom:18px"><p class="muted" style="margin:0">No medications yet. Add one and it shows up on their screen right away.</p></div>'}<div class="grid">${C.meds
     .map(m => {
       const dl = daysLeft(m),
@@ -394,7 +395,8 @@ function rMeds() {
     })
     .join('')}</table></div>
   <div class="key" aria-label="${esc(t('Key'))}"><span><span class="st s-ok" aria-hidden="true">✓</span> Taken</span><span><span class="st s-bad" aria-hidden="true">✕</span> Missed or not taken</span><span><span class="st s-due" aria-hidden="true">!</span> Due now</span><span><span class="st s-up" aria-hidden="true">·</span> Later</span></div>
-  <p class="muted" style="font-size:var(--fs-sm);margin-bottom:0">Tap any dose to mark it taken or not taken, for example if ${esc(C.name)} took it but forgot to tap the button.${LIVE ? '' : ' Earlier days in this sample have no records, so they show as missed.'}</p></div>`;
+  <p class="muted" style="font-size:var(--fs-sm);margin-bottom:0">Tap any dose to mark it taken or not taken, for example if ${esc(C.name)} took it but forgot to tap the button.${LIVE ? '' : ' Earlier days in this sample have no records, so they show as missed.'}</p></div>
+  <div style="margin-top:18px">${healthCard()}</div>`;
 }
 function rMsgs() {
   const kid = isKid(),

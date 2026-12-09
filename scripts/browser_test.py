@@ -114,6 +114,20 @@ with sync_playwright() as p:
     ok("Emergency information" in james.text_content("#shPrev") and "Lisinopril" in james.text_content("#shPrev"), "The emergency sheet shows medicines")
     james.keyboard.press("Escape")
 
+    # --- health log and the printable medicine list ---
+    james.click("[data-tab=meds]"); james.wait_for_selector("#vK")
+    james.fill("#vA", "1320"); james.fill("#vB", "84"); james.click("[data-a=vAdd]")
+    ok(wait_text(james, "Enter both numbers"), "A mistyped blood pressure is caught before saving")
+    james.fill("#vA", "132"); james.click("[data-a=vAdd]")
+    ok(wait_text(james, "132/84"), "James logs a blood pressure reading")
+    ok(james.evaluate("C.activity.some(a => /added a health reading$/.test(a.text) && !/132/.test(a.text))"), "The activity feed says a reading was added without the numbers")
+    james.click("[data-a=shMeds]"); james.wait_for_selector("#shPrev .sheet")
+    sheet = james.text_content("#shPrev")
+    ok("Medicine and allergy list" in sheet and "Lisinopril" in sheet and "132/84" in sheet, "The printable medicine list has medicines and recent readings")
+    james.keyboard.press("Escape")
+    sarah.click("[data-tab=overview]"); sarah.click("[data-tab=meds]")
+    ok(wait_text(sarah, "132/84"), "Sarah sees James's reading on her phone")
+
     # --- members ---
     sarah.click("[data-tab=info]")
     ok(wait_text(sarah, "Person cared for") and wait_text(sarah, "James"), "Care team lists James and Margaret with roles")

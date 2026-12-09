@@ -68,8 +68,12 @@ def crawl(p, hour):
         for tab in pg.eval_on_selector_all(".nav [data-tab]", "bs => bs.filter(b => !b.hidden).map(b => b.dataset.tab)"):
             pg.evaluate(f"() => {{ tab = '{tab}'; render(); }}")
             grab(f"{name} · {tab}")
-        for a in ["newAppt", "newEvent", "newMed", "newChore", "newGoal", "display", "tabMore", "tabOrder"]:
-            if pg.evaluate(f"() => typeof TX !== 'undefined' && !!TX['{a}'] || !!document.querySelector('[data-a={a}]')"):
+            if tab == "meds" and pg.query_selector("#vK"):  # the health log's other reading types
+                for k in ["sugar", "weight"]:
+                    pg.select_option("#vK", k); grab(f"{name} · health log ({k})")
+                pg.evaluate("() => { HS.kind = 'bp'; render(); }")
+        for a in ["newAppt", "newEvent", "newMed", "newChore", "newGoal", "display", "tabMore", "tabOrder", "shMeds"]:
+            if pg.evaluate(f"() => typeof TX !== 'undefined' && !!TX['{a}'] || typeof HX !== 'undefined' && !!HX['{a}'] || !!document.querySelector('[data-a={a}]')"):
                 btn = pg.query_selector(f'[data-a="{a}"]')
                 try:
                     if btn and btn.is_visible(): btn.click()

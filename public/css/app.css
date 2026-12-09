@@ -3736,3 +3736,85 @@ body:has(.gate.on) .tabs {
     box-shadow: 0 0 0 2px var(--bg);
   }
 }
+
+/* ---------- allergies and the health log (Medications tab) ---------- */
+.allergy {
+  border-left: 5px solid var(--coral);
+}
+.allergy textarea {
+  font-weight: 700;
+}
+.vsec {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.vsec:first-of-type {
+  padding-top: 4px;
+}
+.vtop {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.vsec h3 {
+  margin: 0;
+  font-size: var(--fs-base);
+}
+.vlast {
+  margin: 2px 0 0;
+}
+.vlast b {
+  font: 700 var(--fs-2xl) var(--font-head);
+  font-variant-numeric: tabular-nums;
+}
+.vmeta {
+  margin: 2px 0 0;
+  font-size: var(--fs-sm);
+}
+.vspark {
+  color: var(--indt);
+  flex: none;
+  margin-top: 6px;
+}
+.vlist {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+.vlist li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0;
+  font-size: var(--fs-sm);
+}
+.vlist b {
+  font-variant-numeric: tabular-nums;
+}
+.vdel {
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: var(--fs-sm);
+  flex: none;
+}
+.vform {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--line);
+}
+.vform h3 {
+  margin: 0 0 4px;
+  font-size: var(--fs-base);
+}
+.verr {
+  color: var(--coral);
+  font-weight: 700;
+  margin: 8px 0 0;
+  min-height: 0;
+}
+.verr:empty {
+  display: none;
+}
