@@ -287,8 +287,8 @@ export async function start(PL) {
 
   function gateHtml() {
     if (step === 'signin')
-      return `${logo}<h1 id="gH">${pendingInvite ? '<span class="nb">You\'ve Been Invited</span> <span class="nb">to Help</span>' : '<span class="nb">Care for Someone,</span> <span class="nb">Together</span>'}</h1>
-      <p class="lead">${pendingInvite ? 'Sign in to join the care team. It only takes a moment.' : 'Share a calendar, medicines and reminders with everyone who helps.'}</p>${noteHtml()}
+      return `${logo}<h1 id="gH">${pendingInvite ? '<span class="nb">You\'ve Been Invited</span> <span class="nb">to Help</span>' : '<span class="nb">Caring for Someone,</span> <span class="nb">Kept in One Place</span>'}</h1>
+      <p class="lead">${pendingInvite ? 'Sign in to join the care team. It only takes a moment.' : "Medicines, appointments and notes for the person you look after, whether it's just you or a whole family."}</p>${noteHtml()}
       <div class="sso">${cfg.appleClientId ? '<button class="apl" data-l="apple">Continue with Apple</button>' : ''}${cfg.googleClientId ? '<div id="gGoogle" style="display:flex;justify-content:center;min-height:44px"></div>' : ''}</div>
       ${(cfg.appleClientId || cfg.googleClientId) && cfg.emailLogin ? '<div class="or">or</div>' : ''}
       ${!cfg.appleClientId && !cfg.googleClientId && !cfg.emailLogin && !cfg.devLogin ? `<p class="lock" style="display:block">Sign-in is still being set up. Check back soon.</p>` : ''}

@@ -303,7 +303,7 @@ function rGate() {
   const lock = `<div class="lock"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2" fill="var(--indt)"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="var(--ind)" stroke-width="2.5"/></svg><span>Care details are encrypted on your device before they're saved. Breadbox's server can't read them.</span></div>`;
   let h;
   if (gStep === 'start')
-    h = `${logo}<h1 id="gH"><span class="nb">Care for Someone,</span> <span class="nb">Together</span></h1><p class="lead">Share a calendar, medicines and reminders with everyone who helps.</p>
+    h = `${logo}<h1 id="gH"><span class="nb">Caring for Someone,</span> <span class="nb">Kept in One Place</span></h1><p class="lead">Medicines, appointments and notes for the person you look after, whether it's just you or a whole family.</p>
    <div class="sso"><button class="apl" data-a="sso" data-p="Apple">Continue with Apple</button><button data-a="sso" data-p="Google">Continue with Google</button><button class="ghost" data-a="sso" data-p="email">Continue with email</button></div>
    <div class="or">or</div><div class="sso"><button class="ghost" data-a="gJoin">I have an invite code</button></div>${lock}
    <p class="fine">Prototype: any button signs you in as the sample caregiver, Sarah. The real app uses Apple's and Google's official sign-in buttons.</p>

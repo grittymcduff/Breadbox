@@ -32,7 +32,6 @@ window.ES_DICT = {
     'Prototype with made-up sample data. Switch between caregiver and care-recipient views; changes on one show up on the other. In the real app everyone uses their own device.':
       'Prototipo con datos de ejemplo inventados. Cambia entre la vista del cuidador y la de la persona cuidada; los cambios en una aparecen en la otra. En la app real cada persona usa su propio dispositivo.',
     'Breadbox demo': 'Demostración de Breadbox',
-    'Breadbox prototype': 'Breadbox',
     Save: 'Guardar',
     Cancel: 'Cancelar',
     Edit: 'Editar',
@@ -1033,12 +1032,12 @@ window.ES_DICT = {
     "I'll call you tonight after dinner.": 'La llamo esta noche después de la cena.',
     'Love you! See you this weekend.': '¡La quiero! Nos vemos este fin de semana.',
     // --- sign-in, consent (live)
-    'Care for Someone,': 'Cuidar a Alguien,',
-    Together: 'Juntos',
+    'Caring for Someone,': 'Cuidar a Alguien,',
+    'Kept in One Place': 'Todo en un Solo Lugar',
     "You've Been Invited": 'Te Invitaron',
     'to Help': 'a Ayudar',
-    'Share a calendar, medicines and reminders with everyone who helps.':
-      'Comparte un calendario, medicinas y recordatorios con todos los que ayudan.',
+    "Medicines, appointments and notes for the person you look after, whether it's just you or a whole family.":
+      'Medicinas, citas y notas de la persona que cuidas, ya sea que lo hagas solo o con toda la familia.',
     'Sign in to join the care team. It only takes a moment.':
       'Inicia sesión para unirte al equipo de cuidado. Solo toma un momento.',
     'See how it works': 'Ver cómo funciona',

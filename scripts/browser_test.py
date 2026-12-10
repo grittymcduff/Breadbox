@@ -195,7 +195,7 @@ with sync_playwright() as p:
     # --- the demo still works without a server ---
     demo_url = "file://" + __file__.rsplit("/scripts/", 1)[0] + "/public/index.html"
     demo = page("demo"); demo.goto(demo_url)
-    ok(wait_text(demo, "Care for Someone", 8000), "Without a server the page runs as the sample demo")
+    ok(wait_text(demo, "Caring for Someone", 8000), "Without a server the page runs as the sample demo")
 
     # --- "See how it works" demo ---
     tryp = page("try"); api_writes = []
