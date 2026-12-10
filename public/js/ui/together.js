@@ -141,7 +141,7 @@ const noAccess = what =>
 /* ---------- since you last looked ---------- */
 // Kept per device and per person signed in: the first time you open someone in a session,
 // what happened since your previous visit is shown, until you tap "Got it".
-const SEEN_KEY = 'pl-seen',
+const SEEN_KEY = 'bb-seen',
   seenBase = {};
 function sinceBase() {
   const k = S.me + '|' + C.id;

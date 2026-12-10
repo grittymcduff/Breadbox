@@ -1,10 +1,10 @@
 {
-  "name": "porchlight",
+  "name": "breadbox",
   "version": "1.0.0",
   "scripts": {
     "dev": "wrangler dev",
-    "db:local": "wrangler d1 execute porchlight --local --file schema.sql",
-    "db:remote": "wrangler d1 execute porchlight --remote --file schema.sql",
+    "db:local": "wrangler d1 execute breadbox --local --file schema.sql",
+    "db:remote": "wrangler d1 execute breadbox --remote --file schema.sql",
     "test": "node scripts/e2e.mjs && node scripts/merge.test.mjs",
     "deploy": "wrangler deploy",
     "check": "node scripts/check.mjs && prettier --check .",

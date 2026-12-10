@@ -1,6 +1,4 @@
-# The Worker, database and some stored keys keep the old internal name "porchlight" on purpose:
-# renaming them would cut off existing data, sign-ins and encryption keys. People only ever see "Breadbox".
-name = "porchlight"
+name = "breadbox"
 main = "src/worker.js"
 compatibility_date = "2026-11-01"
 
@@ -14,8 +12,8 @@ not_found_handling = "single-page-application"
 
 [[d1_databases]]
 binding = "DB"
-database_name = "porchlight"
-database_id = "04ae870e-f87a-4370-a31d-c366ba1e047f"
+database_name = "breadbox"
+database_id = "63a3894d-9c7e-4e49-be9d-b9e3e1ad17a1"
 
 [vars]
 APP_NAME = "Breadbox"

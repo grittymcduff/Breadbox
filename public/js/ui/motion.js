@@ -6,11 +6,11 @@
   const day = new Date().toDateString();
   let seen = '';
   try {
-    seen = localStorage.getItem('pl-intro') || '';
+    seen = localStorage.getItem('bb-intro') || '';
   } catch (e) {}
   if (!calm && seen !== day) {
     try {
-      localStorage.setItem('pl-intro', day);
+      localStorage.setItem('bb-intro', day);
     } catch (e) {}
     const ov = document.createElement('div');
     ov.className = 'intro';

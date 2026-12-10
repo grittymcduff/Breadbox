@@ -43,12 +43,12 @@ export async function start(PL) {
   // ---------- links that open the app ----------
   let pendingInvite = null;
   try {
-    pendingInvite = JSON.parse(sessionStorage.getItem('pl-invite') || 'null');
+    pendingInvite = JSON.parse(sessionStorage.getItem('bb-invite') || 'null');
   } catch {}
   if (location.pathname === '/join' && location.hash.length > 1) {
     try {
       pendingInvite = parseInviteLink(location.href);
-      sessionStorage.setItem('pl-invite', JSON.stringify(pendingInvite));
+      sessionStorage.setItem('bb-invite', JSON.stringify(pendingInvite));
     } catch (e) {
       note = e.message;
     }
@@ -363,7 +363,7 @@ export async function start(PL) {
   async function acceptPending() {
     const inv = pendingInvite;
     pendingInvite = null;
-    sessionStorage.removeItem('pl-invite');
+    sessionStorage.removeItem('bb-invite');
     try {
       await ensureDevice();
       const circle = await api.acceptInvite(inv.inviteId, inv.secret, user.displayName);

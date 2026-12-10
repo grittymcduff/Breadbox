@@ -88,7 +88,7 @@ export function createPush(ctx) {
   setInterval(() => {
     for (const e of entries.values()) syncReminders(e.local).catch(() => {});
   }, 15 * 60e3);
-  const PUSH_KEY = 'pl-push';
+  const PUSH_KEY = 'bb-push';
   const push = {
     supported: () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window,
     on: () => {

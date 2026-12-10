@@ -3,8 +3,7 @@
 A shared care app for anyone helping someone else with appointments, medicines and daily life.
 Caregivers get a full dashboard; the person cared for gets a large, simple view.
 
-Live at **breadboxcare.com** (formerly Porchlight). The Worker, the D1 database and a few stored-key names still use
-the internal name `porchlight` on purpose: renaming them would cut off existing data, sign-ins and encryption keys.
+Live at **breadboxcare.com** (formerly Porchlight).
 
 **Privacy model:** care details are encrypted on each person's device before they're saved.
 The server (a Cloudflare Worker) stores who belongs to which care circle and encrypted blobs it can't read.
@@ -65,12 +64,12 @@ Local dev allows `POST /api/auth/dev {"name": "Sarah"}` so you can test without 
 
 Every push runs the tests on GitHub (the **Actions** tab shows the results).
 
-**Deploy only when the tests pass (recommended):** add two repository secrets in GitHub → Settings → Secrets and variables → Actions: `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` (a token made from the "Edit Cloudflare Workers" template). The workflow then deploys `main` after the checks pass. After that, turn off Cloudflare's own automatic deploy (Workers & Pages → porchlight → Settings → Build → disconnect the repository, or turn off builds for `main`) so a failing push can't go live.
+**Deploy only when the tests pass (recommended):** add two repository secrets in GitHub → Settings → Secrets and variables → Actions: `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` (a token made from the "Edit Cloudflare Workers" template). The workflow then deploys `main` after the checks pass. After that, turn off Cloudflare's own automatic deploy (Workers & Pages → breadbox → Settings → Build → disconnect the repository, or turn off builds for `main`) so a failing push can't go live.
 
 Until those secrets are added, Cloudflare's own build still deploys every push to `main`, as before:
 
-1. Cloudflare dashboard → **Storage & databases → D1** → Create a database named `porchlight`. Put its ID in `wrangler.toml` (`database_id`) and push.
-2. **Workers & Pages → Create → Import a repository** → connect GitHub → pick `porchlight`. Leave the deploy command as `npx wrangler deploy`.
+1. Cloudflare dashboard → **Storage & databases → D1** → Create a database named `breadbox`. Put its ID in `wrangler.toml` (`database_id`) and push.
+2. **Workers & Pages → Create → Import a repository** → connect GitHub → pick `breadbox`. Leave the deploy command as `npx wrangler deploy`.
 3. Done. On its first request the server creates its tables and its own session-signing key. (You can set a `SESSION_SECRET` secret instead if you prefer.)
 
 From your own computer you can also run `npx wrangler login` then `npm run deploy`.

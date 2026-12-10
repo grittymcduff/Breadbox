@@ -300,9 +300,9 @@ with sync_playwright() as p:
     fb.click("[data-a=display]"); fb.check("input[name=cvd][value=on]")
     ok(fb.evaluate("document.documentElement.dataset.cvd") == "on", "Color-blind friendly colors can be turned on")
     fb.check("input[name=cvd][value=std]"); fb.keyboard.press("Escape")
-    fb.evaluate("localStorage.setItem('pl-lock',JSON.stringify({cur:'p1',h:'x',by:'Sarah'}))"); fb.reload(); fb.wait_for_selector(".lockwho")
+    fb.evaluate("localStorage.setItem('bb-lock',JSON.stringify({cur:'p1',h:'x',by:'Sarah'}))"); fb.reload(); fb.wait_for_selector(".lockwho")
     ok("Sarah" in fb.text_content(".lockwho"), "The lock screen says who set the PIN")
-    fb.evaluate("localStorage.removeItem('pl-lock')")
+    fb.evaluate("localStorage.removeItem('bb-lock')")
 
 
     # --- layouts, requests from the person cared for, everyone's calendar ---
@@ -312,7 +312,7 @@ with sync_playwright() as p:
     lay.click("[data-a=display]"); lay.click("[data-a=tabOrder]"); lay.check("#tabOrd li[data-id=team] input"); lay.click("#tabOrd li[data-id=team] [data-a=tabUp]"); lay.click("[data-a=tabSave]")
     order = lay.evaluate("[...document.querySelectorAll('.nav [data-tab]')].filter(b=>b.offsetParent).map(b=>b.dataset.tab)")
     ok("team" in order and order.index("team") < order.index("info"), "Tabs can be turned on and moved")
-    lay.evaluate("localStorage.removeItem('pl-display')"); lay.reload(); lay.wait_for_selector("[data-tab=meds]")
+    lay.evaluate("localStorage.removeItem('bb-display')"); lay.reload(); lay.wait_for_selector("[data-tab=meds]")
     lay.evaluate("PL.view='p';PL.render()"); lay.click("[data-a=rAdd]"); lay.click("[data-a=rAddKind][data-k=doctor]")
     lay.fill("#raT", "Dr. Kim, dentist"); lay.click("#fRA .pri")
     ok(lay.evaluate("PL.C.appts.some(a=>a.title==='Dr. Kim, dentist'&&a.by)"), "The person cared for can add a doctor visit with simple prompts")
@@ -346,7 +346,7 @@ with sync_playwright() as p:
     ok(wait_text(a11y, "Agregar cita") and wait_text(a11y, "Resumen"), "The app switches to Spanish")
     a11y.evaluate("PL.view='p';PL.render()")
     ok(wait_text(a11y, "Buenos") or wait_text(a11y, "Buenas"), "The simple screen greets them in Spanish")
-    a11y.evaluate("localStorage.setItem('pl-lang','en')")
+    a11y.evaluate("localStorage.setItem('bb-lang','en')")
     axe = open("/tmp/fs/node_modules/axe-core/axe.min.js").read() if __import__("os").path.exists("/tmp/fs/node_modules/axe-core/axe.min.js") else None
     if axe:
         bad = []

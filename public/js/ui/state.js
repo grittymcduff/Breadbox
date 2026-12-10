@@ -4,7 +4,7 @@
 // otherwise the page runs as a self-contained demo on sample data.
 let LOCK = null;
 try {
-  LOCK = JSON.parse(localStorage.getItem('pl-lock'));
+  LOCK = JSON.parse(localStorage.getItem('bb-lock'));
 } catch (e) {}
 let S,
   LIVE = null,
@@ -12,7 +12,7 @@ let S,
 function demoState() {
   let s;
   try {
-    s = JSON.parse(localStorage.getItem('pl-v2'));
+    s = JSON.parse(localStorage.getItem('bb-v2'));
   } catch (e) {}
   return s && s.people && s.people.length ? s : sample();
 }
@@ -61,7 +61,7 @@ const save = () => {
   }
   if (TRY) return;
   try {
-    localStorage.setItem('pl-v2', JSON.stringify(S));
+    localStorage.setItem('bb-v2', JSON.stringify(S));
   } catch (e) {}
 };
 // Children's messages are kept for 90 days, then removed automatically (see the
@@ -87,7 +87,7 @@ let view = 'c',
   selD = today,
   zoom = 1;
 try {
-  zoom = +localStorage.getItem('pl-z') || 1;
+  zoom = +localStorage.getItem('bb-z') || 1;
 } catch (e) {}
 
 function doses(date, p = C) {

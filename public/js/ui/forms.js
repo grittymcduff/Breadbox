@@ -196,7 +196,7 @@ function lockSetup() {
     if (!b.reportValidity()) return;
     LOCK = { cur: C.id, h: await pinHash(a.value), by: S.me, at: Date.now() };
     try {
-      localStorage.setItem('pl-lock', JSON.stringify(LOCK));
+      localStorage.setItem('bb-lock', JSON.stringify(LOCK));
     } catch (err) {}
     closeM();
     view = 'p';
@@ -215,7 +215,7 @@ function unlockForm() {
     }
     LOCK = null;
     try {
-      localStorage.removeItem('pl-lock');
+      localStorage.removeItem('bb-lock');
     } catch (err) {}
     closeM();
     view = 'c';
@@ -223,8 +223,7 @@ function unlockForm() {
   };
 }
 async function pinHash(pin) {
-  // Old app name kept on purpose: changing it would break every saved screen-lock PIN.
-  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('porchlight-lock:' + pin));
+  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('breadbox-lock:' + pin));
   return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join('');
 }
 function personForm() {

@@ -5,7 +5,7 @@
 // Plain script: shares top-level names with the other files in js/ui, loaded in order by index.html.
 let LANG = 'en';
 try {
-  LANG = localStorage.getItem('pl-lang') || ((navigator.language || '').toLowerCase().startsWith('es') ? 'es' : 'en');
+  LANG = localStorage.getItem('bb-lang') || ((navigator.language || '').toLowerCase().startsWith('es') ? 'es' : 'en');
 } catch (e) {}
 if (LANG !== 'es') LANG = 'en';
 document.documentElement.lang = LANG;
@@ -111,13 +111,13 @@ if (document.body) i18nStart();
 else addEventListener('DOMContentLoaded', i18nStart);
 function setLang(l) {
   try {
-    localStorage.setItem('pl-lang', l);
+    localStorage.setItem('bb-lang', l);
   } catch (e) {}
   location.reload();
 }
 
 // Display preferences for this device: text size, contrast, light/dark.
-const DISP_KEY = 'pl-display';
+const DISP_KEY = 'bb-display';
 function dispGet() {
   try {
     return JSON.parse(localStorage.getItem(DISP_KEY)) || {};

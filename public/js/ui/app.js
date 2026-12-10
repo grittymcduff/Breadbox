@@ -552,7 +552,7 @@ document.addEventListener('click', e => {
     zoom: () => {
       zoom = +b.dataset.z;
       try {
-        localStorage.setItem('pl-z', zoom);
+        localStorage.setItem('bb-z', zoom);
       } catch (e) {}
       render();
     },
