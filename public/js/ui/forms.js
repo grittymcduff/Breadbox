@@ -185,8 +185,8 @@ function lockSetup() {
 <p>${esc(C.name)} will only see their own screen on this device. Choose a PIN that only you know; you'll need it to unlock. The lock screen will say you set it, so ${esc(C.name)} knows who to ask.</p>
 <form id="fL"><div class="two"><div><label for="lP1">PIN (4 to 8 digits)</label><input id="lP1" inputmode="numeric" pattern="[0-9]{4,8}" required autocomplete="off" type="password"></div><div><label for="lP2">PIN again</label><input id="lP2" inputmode="numeric" required autocomplete="off" type="password"></div></div>
 <details style="margin-top:14px"><summary style="cursor:pointer;font-weight:700">Stop them leaving the app too (recommended)</summary>
-<p style="font-size:var(--fs-md)"><b>iPhone or iPad:</b> Settings → Accessibility → Guided Access. Turn it on and set a passcode. Open Porchlight, then triple-click the side button (or Home button) and tap Start. Triple-click again and enter the passcode to end it.</p>
-<p style="font-size:var(--fs-md)"><b>Android:</b> Settings → Security (or Security &amp; privacy → More) → App pinning, and turn it on. Open Porchlight, open your recent apps, tap the app's icon and choose Pin. Menu names vary a little by phone.</p></details>
+<p style="font-size:var(--fs-md)"><b>iPhone or iPad:</b> Settings → Accessibility → Guided Access. Turn it on and set a passcode. Open Breadbox, then triple-click the side button (or Home button) and tap Start. Triple-click again and enter the passcode to end it.</p>
+<p style="font-size:var(--fs-md)"><b>Android:</b> Settings → Security (or Security &amp; privacy → More) → App pinning, and turn it on. Open Breadbox, open your recent apps, tap the app's icon and choose Pin. Menu names vary a little by phone.</p></details>
 <div class="acts"><button type="button" data-a="close">Cancel</button><button class="pri">Lock</button></div></form>`);
   document.getElementById('fL').onsubmit = async e => {
     e.preventDefault();
@@ -223,6 +223,7 @@ function unlockForm() {
   };
 }
 async function pinHash(pin) {
+  // Old app name kept on purpose: changing it would break every saved screen-lock PIN.
   const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('porchlight-lock:' + pin));
   return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join('');
 }
@@ -235,7 +236,7 @@ function personForm() {
 <div class="two"><div><label for="nN">Name shown on their screen</label><input id="nN" required placeholder="Dad, Aunt Rose, Mr. Lee"></div><div><label for="nF">Full name</label><input id="nF"></div></div>
 <label for="nR">How you're connected (optional)</label><input id="nR" placeholder="Parent, spouse, client, neighbor…">
 <div id="nKp" hidden><label for="nPh">Your phone number</label><input id="nPh" inputmode="tel" autocomplete="tel" placeholder="So they can call or text you from their screen"></div>
-<div id="nKc" hidden class="agree"><label class="chk"><input type="checkbox" id="nGc"><span>${esc(t("I'm this child's parent or legal guardian. I've read the children's privacy notice and agree to Porchlight keeping what my child and I add, as it describes."))} <a href="/privacy#children" target="_blank" rel="noopener">${esc(t("Children's privacy notice"))}</a></span></label></div>
+<div id="nKc" hidden class="agree"><label class="chk"><input type="checkbox" id="nGc"><span>${esc(t("I'm this child's parent or legal guardian. I've read the children's privacy notice and agree to Breadbox keeping what my child and I add, as it describes."))} <a href="/privacy#children" target="_blank" rel="noopener">${esc(t("Children's privacy notice"))}</a></span></label></div>
 <div class="acts"><button type="button" data-a="close">Cancel</button><button class="pri">Add</button></div></form>`);
   const kd = () => document.querySelector('#fP [name=nK]:checked').value === 'child';
   document.querySelectorAll('#fP [name=nK]').forEach(
@@ -271,7 +272,7 @@ function personForm() {
     S.people.push(p);
     S.cur = p.id;
     C = p;
-    act(`${S.me} added ${p.name} to Porchlight`);
+    act(`${S.me} added ${p.name} to Breadbox`);
     tab = 'info';
     closeM();
     render();
@@ -299,15 +300,15 @@ function rGate() {
   const g = document.getElementById('gate');
   g.classList.toggle('on', !S.signedIn);
   if (S.signedIn) return;
-  const logo = `<div class="brand">Porchlight</div>`;
-  const lock = `<div class="lock"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2" fill="var(--indt)"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="var(--ind)" stroke-width="2.5"/></svg><span>Care details are encrypted on your device before they're saved. Porchlight's server can't read them.</span></div>`;
+  const logo = `<div class="brand">Breadbox</div>`;
+  const lock = `<div class="lock"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2" fill="var(--indt)"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="var(--ind)" stroke-width="2.5"/></svg><span>Care details are encrypted on your device before they're saved. Breadbox's server can't read them.</span></div>`;
   let h;
   if (gStep === 'start')
     h = `${logo}<h1 id="gH"><span class="nb">Care for Someone,</span> <span class="nb">Together</span></h1><p class="lead">Share a calendar, medicines and reminders with everyone who helps.</p>
    <div class="sso"><button class="apl" data-a="sso" data-p="Apple">Continue with Apple</button><button data-a="sso" data-p="Google">Continue with Google</button><button class="ghost" data-a="sso" data-p="email">Continue with email</button></div>
    <div class="or">or</div><div class="sso"><button class="ghost" data-a="gJoin">I have an invite code</button></div>${lock}
    <p class="fine">Prototype: any button signs you in as the sample caregiver, Sarah. The real app uses Apple's and Google's official sign-in buttons.</p>
-   <p class="fine" style="text-align:center"><a href="https://porchlight.timothy-cronin.workers.dev/privacy" style="color:inherit">Privacy policy</a></p>`;
+   <p class="fine" style="text-align:center"><a href="/privacy" style="color:inherit">Privacy policy</a></p>`;
   else if (gStep === 'join')
     h = `${logo}<h1 id="gH">Join a Care Team</h1><p class="lead">Enter the code from your invite text or email.</p>
    <label for="gCode">Invite code</label><input id="gCode" placeholder="e.g. MAPLE-4821" autocomplete="off"><div class="sso" style="margin-top:14px"><button class="pri" data-a="gJoinGo">Join</button><button class="ghost" data-a="gBack">Back</button></div>
@@ -343,8 +344,8 @@ function displayForm() {
 // A parent or guardian confirms consent for a child profile made before consent was asked.
 function guardianForm() {
   openM(`<h2>${esc(t('A quick check about {name}', { name: C.name }))}</h2><form id="fGc">
-  <p>${esc(t('Porchlight keeps information about children only with a parent or guardian’s consent.'))}</p>
-  <div class="agree"><label class="chk"><input type="checkbox" id="gGc" required><span>${esc(t("I'm this child's parent or legal guardian. I've read the children's privacy notice and agree to Porchlight keeping what my child and I add, as it describes."))} <a href="/privacy#children" target="_blank" rel="noopener">${esc(t("Children's privacy notice"))}</a></span></label></div>
+  <p>${esc(t('Breadbox keeps information about children only with a parent or guardian’s consent.'))}</p>
+  <div class="agree"><label class="chk"><input type="checkbox" id="gGc" required><span>${esc(t("I'm this child's parent or legal guardian. I've read the children's privacy notice and agree to Breadbox keeping what my child and I add, as it describes."))} <a href="/privacy#children" target="_blank" rel="noopener">${esc(t("Children's privacy notice"))}</a></span></label></div>
   <div class="acts"><button type="button" data-a="close">Not now</button><button class="pri">Confirm</button></div></form>`);
   document.getElementById('fGc').onsubmit = e => {
     e.preventDefault();

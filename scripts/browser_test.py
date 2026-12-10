@@ -184,11 +184,11 @@ with sync_playwright() as p:
     ok(sarah.is_visible("#acctLinks a[href='/privacy']"), "Privacy link is in the app sidebar")
     ok(pp.is_visible("#health") and wait_text(pp, "My Health My Data"), "Privacy policy has a consumer health data section")
     pp.wait_for_function("document.fonts.status === 'loaded'")
-    ok(pp.evaluate("[...document.fonts].some(f => f.family.includes('Lexend') && f.status === 'loaded')"), "Fonts load from Porchlight itself")
+    ok(pp.evaluate("[...document.fonts].some(f => f.family.includes('Lexend') && f.status === 'loaded')"), "Fonts load from Breadbox itself")
     csp = (pp.request.get(BASE + "/privacy").headers.get("content-security-policy") or "")
     ok("default-src 'self'" in csp and "frame-ancestors 'none'" in csp, "Pages send a policy that blocks outside trackers")
     sarah.click("[data-l=deleteMe]"); sarah.click("[data-l=deleteMeOk]")
-    ok(wait_text(sarah, "Care for someone") and sarah.is_visible("a[href='/demo']"), "Deleting the account signs Sarah out and returns to the home page")
+    ok(wait_text(sarah, "Caring for someone") and sarah.is_visible("a[href='/demo']"), "Deleting the account signs Sarah out and returns to the home page")
     james.click("[data-tab=info]"); time.sleep(9); james.reload(); james.wait_for_selector("[data-tab=info]"); james.click("[data-tab=info]")
     ok(wait_text(james, "Your role: Owner"), "Mom's care team passes to James as owner")
 
@@ -237,7 +237,7 @@ with sync_playwright() as p:
     ok(not fam.eval_on_selector("#parent", "e => e.className.includes('skin-')"), "Classic brings the usual look back")
     ok(fam.locator("[data-a=kSkin][data-v=hero]").count() == 0, "The secret theme is hidden until it's found")
     for _ in range(5): fam.click(".top .brand")
-    ok(fam.eval_on_selector("#parent", "e => e.classList.contains('skin-hero')") and wait_text(fam, "Access granted"), "Tapping the lantern 5 times unlocks Hero HQ")
+    ok(fam.eval_on_selector("#parent", "e => e.classList.contains('skin-hero')") and wait_text(fam, "Access granted"), "Tapping the breadbox logo 5 times unlocks Hero HQ")
     fam.wait_for_timeout(2400); fam.click(".kcustb"); fam.fill("#heroN", "Captain Blaze"); fam.dispatch_event("#heroN", "change"); fam.click("#mBox [data-a=close]")
     ok(wait_text(fam, "CAPTAIN BLAZE") and fam.locator("[data-a=kSkin][data-v=hero]").count() == 1, "The hero name shows on the gadget, and Hero HQ now appears in Customize")
     fam.click(".kcustb"); fam.click("[data-a=kSkin][data-v='']"); fam.click("#mBox [data-a=close]")
@@ -325,7 +325,7 @@ with sync_playwright() as p:
 
     # --- home page, accessibility and Spanish ---
     hp = page("home"); hp.goto(BASE + "/")
-    ok(wait_text(hp, "Care for someone") and hp.is_visible("a[href='/demo']"), "Visitors get the home page at / with See how it works")
+    ok(wait_text(hp, "Caring for someone") and hp.is_visible("a[href='/demo']"), "Visitors get the home page at / with See how it works")
     ok(james.evaluate("fetch('/').then(r=>r.text()).then(t=>t.includes('id=\"cgMain\"'))"), "Signed-in people get the app at /")
     hp.click("#lang"); ok(wait_text(hp, "Cuidar a alguien") and hp.evaluate("document.documentElement.lang") == "es", "Home page switches to Spanish")
     hp.click("#lang")

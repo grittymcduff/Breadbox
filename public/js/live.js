@@ -1,4 +1,4 @@
-// Live mode: runs when the page is served by the Porchlight server.
+// Live mode: runs when the page is served by the Breadbox server.
 // Handles sign-in, loads and decrypts each care circle, saves changes
 // (merging with anyone else's), polls for updates, and manages invites.
 import { createApi, Circle } from './api.js';
@@ -317,7 +317,7 @@ export async function start(PL) {
     const people = [...entries.values()].map(e => e.local);
     return `${logo}<h1 id="gH">Welcome, ${esc(user.displayName)}</h1>${noteHtml()}
       ${people.length ? `<p class="lead">Who would you like to open?</p><div class="sso">${people.map(p => `<button data-l="open" data-id="${esc(p.id)}">${esc(p.full)}</button>`).join('')}</div>` : `<p class="lead">Start by adding the person you help care for. You can invite the rest of the team next.</p>`}
-      ${locked.length ? `<div class="lock" style="display:block"><b>${esc(t('This device needs to be approved'))}</b><p style="margin:4px 0 0">${esc(t('Open Porchlight on a device you already use. It will ask to approve this one. Check that it shows this code:'))}</p><p class="devcode" aria-label="${esc(t('Approval code'))}">${esc(myCode)}</p><p class="muted" style="margin:0;font-size:var(--fs-sm)">${esc(t('This screen updates by itself once you approve it.'))}</p></div>` : ''}
+      ${locked.length ? `<div class="lock" style="display:block"><b>${esc(t('This device needs to be approved'))}</b><p style="margin:4px 0 0">${esc(t('Open Breadbox on a device you already use. It will ask to approve this one. Check that it shows this code:'))}</p><p class="devcode" aria-label="${esc(t('Approval code'))}">${esc(myCode)}</p><p class="muted" style="margin:0;font-size:var(--fs-sm)">${esc(t('This screen updates by itself once you approve it.'))}</p></div>` : ''}
       ${locked.map(c => `<form data-f="unlock" data-id="${esc(c.id)}" class="lock" style="display:block"><b>A care circle is locked on this device</b><p style="margin:4px 0 8px">Owners and caregivers can enter its recovery code instead, or ask someone on the team for a new invite link.</p><input data-code placeholder="XXXX-XXXX-XXXX-…" autocomplete="off" aria-label="Recovery code"><div class="sso" style="margin-top:8px"><button class="ghost">Unlock</button></div></form>`).join('')}
       <div class="sso" style="margin-top:14px"><button class="${people.length ? 'ghost' : 'pri'}" data-l="new">+ Add someone you care for</button><button class="ghost" data-l="signout">Sign out</button></div>`;
   }

@@ -391,8 +391,8 @@ document.addEventListener('click', e => {
             toast(
               CHL[k] + ' to ' + C.name,
               k === 'call'
-                ? '"Hi ' + C.name + ', this is Porchlight. It is time for your medicine. Press 1 if you have taken it."'
-                : 'Porchlight: Time for your medicine. Open the app to check it off.',
+                ? '"Hi ' + C.name + ', this is Breadbox. It is time for your medicine. Press 1 if you have taken it."'
+                : 'Breadbox: Time for your medicine. Open the app to check it off.',
             );
         }, i * 700),
       );
@@ -523,7 +523,7 @@ document.addEventListener('click', e => {
       if (LIVE) return LIVE.confirmRemove(C);
       if (S.people.length < 2) {
         openM(
-          `<h2>Can't remove</h2><p>Porchlight needs at least one person. Add someone else first.</p><div class="acts"><button class="pri" data-a="close">OK</button></div>`,
+          `<h2>Can't remove</h2><p>Breadbox needs at least one person. Add someone else first.</p><div class="acts"><button class="pri" data-a="close">OK</button></div>`,
         );
         return;
       }
@@ -562,8 +562,6 @@ document.addEventListener('click', e => {
 setInterval(() => {
   if (S && S.people.length && view === 'p' && !mod.classList.contains('on')) render();
 }, 60000);
-if (matchMedia('(prefers-reduced-motion: reduce)').matches)
-  document.querySelectorAll('svg.lant').forEach(v => v.pauseAnimations?.());
 window.PL = {
   get S() {
     return S;
@@ -607,7 +605,7 @@ function startTry() {
   bar.innerHTML =
     '<span><b>Demo</b> with sample people and data. Look around and try anything; nothing here is saved.</span><a href="/signin">Sign in to start</a>';
   document.body.prepend(bar);
-  document.title = 'Porchlight demo';
+  document.title = 'Breadbox demo';
   const so = document.querySelector('.signout');
   if (so) so.textContent = 'Leave demo';
   render();
@@ -631,7 +629,7 @@ function startTry() {
   render();
 })();
 
-// Easter egg: on a child's screen, tapping the lantern 5 times quickly unlocks the
+// Easter egg: on a child's screen, tapping the breadbox logo 5 times quickly unlocks the
 // secret Hero HQ theme (it then also appears in their Customize sheet).
 {
   let taps = [];

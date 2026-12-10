@@ -1,7 +1,10 @@
-# Porchlight
+# Breadbox
 
 A shared care app for anyone helping someone else with appointments, medicines and daily life.
 Caregivers get a full dashboard; the person cared for gets a large, simple view.
+
+Live at **breadboxcare.com** (formerly Porchlight). The Worker, the D1 database and a few stored-key names still use
+the internal name `porchlight` on purpose: renaming them would cut off existing data, sign-ins and encryption keys.
 
 **Privacy model:** care details are encrypted on each person's device before they're saved.
 The server (a Cloudflare Worker) stores who belongs to which care circle and encrypted blobs it can't read.
@@ -96,7 +99,7 @@ Roles: `owner`, `caregiver`, `aide`, `viewer`, `recipient`.
 
 ## Google Calendar sync (planned, phase 2)
 
-Families with a shared wall display (Skylight and similar) or who live in Google Calendar can connect one Google Calendar per care circle. A caregiver's device writes appointments and events straight to that calendar with the Google Calendar API, so the data goes from the device to Google and never through this server. Skylight's two-way Google sync then puts them on the wall, and events added there can flow back into Porchlight.
+Families with a shared wall display (Skylight and similar) or who live in Google Calendar can connect one Google Calendar per care circle. A caregiver's device writes appointments and events straight to that calendar with the Google Calendar API, so the data goes from the device to Google and never through this server. Skylight's two-way Google sync then puts them on the wall, and events added there can flow back into Breadbox.
 
 - Connecting a calendar is separate from how someone signs in: an Apple or email user can still connect a Google Calendar.
 - Turned on per circle, with a choice of detail (full, titles only, or just "Appointment"); medicines stay off the calendar unless switched on.
@@ -121,7 +124,7 @@ Families with a shared wall display (Skylight and similar) or who live in Google
 ## Privacy rules for contributors
 
 - **Health-data consent.** Nobody can create or join a care circle, or save care data, until they've agreed to the health-data consent screen. The server records the wording version (`CONSENT_VERSION` in `src/worker.js`) and the time. If you change the wording, bump the version: everyone is asked again on next sign-in.
-- **No trackers, ever.** No analytics, ad pixels, session recorders or third-party embeds. `public/_headers` sets a Content-Security-Policy that only allows Porchlight itself plus Google and Apple sign-in, so the browser blocks anything else. Fonts are self-hosted in `public/fonts` (SIL Open Font License).
+- **No trackers, ever.** No analytics, ad pixels, session recorders or third-party embeds. `public/_headers` sets a Content-Security-Policy that only allows Breadbox itself plus Google and Apple sign-in, so the browser blocks anything else. Fonts are self-hosted in `public/fonts` (SIL Open Font License).
 
 ## Language and accessibility
 
@@ -148,7 +151,7 @@ Each person's data is split into sections, each with its own AES-256 key: **core
 
 ## Notifications, layouts, requests, everyone's calendar
 
-- **Push notifications** (`public/sw.js`, `push` in `public/js/live.js`, push routes in `src/worker.js`): the app encrypts every notification itself for each browser subscription (RFC 8291 `aes128gcm`, `encryptPush` in `vault.js`), and the server only forwards ciphertext signed with its VAPID key (made once and kept in `settings`). Sent right away: Team plan claims and changes, messages, requests from the person cared for, kids' quick messages. Scheduled ahead (next 36 hours, kept in `push_queue`, sent by the every-minute cron trigger): medicine reminders to the person's own device, missed-dose alerts to caregivers (cancelled when the dose is marked), appointment reminders. They follow the Alerts tab's "app notification" switches. iPhone and iPad need Porchlight added to the Home Screen first (`manifest.webmanifest`).
+- **Push notifications** (`public/sw.js`, `push` in `public/js/live.js`, push routes in `src/worker.js`): the app encrypts every notification itself for each browser subscription (RFC 8291 `aes128gcm`, `encryptPush` in `vault.js`), and the server only forwards ciphertext signed with its VAPID key (made once and kept in `settings`). Sent right away: Team plan claims and changes, messages, requests from the person cared for, kids' quick messages. Scheduled ahead (next 36 hours, kept in `push_queue`, sent by the every-minute cron trigger): medicine reminders to the person's own device, missed-dose alerts to caregivers (cancelled when the dose is marked), appointment reminders. They follow the Alerts tab's "app notification" switches. iPhone and iPad need Breadbox added to the Home Screen first (`manifest.webmanifest`).
 - **Layouts** (Display & language): Simple, Standard, Advanced (30 days of medicine history, longer activity), or your own choice and order of tabs, per device.
 - **Requests:** the person cared for can add a doctor visit, a visit or something else with simple prompts, and ask to move an appointment; caregivers see the request on Overview and move it or reply.
 - **Everyone's calendar:** the Calendar tab's Everyone switch shows all the people you care for together and flags plans within 90 minutes of each other.

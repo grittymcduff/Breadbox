@@ -343,7 +343,7 @@ ok(
   const tj = targets.find(x => x.subId === sub.id);
   ok(!!tj, "Sarah's app can see James's notification key to encrypt for him");
   const { encryptPush } = await import('../public/js/vault.js');
-  const body = await encryptPush(tj.p256dh, tj.auth, { title: 'Porchlight', body: 'Sarah is covering Tuesday' });
+  const body = await encryptPush(tj.p256dh, tj.auth, { title: 'Breadbox', body: 'Sarah is covering Tuesday' });
   await sarah.raw('POST', `/circles/${circle.id}/push`, { items: [{ subId: sub.id, body }] });
   await new Promise(r => setTimeout(r, 300));
   const msg = got[0];

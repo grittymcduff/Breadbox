@@ -133,9 +133,7 @@ function dispApply(d = dispGet()) {
   d.cvd === 'on' ? (r.dataset.cvd = 'on') : delete r.dataset.cvd;
   skyApply(d);
 }
-// Day or night on the porch follows light or dark mode (see "Day and night" in app.css).
-const VISITORS = ['butterflies', 'seeds', 'glints', 'bird', 'none'];
-document.documentElement.dataset.visit = VISITORS[Math.floor(Math.random() * VISITORS.length)];
+// Day or night follows light or dark mode: steam over the breadbox by day, stars at night (see "Day and night" in app.css).
 const darkMQ = matchMedia('(prefers-color-scheme: dark)');
 function skyApply(d = dispGet()) {
   const dark = d.theme === 'dark' || (d.theme !== 'light' && darkMQ.matches);

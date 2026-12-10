@@ -1,4 +1,4 @@
-// Porchlight API, a Cloudflare Worker.
+// Breadbox API, a Cloudflare Worker.
 // The server knows who is in which care circle and stores each circle's data
 // as an encrypted blob. It never sees the key, so it can't read care details.
 
@@ -273,7 +273,7 @@ async function getMe(user, env) {
 // Health data may only be stored after the person has agreed to it.
 async function requireConsent(env, user) {
   const c = await env.DB.prepare("SELECT 1 FROM consents WHERE user_id = ? AND kind = 'health'").bind(user.id).first();
-  if (!c) throw new HttpError(403, 'Please agree to how Porchlight stores health information first');
+  if (!c) throw new HttpError(403, 'Please agree to how Breadbox stores health information first');
 }
 async function patchMe(req, user, env) {
   const { displayName, consent } = await body(req);

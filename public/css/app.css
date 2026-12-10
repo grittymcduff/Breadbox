@@ -1,10 +1,11 @@
-/* Porchlight styles. */
+/* Breadbox styles. */
 /* VOICE: calm, warm, trustworthy; clinical clarity without coldness
-   IDEA: a porch light left on: someone is watching out for you, from near or far
+   IDEA: a breadbox: the place in the kitchen where you keep what you need, kept with care (the heart on the drawer)
    PICTURE: the working app itself; caregiver dashboard and a big-type screen for the person cared for
-   COLOUR and TYPE: the porch. Dark: night navy with lantern gold. Light: warm paper with amber and navy.
-   The person cared for gets calm cream (or evening slate) with terracotta buttons. Fraunces headings,
-   Atkinson Hyperlegible body (built for low vision). The notice board is paper in both.
+   COLOUR and TYPE: the kitchen. Light: cream with crust-orange buttons and rye-brown text. Dark: warm brown with
+   honey accents. Brick red only for alerts. Source Serif 4 headings, Atkinson Hyperlegible body (built for low vision).
+   MOTION: small and rare. Steam rises from the breadbox by day, two stars twinkle over it at night, and the
+   opening animation plays once a day. Everything stops with Reduce Motion.
    LAYOUT: top switch between the two sides; caregiver = sidebar + panels; their view = one wide calm column */
 :root {
   /* Design tokens: change the look here. Type scale, corner sizes, spacing, brand colors. */
@@ -31,36 +32,36 @@
   --sp-4: 16px;
   --sp-5: 22px;
   --sp-6: 32px;
-  --brand: #23408e;
-  --brand-deep: #1d3577;
-  --brand-mid: #2a4aa0;
+  --brand: #8a3e14;
+  --brand-deep: #6e3010;
+  --brand-mid: #a24a18;
   --plum: #7d3c8f;
   --on-brand: #fff;
-  --font-head: Fraunces, Georgia, serif;
+  --font-head: 'Source Serif 4', Georgia, serif;
   --font-body: 'Atkinson Hyperlegible', system-ui, sans-serif;
 }
 :root {
   color-scheme: light dark;
-  /* Caregiver side. Light: a warm porch by day. Dark: the night porch. */
-  --bg: light-dark(#f7f3ea, #0f1626);
-  --ink: light-dark(#1e2433, #f4eee2);
-  --mute: light-dark(#5b6273, #b4bccd);
-  --panel: light-dark(#ffffff, #18223a);
-  --line: light-dark(#e4dccb, #2a3654);
-  --ind: light-dark(#22325a, #f2c46d); /* main buttons */
-  --on-ind: light-dark(#ffffff, #2a1d05); /* text on main buttons */
-  --indt: light-dark(#8a5a12, #f2c46d); /* accent text and links */
-  --ind2: light-dark(#f1e4c8, #2a3350); /* selected things */
-  --focus: light-dark(#8a5a12, #f2c46d);
-  --gold: #f2b84b;
-  --glow: light-dark(transparent, rgba(255, 196, 77, 0.3));
-  --seg-bg: light-dark(#ece4d3, #18223a);
+  /* Caregiver side. Light: cream and crust. Dark: the kitchen at night, warm brown with honey. */
+  --bg: light-dark(#fbf5ec, #1b1511);
+  --ink: light-dark(#2b211b, #f6ece0);
+  --mute: light-dark(#66574b, #c9b8a6);
+  --panel: light-dark(#ffffff, #261d17);
+  --line: light-dark(#eadcc8, #3d2f25);
+  --ind: light-dark(#b4541e, #f0a66b); /* main buttons */
+  --on-ind: light-dark(#ffffff, #2a1606); /* text on main buttons */
+  --indt: light-dark(#8a3e14, #f3b783); /* accent text and links */
+  --ind2: light-dark(#fceedf, #3a2a1f); /* selected things */
+  --focus: light-dark(#8a3e14, #f3b783);
+  --gold: #e8833a;
+  --glow: light-dark(transparent, rgba(240, 166, 107, 0.16));
+  --seg-bg: light-dark(#f3e7d6, #261d17);
   --ev: light-dark(#7d3c8f, #cf8fe0);
   --evbg: light-dark(#f4eaf7, #2c1c34);
-  --coral: light-dark(#b02a2a, #ff8a7f);
+  --coral: light-dark(#a8392b, #ff8a7f);
   --ok: light-dark(#227a52, #8fd1a6);
   --okbg: light-dark(#e3f4ec, #173528);
-  --badbg: light-dark(#fbe7e5, #3a1d1f);
+  --badbg: light-dark(#fbe7e3, #3a1d1f);
   --warnbg: light-dark(#fbebd0, #3a2e1e);
   --warnline: light-dark(#e8cc98, #5a4628);
   /* the paper notice board looks the same day and night */
@@ -178,7 +179,7 @@ a:focus-visible {
 }
 .brand {
   font: 700 var(--fs-2xl) var(--font-head);
-  color: var(--indt);
+  color: light-dark(#4a2e1f, #f6ece0);
   display: flex;
   gap: 10px;
   align-items: center;
@@ -203,102 +204,96 @@ a:focus-visible {
 .top > * {
   position: relative;
 }
-.top .lant {
-  margin: -6px -2px -6px -6px;
+.top .bbx {
+  margin: -14px -2px -4px -4px;
 }
-/* fireflies */
-.ff {
-  position: absolute;
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: #f9ffb0;
-  pointer-events: none;
-  box-shadow:
-    0 0 4px 2px rgba(236, 255, 120, 0.95),
-    0 0 14px 5px rgba(236, 255, 120, 0.4);
-  animation:
-    var(--path) var(--d, 9s) ease-in-out infinite,
-    blink var(--b, 2.4s) ease-in-out infinite;
-  animation-delay: var(--dl, 0s), var(--bd, 0s);
+/* The breadbox: steam by day, stars by night, the roll-top opening on the sign-in screen.
+   Everything here stops with Reduce Motion (the rule near the top of this file). */
+.bbx * {
+  transform-box: fill-box;
+  transform-origin: center;
 }
-@keyframes blink {
+.bbx .wisp {
+  opacity: 0;
+  animation: bbWisp 6.5s ease-in-out infinite;
+}
+.bbx .w2 {
+  animation-delay: -2.2s;
+}
+.bbx .w3 {
+  animation-delay: -4.4s;
+}
+@keyframes bbWisp {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  25% {
+    opacity: 0.9;
+  }
+  70% {
+    opacity: 0.35;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+}
+.bbx .star {
+  animation: bbTwinkle 2.6s ease-in-out infinite;
+}
+.bbx .s2 {
+  animation-duration: 3.4s;
+  animation-delay: -1.3s;
+}
+@keyframes bbTwinkle {
   0%,
   100% {
-    opacity: 0.15;
+    opacity: 0.2;
   }
   35% {
     opacity: 1;
   }
   55% {
-    opacity: 0.9;
+    opacity: 0.85;
   }
   75% {
-    opacity: 0.25;
+    opacity: 0.3;
   }
 }
-.hf {
-  left: 190px;
-  top: 22px;
+.bbx .roll {
+  transform-origin: 50% 0;
+  animation: bbRoll 3.4s ease-in-out 0.6s 1 both;
 }
-.hf.f1 {
-  --path: hf1;
-  --d: 7s;
-  --b: 2.2s;
+.bbx .peek {
+  animation: bbPeek 3.4s ease-in-out 0.6s 1 both;
 }
-.hf.f2 {
-  --path: hf2;
-  --d: 9.5s;
-  --b: 3.1s;
-  --bd: -1.2s;
-}
-.hf.f3 {
-  --path: hf3;
-  --d: 11s;
-  --b: 2.7s;
-  --dl: -4s;
-  --bd: -0.6s;
-}
-@keyframes hf1 {
+@keyframes bbRoll {
   0%,
+  10% {
+    transform: scaleY(1);
+  }
+  32%,
+  66% {
+    transform: scaleY(0.2);
+  }
+  88%,
   100% {
-    transform: translate(0, 0);
-  }
-  25% {
-    transform: translate(38px, -10px);
-  }
-  50% {
-    transform: translate(70px, 8px);
-  }
-  75% {
-    transform: translate(24px, 14px);
+    transform: scaleY(1);
   }
 }
-@keyframes hf2 {
+@keyframes bbPeek {
   0%,
-  100% {
-    transform: translate(110px, 4px);
+  16% {
+    transform: translateY(4px) scale(0.8);
   }
-  30% {
-    transform: translate(150px, -12px);
-  }
+  38%,
   60% {
-    transform: translate(96px, -8px);
+    transform: translateY(-14px) scale(1);
   }
-  80% {
-    transform: translate(130px, 12px);
-  }
-}
-@keyframes hf3 {
-  0%,
+  84%,
   100% {
-    transform: translate(200px, 10px);
-  }
-  40% {
-    transform: translate(240px, -12px);
-  }
-  70% {
-    transform: translate(180px, 6px);
+    transform: translateY(4px) scale(0.8);
   }
 }
 .sw {
@@ -749,8 +744,8 @@ label {
 }
 /* Pop-up windows lift clearly off the page: own surface, edge, soft outer glow, header and footer strips */
 .box {
-  background: light-dark(#ffffff, #18203a);
-  border: 1px solid light-dark(#d5dbe9, #3a4775);
+  background: light-dark(#ffffff, #261d17);
+  border: 1px solid light-dark(#e2d3bf, #4a3a2e);
   border-radius: var(--r-lg);
   padding: 22px;
   width: min(520px, 100%);
@@ -777,15 +772,15 @@ label {
   margin: -22px -22px 16px;
   padding: 16px 22px;
   font-size: var(--fs-xl);
-  background: light-dark(#eef1f9, #202a4d);
-  border-bottom: 1px solid light-dark(#d5dbe9, #3a4775);
+  background: light-dark(#f7efe4, #2e231b);
+  border-bottom: 1px solid light-dark(#e2d3bf, #4a3a2e);
   border-radius: var(--r-lg) var(--r-lg) 0 0;
 }
 .box input,
 .box select,
 .box textarea {
-  background: light-dark(#fff, #0f1526);
-  border-color: light-dark(#c9d0e2, #3a4775);
+  background: light-dark(#fff, #1b1511);
+  border-color: light-dark(#dccbb5, #4a3a2e);
 }
 .box .acts {
   position: sticky;
@@ -794,8 +789,8 @@ label {
   margin: 18px -22px -22px;
   padding: 14px 22px;
   justify-content: flex-end;
-  background: light-dark(#f6f7fb, #1b2343);
-  border-top: 1px solid light-dark(#d5dbe9, #3a4775);
+  background: light-dark(#f8f2ea, #2e231b);
+  border-top: 1px solid light-dark(#e2d3bf, #4a3a2e);
   border-radius: 0 0 var(--r-lg) var(--r-lg);
 }
 @media (max-width: 600px) {
@@ -866,7 +861,7 @@ label {
 .kroot {
   /* accent as text: a little darker than the accent by day so it reads on tinted backgrounds */
   --kt: light-dark(color-mix(in srgb, var(--ka) 82%, black), color-mix(in srgb, var(--ka) 55%, white));
-  --ks: light-dark(color-mix(in srgb, var(--ka) 13%, white), color-mix(in srgb, var(--ka) 30%, #0f1422));
+  --ks: light-dark(color-mix(in srgb, var(--ka) 13%, white), color-mix(in srgb, var(--ka) 30%, #1b1511));
   display: flex;
   flex-direction: column;
   gap: 22px;
@@ -894,7 +889,7 @@ label {
   background: var(--bg);
 }
 #parent.kidbg {
-  background: light-dark(color-mix(in srgb, var(--kbg) 22%, #fff), color-mix(in srgb, var(--kbg) 24%, #0f1422));
+  background: light-dark(color-mix(in srgb, var(--kbg) 22%, #fff), color-mix(in srgb, var(--kbg) 24%, #1b1511));
 }
 .khi {
   display: flex;
@@ -1494,10 +1489,10 @@ label {
   background:
     radial-gradient(
       120% 70% at 50% -10%,
-      light-dark(rgba(255, 226, 150, 0.16), rgba(242, 165, 22, 0.32)),
+      light-dark(rgba(255, 236, 210, 0.22), rgba(240, 166, 107, 0.2)),
       transparent 60%
     ),
-    light-dark(var(--brand), #0b1122);
+    light-dark(#c8774a, #1b1511);
 }
 .gate.on {
   display: flex;
@@ -1512,10 +1507,10 @@ label {
 }
 .hero {
   position: relative;
-  width: 150px;
-  height: 188px;
+  width: 176px;
+  height: 204px;
   flex: none;
-  margin: 0 0 -26px 46px;
+  margin: 0 0 -30px;
   z-index: 1;
 }
 .hero::before {
@@ -1528,146 +1523,35 @@ label {
   transform: translate(-50%, -50%);
   background: radial-gradient(
     closest-side,
-    light-dark(rgba(255, 220, 140, 0.3), rgba(255, 190, 70, 0.26)),
-    light-dark(rgba(255, 220, 140, 0.06), rgba(255, 190, 70, 0.08)) 55%,
+    light-dark(rgba(255, 240, 220, 0.3), rgba(240, 166, 107, 0.2)),
+    light-dark(rgba(255, 240, 220, 0.06), rgba(240, 166, 107, 0.06)) 55%,
     transparent
   );
   pointer-events: none;
   z-index: -1;
 }
-.hero .lant {
+.hero .bbx {
   position: relative;
-  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.35));
+  filter: drop-shadow(0 10px 18px rgba(74, 46, 31, 0.35));
 }
 .gate .gbox {
   position: relative;
   z-index: 0;
 }
-.gf {
-  left: 84px;
-  top: 104px;
-  width: 6px;
-  height: 6px;
-}
-.gf.f1 {
-  --path: g1;
-  --d: 9s;
-  --b: 2.4s;
-}
-.gf.f2 {
-  --path: g2;
-  --d: 12s;
-  --b: 3.2s;
-  --bd: -1s;
-}
-.gf.f3 {
-  --path: g3;
-  --d: 10.5s;
-  --b: 2.1s;
-  --dl: -3s;
-  --bd: -0.4s;
-}
-.gf.f4 {
-  --path: g4;
-  --d: 14s;
-  --b: 2.9s;
-  --dl: -6s;
-  --bd: -1.7s;
-}
-.gf.f5 {
-  --path: g5;
-  --d: 8s;
-  --b: 3.6s;
-  --dl: -2s;
-  --bd: -2.2s;
-}
-@keyframes g1 {
-  0%,
-  100% {
-    transform: translate(60px, -40px);
-  }
-  25% {
-    transform: translate(110px, -80px);
-  }
-  50% {
-    transform: translate(150px, -20px);
-  }
-  75% {
-    transform: translate(95px, 10px);
-  }
-}
-@keyframes g2 {
-  0%,
-  100% {
-    transform: translate(-120px, -30px);
-  }
-  30% {
-    transform: translate(-160px, -90px);
-  }
-  55% {
-    transform: translate(-90px, -110px);
-  }
-  80% {
-    transform: translate(-60px, -50px);
-  }
-}
-@keyframes g3 {
-  0%,
-  100% {
-    transform: translate(20px, -120px);
-  }
-  35% {
-    transform: translate(70px, -140px);
-  }
-  65% {
-    transform: translate(-30px, -150px);
-  }
-}
-@keyframes g4 {
-  0%,
-  100% {
-    transform: translate(170px, 30px);
-  }
-  25% {
-    transform: translate(210px, -40px);
-  }
-  50% {
-    transform: translate(240px, 20px);
-  }
-  75% {
-    transform: translate(190px, 60px);
-  }
-}
-@keyframes g5 {
-  0%,
-  100% {
-    transform: translate(-190px, 40px);
-  }
-  40% {
-    transform: translate(-230px, -10px);
-  }
-  70% {
-    transform: translate(-170px, -30px);
-  }
-}
 @media (max-width: 600px) {
   .hero {
-    width: 112px;
-    height: 140px;
-    margin-bottom: -18px;
+    width: 140px;
+    height: 162px;
+    margin-bottom: -24px;
   }
-  .hero .lant {
-    width: 112px;
-    height: 140px;
-  }
-  .gf {
-    left: 62px;
-    top: 78px;
+  .hero .bbx {
+    width: 140px;
+    height: 162px;
   }
 }
 .gbox {
-  background: light-dark(#fff, #151c30);
-  border: 1px solid light-dark(transparent, #26304d);
+  background: light-dark(#fff, #261d17);
+  border: 1px solid light-dark(transparent, #3d2f25);
   border-radius: var(--r-xl);
   width: min(440px, 100%);
   padding: clamp(24px, 5vw, 36px);
@@ -1695,8 +1579,8 @@ label {
   color: var(--ink);
 }
 .gbox input {
-  background: light-dark(#fff, #0f1526);
-  border-color: light-dark(#cfd5e3, #2c3756);
+  background: light-dark(#fff, #1b1511);
+  border-color: light-dark(#dccbb5, #4a3a2e);
   min-height: 48px;
 }
 .sso {
@@ -1715,7 +1599,7 @@ label {
 }
 .sso button.ghost {
   background: transparent;
-  border-color: light-dark(#cfd5e3, #2c3756);
+  border-color: light-dark(#dccbb5, #4a3a2e);
 }
 .sso .tryLink {
   display: flex;
@@ -1723,13 +1607,13 @@ label {
   justify-content: center;
   min-height: 48px;
   border-radius: var(--r-md);
-  border: 1px dashed light-dark(#b9c1d6, #3a4566);
+  border: 1px dashed light-dark(#d3c2ad, #4a3a2e);
   color: var(--ink);
   text-decoration: none;
   font: 600 var(--fs-base) var(--font-head);
 }
 .sso .tryLink:hover {
-  background: light-dark(#f2f4f9, #1b2440);
+  background: light-dark(#f6eee3, #2e231b);
 }
 .sso .apl {
   background: light-dark(#000, #fff);
@@ -1767,7 +1651,7 @@ label {
   align-items: flex-start;
   font: 400 var(--fs-md)/1.45 var(--font-body);
   border: 1px solid var(--line);
-  background: light-dark(#f2f4f9, #1b2440);
+  background: light-dark(#f6eee3, #2e231b);
   border-radius: var(--r-md);
   padding: 12px 14px;
 }
@@ -1782,7 +1666,7 @@ label {
   accent-color: var(--indt);
 }
 .gbox .agree a {
-  color: light-dark(var(--ind), #a9b9ff);
+  color: light-dark(var(--ind), #f3b783);
 }
 .fine {
   font-size: var(--fs-xs);
@@ -1793,7 +1677,7 @@ label {
   display: flex;
   gap: 10px;
   align-items: flex-start;
-  background: light-dark(#f2f4f9, #1b2440);
+  background: light-dark(#f6eee3, #2e231b);
   color: var(--ink);
   border-radius: var(--r-md);
   padding: 12px 14px;
@@ -1963,10 +1847,10 @@ label {
 }
 :root[data-contrast='more'] {
   --ink: light-dark(#000, #fff);
-  --mute: light-dark(#22283a, #e8ecf6);
-  --line: light-dark(#596383, #9aa4c4);
-  --panel: light-dark(#eef0f6, #141b30);
-  --indt: light-dark(#142c6e, #c3d0ff);
+  --mute: light-dark(#2b211b, #f3ebe1);
+  --line: light-dark(#6e5c4d, #b8a593);
+  --panel: light-dark(#f3ebe1, #1f1813);
+  --indt: light-dark(#6e3010, #ffd2ad);
 }
 :root[data-contrast='more'] .card,
 :root[data-contrast='more'] .box,
@@ -1982,13 +1866,14 @@ label {
 @media (prefers-contrast: more) {
   :root:not([data-contrast='std']) {
     --ink: light-dark(#000, #fff);
-    --mute: light-dark(#22283a, #e8ecf6);
-    --line: light-dark(#596383, #9aa4c4);
-    --indt: light-dark(#142c6e, #c3d0ff);
+    --mute: light-dark(#2b211b, #f3ebe1);
+    --line: light-dark(#6e5c4d, #b8a593);
+    --indt: light-dark(#6e3010, #ffd2ad);
   }
 }
 @media (forced-colors: active) {
-  .ff {
+  .bbx .wisp,
+  .bbx .star {
     display: none;
   }
   .dot,
@@ -2284,7 +2169,7 @@ button.danger {
   color: #b02a2a;
 }
 .shappt {
-  background: #eef2fb;
+  background: #f7efe4;
   border-radius: var(--r-xs);
   padding: 6px 10px;
 }
@@ -2775,157 +2660,30 @@ td button.stb {
   color: var(--coral);
 }
 
-/* ---------- Day and night on the porch ----------
+/* ---------- Day and night ----------
    data-sky on <html> is "night" in dark mode and "day" in light mode (set in js/ui/i18n.js).
-   At night the lantern is lit and fireflies drift around it. By day the lantern is off and
-   one small visitor stops by, picked at random when the app opens (data-visit). */
+   By day steam rises from the breadbox; at night two small stars twinkle over it. */
 :root[data-sky='day'] .night-only,
 :root[data-sky='night'] .day-only {
   display: none;
-}
-:root[data-sky='day'] .lant .glass {
-  fill: #efe6d2;
-}
-:root[data-sky='day'] .lant #metalH stop {
-  stop-color: #6b7286;
-}
-:root[data-sky='day'] .lant [stroke='#e9edf8'] {
-  stroke: #6b7286;
-}
-:root[data-sky='day'] .lant [fill='#e9edf8'],
-:root[data-sky='day'] .lant [fill='#ffffff'] {
-  fill: #6b7286;
-}
-.visit {
-  position: absolute;
-  left: calc(max(3vw, 14px) + 8px);
-  top: 4px;
-  width: 1px;
-  height: 1px;
-  pointer-events: none;
-}
-.visit > * {
-  position: absolute;
-  display: none;
-}
-:root[data-sky='day'][data-visit='butterflies'] .visit .v-bf,
-:root[data-sky='day'][data-visit='seeds'] .visit .v-sd,
-:root[data-sky='day'][data-visit='glints'] .visit .v-gl,
-:root[data-sky='day'][data-visit='bird'] .visit .v-bd {
-  display: block;
-}
-.v-bf .w {
-  transform-origin: 12px 12px;
-  animation: flap 0.32s ease-in-out infinite alternate;
-}
-@keyframes flap {
-  to {
-    transform: scaleX(0.2);
-  }
-}
-@keyframes bfa {
-  0%,
-  100% {
-    transform: translate(0, 0) rotate(-8deg);
-  }
-  25% {
-    transform: translate(26px, -2px) rotate(6deg);
-  }
-  50% {
-    transform: translate(12px, 18px) rotate(-4deg);
-  }
-  75% {
-    transform: translate(-14px, 10px) rotate(8deg);
-  }
-}
-@keyframes bfb {
-  0%,
-  100% {
-    transform: translate(0, 0) rotate(6deg);
-  }
-  30% {
-    transform: translate(-30px, 14px) rotate(-6deg);
-  }
-  60% {
-    transform: translate(40px, 24px) rotate(4deg);
-  }
-}
-@keyframes seed {
-  0% {
-    transform: translate(0, 0) rotate(0);
-    opacity: 0;
-  }
-  10% {
-    opacity: 1;
-  }
-  50% {
-    transform: translate(140px, -10px) rotate(25deg);
-  }
-  90% {
-    opacity: 1;
-  }
-  100% {
-    transform: translate(320px, 8px) rotate(-10deg);
-    opacity: 0;
-  }
-}
-@keyframes glint {
-  0%,
-  100% {
-    transform: scale(0.2);
-    opacity: 0;
-  }
-  45% {
-    transform: scale(1) rotate(20deg);
-    opacity: 1;
-  }
-  65% {
-    opacity: 0.2;
-  }
-}
-@keyframes perch {
-  0%,
-  8% {
-    transform: translate(220px, -40px);
-    opacity: 0;
-  }
-  9% {
-    opacity: 1;
-  }
-  22%,
-  70% {
-    transform: translate(0, 0);
-  }
-  88% {
-    transform: translate(-90px, -60px);
-    opacity: 1;
-  }
-  89%,
-  100% {
-    opacity: 0;
-    transform: translate(-90px, -60px);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .visit .v-sd,
-  .visit .v-bd {
-    display: none !important;
-  }
 }
 
 /* ---------- The screen for the person cared for ----------
    Light: a calm morning (warm paper, big dark type). Dark: the same, for evenings. */
 #parent:not(.kidview) {
-  --bg: light-dark(#f8f3e8, #14171f);
-  --panel: light-dark(#fffdf8, #1e2330);
-  --line: light-dark(#e6dcc8, #2e3546);
-  --ink: light-dark(#1f1a14, #f3eee6);
-  --mute: light-dark(#574d40, #bfc4cf);
-  --ind: light-dark(#8c4f22, #e0a36a);
+  --bg: light-dark(#fbf5ec, #1b1511);
+  --panel: light-dark(#ffffff, #261d17);
+  --line: light-dark(#eadcc8, #3d2f25);
+  --ink: light-dark(#2b211b, #f6ece0);
+  --mute: light-dark(#5c4d41, #cdbcaa);
+  --ind: light-dark(#b4541e, #f0a66b);
   --on-ind: light-dark(#ffffff, #2a1606);
-  --indt: light-dark(#7a4416, #f0c08f);
-  --ind2: light-dark(#f1e2c8, #2c3344);
+  --indt: light-dark(#8a3e14, #f3b783);
+  --ind2: light-dark(#fceedf, #3a2a1f);
   --ok: light-dark(#2f6b4a, #8fd1a6);
+}
+#parent:not(.kidview) .next {
+  background: light-dark(#9a4518, #f0a66b);
 }
 #parent:not(.kidview) .pcard {
   background: var(--panel);
@@ -3817,4 +3575,70 @@ body:has(.gate.on) .tabs {
 }
 .verr:empty {
   display: none;
+}
+
+/* ---------- motion: the daily opening clip and the I-took-it heart (js/ui/motion.js) ---------- */
+.intro {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  background: var(--bg);
+  cursor: pointer;
+  transition: opacity 0.35s ease;
+}
+.intro.out {
+  opacity: 0;
+}
+.introbox {
+  width: min(240px, 60vw);
+  aspect-ratio: 1;
+  border-radius: 22%;
+  overflow: hidden;
+  box-shadow: 0 18px 40px rgba(74, 46, 31, 0.22);
+}
+.introbox video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.intro b {
+  font: 700 var(--fs-4xl) var(--font-head);
+  color: light-dark(#4a2e1f, #f6ece0);
+  animation: introWord 0.8s ease-out 0.5s both;
+}
+@keyframes introWord {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.heartfx {
+  position: fixed;
+  z-index: 40;
+  pointer-events: none;
+  animation: heartUp 1.8s ease-out both;
+}
+@keyframes heartUp {
+  0% {
+    opacity: 0;
+    transform: translateY(12px) scale(0.5);
+  }
+  25% {
+    opacity: 1;
+    transform: translateY(-8px) scale(1.15);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-90px) scale(1);
+  }
 }

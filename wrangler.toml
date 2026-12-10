@@ -1,3 +1,5 @@
+# The Worker, database and some stored keys keep the old internal name "porchlight" on purpose:
+# renaming them would cut off existing data, sign-ins and encryption keys. People only ever see "Breadbox".
 name = "porchlight"
 main = "src/worker.js"
 compatibility_date = "2026-11-01"
@@ -16,7 +18,7 @@ database_name = "porchlight"
 database_id = "04ae870e-f87a-4370-a31d-c366ba1e047f"
 
 [vars]
-APP_NAME = "Porchlight"
+APP_NAME = "Breadbox"
 # Comma-separated OAuth client IDs that may sign in (web + iOS + Android).
 GOOGLE_CLIENT_IDS = "694648645922-1g455piqo4r1plqgceul61u3vds2qot2.apps.googleusercontent.com"
 # Apple Services ID (web) and bundle ID (iOS app), comma-separated.

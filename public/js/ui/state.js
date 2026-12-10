@@ -1,6 +1,6 @@
 // App state, saving, and medication and calendar scheduling math.
 // Plain script: shares top-level names with the other files in js/ui, loaded in order by index.html.
-// LIVE is set when this page is served by the Porchlight server (see js/live.js);
+// LIVE is set when this page is served by the Breadbox server (see js/live.js);
 // otherwise the page runs as a self-contained demo on sample data.
 let LOCK = null;
 try {

@@ -71,6 +71,7 @@ export async function decryptBytes(key, { iv, ciphertext }, circleId, docId) {
 async function inviteWrapKey(secret) {
   const base = await subtle.importKey('raw', secret, 'HKDF', false, ['deriveKey']);
   return subtle.deriveKey(
+    // 'porchlight' is the app's old name. It's part of the key math, so it must never change.
     { name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(0), info: enc.encode('porchlight invite v1') },
     base,
     { name: 'AES-GCM', length: 256 },
@@ -311,7 +312,7 @@ export async function decryptFile(keyB64, { iv, ciphertext }, circleId, docId) {
 
 // ---- push notifications (RFC 8291, "aes128gcm") ----
 // The app encrypts each notification for one browser's subscription keys, so the
-// Porchlight server and the push service only ever handle ciphertext.
+// Breadbox server and the push service only ever handle ciphertext.
 const hkdf = async (salt, ikm, info, len) =>
   new Uint8Array(
     await subtle.deriveBits(
@@ -362,6 +363,7 @@ export async function encryptPush(p256dhB64, authB64, payload) {
 // a fresh invite link or the recovery code.
 function idb() {
   return new Promise((ok, fail) => {
+    // Old app name kept on purpose: renaming the store would lose every device's keys.
     const r = indexedDB.open('porchlight-keys', 1);
     r.onupgradeneeded = () => r.result.createObjectStore('keys');
     r.onsuccess = () => ok(r.result);

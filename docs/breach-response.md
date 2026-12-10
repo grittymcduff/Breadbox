@@ -1,4 +1,4 @@
-# Porchlight breach response plan
+# Breadbox breach response plan
 
 Version 1.0 · December 8, 2026 · Part of the written security program (`security-program.md`)
 
@@ -37,7 +37,7 @@ discovered.
 Answer these questions:
 
 1. **What was exposed?** Care information and documents are encrypted on family devices, and
-   Porchlight never holds the keys. Encrypted data alone is **not** "unsecured" under the FTC Health
+   Breadbox never holds the keys. Encrypted data alone is **not** "unsecured" under the FTC Health
    Breach Notification Rule. Readable data is account emails and names, team memberships, device
    labels and consent records.
 2. **Were keys exposed?** For example, malicious code shipped to browsers could read data as it's
@@ -62,10 +62,10 @@ Answer these questions:
 - include:
   - what happened, and when it happened and was found
   - what information was involved
-  - what Porchlight is doing
+  - what Breadbox is doing
   - what they can do, such as removing old devices, making a new recovery code, and watching for
     phishing
-  - how to reach Porchlight
+  - how to reach Breadbox
 
 ## 5. Fix and learn
 
