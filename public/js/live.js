@@ -396,7 +396,7 @@ export async function start(PL) {
         await signedIn();
       }
       if (f.dataset.f === 'email') {
-        const r = await post('/auth/email/start', { email: f.querySelector('input').value.trim() });
+        const r = await post('/auth/email/start', { email: f.querySelector('input').value.trim(), lang: LANG });
         devLink = r.devLink || '';
         step = 'emailSent';
       }

@@ -1117,6 +1117,8 @@ window.ES_DICT = {
     'Session expired': 'La sesión venció',
     'Sign in first': 'Primero inicia sesión',
     'That sign-in link has expired': 'Ese enlace para iniciar sesión venció',
+    "We couldn't send the email. Try again in a minute.":
+      'No pudimos enviar el correo. Inténtalo de nuevo en un minuto.',
     'Google sign-in could not be verified': 'No se pudo verificar el inicio de sesión con Google',
     'Could not load sign-in': 'No se pudo cargar el inicio de sesión',
     'Could not save: too many people editing at once. Try again.':

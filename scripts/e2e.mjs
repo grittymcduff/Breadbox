@@ -484,5 +484,23 @@ ok(
 );
 ok(await expectError(sarah.me(), 401), 'Deleted account is signed out');
 
+// Email sign-in: at most 3 live links per address; extra requests get no new link.
+{
+  const start = email =>
+    fetch(BASE + '/api/auth/email/start', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email, lang: 'es' }),
+    }).then(r => r.json());
+  const addr = 'flood-' + Date.now() + '@example.com';
+  const a = [await start(addr), await start(addr), await start(addr), await start(addr)];
+  ok(
+    a.slice(0, 3).every(r => r.devLink) && !a[3].devLink && a[3].sent,
+    'Email sign-in stops after 3 links per address',
+  );
+  ok(!!(await start('other-' + addr)).devLink, 'Another address still gets its link');
+  ok(a[0].devLink.startsWith(BASE + '/signin#email-token='), 'The link points back at this site');
+}
+
 console.log(failures ? `\n${failures} failed` : '\nAll checks passed');
 process.exit(failures ? 1 : 0);

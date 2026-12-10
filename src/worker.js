@@ -218,20 +218,72 @@ async function signInApple(req, env) {
   }
   return issueSession(env, await upsertUser(env, 'apple', p.sub, p.email, typeof name === 'string' ? name : ''), req);
 }
-// Email sign-in only shows once sending is set up (phase 2), or in local dev where the link is shown on screen.
-const emailReady = env => env.EMAIL_SENDING === 'true' || env.ALLOW_DEV_LOGIN === 'true';
+// Email sign-in shows once Cloudflare Email Sending is set up (the EMAIL binding plus EMAIL_SENDING = "true"),
+// or in local dev, where the link is shown on screen instead of being sent.
+const emailReady = env => (env.EMAIL_SENDING === 'true' && !!env.EMAIL) || env.ALLOW_DEV_LOGIN === 'true';
+const MAIL_FROM = 'no-reply@breadboxcare.com';
+const LINK_ORIGINS = [
+  'https://breadboxcare.com',
+  'https://www.breadboxcare.com',
+  'https://breadbox.timothy-cronin.workers.dev',
+];
+// Links in emails only ever point at Breadbox's own addresses (local dev keeps its own).
+function linkOrigin(req, env) {
+  const o = new URL(req.url).origin;
+  return LINK_ORIGINS.includes(o) || env.ALLOW_DEV_LOGIN === 'true' ? o : LINK_ORIGINS[0];
+}
+function signInEmail(link, lang) {
+  const es = lang === 'es';
+  const subject = es ? 'Tu enlace para entrar a Breadbox' : 'Your Breadbox sign-in link';
+  const lines = es
+    ? [
+        'Hola:',
+        'Toca el botón para entrar a Breadbox. El enlace sirve una sola vez y vence en 15 minutos.',
+        'Entrar a Breadbox',
+        'Si no pediste este correo, puedes ignorarlo. Nadie puede entrar sin este enlace.',
+      ]
+    : [
+        'Hi there,',
+        'Tap the button to sign in to Breadbox. The link works once and expires in 15 minutes.',
+        'Sign in to Breadbox',
+        "If you didn't ask for this, you can ignore it. No one can sign in without this link.",
+      ];
+  const text = `${lines[0]}\n\n${lines[1]}\n\n${link}\n\n${lines[3]}\n\nBreadbox · breadboxcare.com`;
+  const html = `<!doctype html><html lang="${es ? 'es' : 'en'}"><body style="margin:0;background:#fbf5ec;font-family:Arial,Helvetica,sans-serif;color:#2b211b">
+<div style="max-width:480px;margin:0 auto;padding:32px 24px">
+<p style="font:700 24px Georgia,serif;color:#4a2e1f;margin:0 0 24px">Breadbox</p>
+<p style="font-size:17px;line-height:1.5;margin:0 0 12px">${lines[0]}</p>
+<p style="font-size:17px;line-height:1.5;margin:0 0 24px">${lines[1]}</p>
+<p style="margin:0 0 24px"><a href="${link}" style="display:inline-block;background:#b4541e;color:#ffffff;font-size:18px;font-weight:700;text-decoration:none;padding:14px 24px;border-radius:12px">${lines[2]}</a></p>
+<p style="font-size:14px;line-height:1.5;color:#66574b;margin:0 0 8px">${lines[3]}</p>
+<p style="font-size:13px;color:#66574b;margin:24px 0 0">breadboxcare.com</p>
+</div></body></html>`;
+  return { subject, text, html };
+}
 async function emailStart(req, env) {
   if (!emailReady(env)) throw new HttpError(503, "Email sign-in isn't set up yet");
-  const { email } = await body(req);
+  const { email, lang } = await body(req);
   const addr = str(email, 254, 'email').trim().toLowerCase();
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(addr)) throw new HttpError(400, 'Invalid email');
   await env.DB.prepare('DELETE FROM email_tokens WHERE expires_at < ?').bind(now()).run(); // clear old links
+  // At most 3 live links per address, so nobody can flood someone's inbox. Answer the same either way.
+  const live = await env.DB.prepare('SELECT COUNT(*) AS n FROM email_tokens WHERE email = ?').bind(addr).first();
+  if (live && live.n >= 3) return json({ sent: true });
   const token = randomId(24);
+  const hash = await sha256(token);
   await env.DB.prepare('INSERT INTO email_tokens (token_hash, email, expires_at) VALUES (?, ?, ?)')
-    .bind(await sha256(token), addr, now() + 900)
+    .bind(hash, addr, now() + 900)
     .run();
-  const link = `${new URL(req.url).origin}/signin#email-token=${token}`;
-  // Phase 2 sends this by email. Until then it is only returned in local dev.
+  const link = `${linkOrigin(req, env)}/signin#email-token=${token}`;
+  if (env.EMAIL_SENDING === 'true' && env.EMAIL) {
+    try {
+      await env.EMAIL.send({ to: addr, from: MAIL_FROM, ...signInEmail(link, lang === 'es' ? 'es' : 'en') });
+    } catch (e) {
+      console.log('email send failed', e && e.code, e && e.message);
+      await env.DB.prepare('DELETE FROM email_tokens WHERE token_hash = ?').bind(hash).run();
+      throw new HttpError(502, "We couldn't send the email. Try again in a minute.");
+    }
+  }
   return json({ sent: true, ...(env.ALLOW_DEV_LOGIN === 'true' ? { devLink: link } : {}) });
 }
 async function emailVerify(req, env) {

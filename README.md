@@ -80,6 +80,19 @@ Google Cloud console → APIs & Services → Credentials → OAuth client ID (We
 ### Apple sign-in
 Apple Developer account → Identifiers → a Services ID for the web, with Sign in with Apple enabled, your domain, and return URL `https://YOUR_DOMAIN/signin`. Put the Services ID in `APPLE_CLIENT_IDS` (add the iOS bundle ID later). The front end posts Apple's `id_token` (and the name, which Apple only shares the first time) to `/api/auth/apple`.
 
+### Email sign-in (links sent from no-reply@breadboxcare.com)
+The code is in place and stays hidden until all three of these are done:
+1. Cloudflare Email Sending needs the **Workers Paid** plan ($5/month) while it's in beta.
+2. Cloudflare dashboard → **Compute → Email Service → Email Sending → Onboard Domain** → `breadboxcare.com` (it adds the DNS records that let mail arrive instead of landing in spam).
+3. In `wrangler.toml`, add the binding and turn it on, then push:
+   ```toml
+   [[send_email]]
+   name = "EMAIL"
+   # and under [vars]:
+   EMAIL_SENDING = "true"
+   ```
+Each address gets at most 3 live links at a time (each lasts 15 minutes), and links always point at breadboxcare.com.
+
 ## API
 
 | Method | Path | Who |
