@@ -12,7 +12,7 @@ privacy and safeguards laws.
 ## 1. Who is responsible
 
 - **Program coordinator:** Timothy Cronin, owner and operator of Breadbox
-  (timothy.cronin@gmail.com). Responsible for carrying out, reviewing and updating this program.
+  (hello@breadboxcare.com). Responsible for carrying out, reviewing and updating this program.
 - Breadbox has no employees or contractors today. Before anyone else gets access to production
   systems, source code with secrets, or support requests that include personal information, they
   must:

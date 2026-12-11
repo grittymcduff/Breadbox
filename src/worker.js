@@ -653,7 +653,7 @@ async function vapidHeader(env, endpoint) {
   const unsigned =
     enc({ typ: 'JWT', alg: 'ES256' }) +
     '.' +
-    enc({ aud: new URL(endpoint).origin, exp: now() + 12 * 3600, sub: 'mailto:timothy.cronin@gmail.com' });
+    enc({ aud: new URL(endpoint).origin, exp: now() + 12 * 3600, sub: 'mailto:hello@breadboxcare.com' });
   const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, new TextEncoder().encode(unsigned));
   return `vapid t=${unsigned}.${b64u(sig)}, k=${pub}`;
 }

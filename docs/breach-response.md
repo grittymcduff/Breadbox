@@ -11,7 +11,7 @@ Signs to take seriously:
 - unexpected deploys or GitHub activity
 - Cloudflare security alerts
 - strange database activity
-- a report from a user or researcher (timothy.cronin@gmail.com)
+- a report from a user or researcher (hello@breadboxcare.com)
 - a lost device reported by a family
 
 Write down the time you learned of it. The notice deadlines below count from the day a breach is
